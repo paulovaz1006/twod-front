@@ -1,6 +1,6 @@
-package com.twod.campaign.modules.report;
+package com.twod.campaign.modules.campaignMetrics;
 
-import com.twod.campaign.dto.ReportCampaignDTO;
+import com.twod.campaign.dto.CampaignMetricsDTO;
 import com.twod.campaign.modules.google.report.GAMReportService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +28,7 @@ import java.util.List;
 public class ReportController {
 
     @Autowired
-    private ReportService reportService;
+    private CampaignMetricsService reportService;
 
     @Autowired
     private GAMReportService gAMReportService;
@@ -36,7 +36,7 @@ public class ReportController {
     private final String REPORTS_DIR = "./tmp/reports/";
 
     @GetMapping()
-    public List<ReportCampaignDTO> getReports() throws RemoteException {
+    public List<CampaignMetricsDTO> getReports() throws RemoteException {
         return reportService.list();
     }
 

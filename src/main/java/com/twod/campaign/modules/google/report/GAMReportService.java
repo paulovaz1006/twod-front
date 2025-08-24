@@ -55,7 +55,7 @@ public class GAMReportService {
 
             // Lê a primeira linha com dados
             String firstDataLine = br.readLine();
-            System.out.print("firstDataLine: " + firstDataLine);
+
             return firstDataLine;
 
         } catch (IOException e) {
@@ -118,10 +118,8 @@ public class GAMReportService {
             URL url = reportDownloader.getDownloadUrl(options);
             Resources.asByteSource(url).copyTo(Files.asByteSink(file));
 
-            System.out.printf("Relatório salvo em: %s%n", file.getAbsolutePath());
             return file.getAbsolutePath();
         } catch (Exception e) {
-            System.err.println("Erro ao gerar relatório:");
             e.printStackTrace();
             return "erro";
         }
@@ -130,7 +128,7 @@ public class GAMReportService {
     public Object getReportInfoByCampaign(Long orderId) {
         String filePathReport = getReportByCampaign(orderId);
         String infoReport = readFirstDataLine(filePathReport);
-        System.out.print("report: " + infoReport + "\n");
+
         return null;
     }
 }

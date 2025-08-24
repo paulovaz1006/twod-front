@@ -9,8 +9,8 @@ import lombok.Setter;
 @AllArgsConstructor
 @Builder
 @Setter
-public class ReportCampaignDTO {
-    private String id;
+public class CampaignMetricsDTO {
+    private String idCampaign;
     private String project;
     private String manager;
     private String idPost;
@@ -33,10 +33,6 @@ public class ReportCampaignDTO {
     private String origin;
 
     // Getters null-safe
-    public String getId() {
-        return id != null ? id : "N/A";
-    }
-
     public String getProject() {
         return project != null ? project : "N/A";
     }
@@ -47,6 +43,10 @@ public class ReportCampaignDTO {
 
     public String getIdPost() {
         return idPost != null ? idPost : "N/A";
+    }
+
+    public String getIdCampaign() {
+        return idCampaign != null ? idCampaign : "N/A";
     }
 
     public String getCountry() {

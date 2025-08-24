@@ -1,6 +1,7 @@
-package com.twod.campaign.modules.facebook.ads;
+package com.twod.campaign.modules.meta.ads;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.twod.campaign.dto.AdsDTO;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,8 +11,6 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
 
 @Service
 public class AdsService {
@@ -27,7 +26,7 @@ public class AdsService {
     @Autowired
     private ObjectMapper objectMapper;
 
-    public JSONObject getAdsCampaign(String campaignId) {
+    public AdsDTO getAdsCampaign(String campaignId) {
         URI urlBase = UriComponentsBuilder.fromHttpUrl(apiUrl + "/" + campaignId + "/ads")
                 .queryParam("fields", "id,name,status,adset_id")
                 .queryParam("limit", 1)
@@ -46,7 +45,14 @@ public class AdsService {
             JSONArray data = json.getJSONArray("data");
             if (!data.isEmpty()) {
                 JSONObject firstAd = data.getJSONObject(0);
-                return firstAd;
+                AdsDTO adsDTO = new AdsDTO();
+
+                adsDTO.setName(firstAd.get("name").toString());
+                adsDTO.setIdAdset(firstAd.get("adset_id").toString());
+                adsDTO.setIdAds(firstAd.get("id").toString());
+                adsDTO.setStatus(firstAd.get("status").toString());
+
+                return adsDTO;
             }
         }
 

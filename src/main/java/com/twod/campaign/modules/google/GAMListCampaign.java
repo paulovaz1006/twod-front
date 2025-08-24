@@ -3,7 +3,7 @@ package com.twod.campaign.modules.google;
 import com.google.api.ads.admanager.axis.v202505.Order;
 import com.google.api.ads.admanager.axis.v202505.LineItem;
 
-import com.twod.campaign.dto.ReportCampaignDTO;
+import com.twod.campaign.dto.CampaignMetricsDTO;
 import com.twod.campaign.modules.google.lineItems.LineItemService;
 import com.twod.campaign.modules.google.order.OrderService;
 import com.twod.campaign.modules.google.report.GAMReportService;
@@ -29,10 +29,10 @@ public class GAMListCampaign {
     @Autowired
     private UserService userService;
 
-    public List<ReportCampaignDTO> getCampaigns() {
+    public List<CampaignMetricsDTO> getCampaigns() {
         try {
             List<LineItem> lineItems = lineItemService.getAllLineItems();
-            List<ReportCampaignDTO> result = new ArrayList<>();
+            List<CampaignMetricsDTO> result = new ArrayList<>();
 
             for (LineItem lineItem : lineItems) {
                 if(lineItem.getStatus().toString().equals("DELIVERING")) {
@@ -43,7 +43,7 @@ public class GAMListCampaign {
                     String managerName = userService.getManagerNameByTraffickerId(orderCampaign.getTraffickerId().toString());
                     Object getReportByCampaign = reportService.getReportInfoByCampaign(li.getOrderId());
 
-                    ReportCampaignDTO reportCampaignDTO = new ReportCampaignDTO();
+                    CampaignMetricsDTO campaignMetricsDTO = new CampaignMetricsDTO();
                     String project = lineItem.getOrderName();
                     Integer impressions = Math.toIntExact(li.getStats().getImpressionsDelivered());
                     Integer clicks = Math.toIntExact(li.getStats().getClicksDelivered());
@@ -59,26 +59,25 @@ public class GAMListCampaign {
                     String origin = "GAM";
                     String actions = "Não definida";
 
-                    reportCampaignDTO.setId(id.toString());
-                    reportCampaignDTO.setProject(project);
-                    reportCampaignDTO.setImpressions(impressions);
-                    reportCampaignDTO.setClicks(clicks);
-                    reportCampaignDTO.setInvestment(investment);
-                    reportCampaignDTO.setRevenue(revenue);
-                    reportCampaignDTO.setCpc(cpc);
-                    reportCampaignDTO.setCpr(cpr);
-                    reportCampaignDTO.setCtr(ctr);
-                    reportCampaignDTO.setEcpm(ecpm);
-                    reportCampaignDTO.setViewability(viewability);
-                    reportCampaignDTO.setProfit(profit);
-                    reportCampaignDTO.setRoi(roi);
-                    reportCampaignDTO.setOrigin(origin);
-                    reportCampaignDTO.setActions(actions);
+                    campaignMetricsDTO.setIdCampaign(id.toString());
+                    campaignMetricsDTO.setProject(project);
+                    campaignMetricsDTO.setImpressions(impressions);
+                    campaignMetricsDTO.setClicks(clicks);
+                    campaignMetricsDTO.setInvestment(investment);
+                    campaignMetricsDTO.setRevenue(revenue);
+                    campaignMetricsDTO.setCpc(cpc);
+                    campaignMetricsDTO.setCpr(cpr);
+                    campaignMetricsDTO.setCtr(ctr);
+                    campaignMetricsDTO.setEcpm(ecpm);
+                    campaignMetricsDTO.setViewability(viewability);
+                    campaignMetricsDTO.setProfit(profit);
+                    campaignMetricsDTO.setRoi(roi);
+                    campaignMetricsDTO.setOrigin(origin);
+                    campaignMetricsDTO.setActions(actions);
 
-                    System.out.print("managerName: "+ managerName + "\n");
-                    reportCampaignDTO.setManager(managerName);
+                    campaignMetricsDTO.setManager(managerName);
 
-                    result.add(reportCampaignDTO);
+                    result.add(campaignMetricsDTO);
                 }
             }
 

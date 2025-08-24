@@ -28,9 +28,7 @@ public class UserService {
                 .withBindVariableValue("id", traffickerId);
 
         UserPage page = userService.getUsersByStatement(statementBuilder.toStatement());
-        System.out.print("page.getResults()" +page.getResults());
         if (page.getResults() != null && page.getResults().length > 0) {
-            System.out.print("OI"+page.getResults());
             return page.getResults()[0].getName();
         }
 
