@@ -48,6 +48,8 @@ import {
   Filter,
   Calendar as CalendarIcon,
   ChevronDown,
+  ChevronUp,
+  ArrowUpDown,
   Hash,
   Facebook,
   Chrome,
