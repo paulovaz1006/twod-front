@@ -323,7 +323,7 @@ export default function ReportsAdvancedPage() {
 
   // Generate more mock data to demonstrate pagination
   const generateMockData = (): ReportData[] => {
-    const baseData = [
+    const baseData: ReportData[] = [
       {
         id: 1,
         projeto: {
@@ -352,6 +352,7 @@ export default function ReportsAdvancedPage() {
         lucro: 80000,
         roi: 177.8,
         link: 'https://example.com/campaign1',
+        countries: [],
       },
       {
         id: 2,
@@ -381,6 +382,7 @@ export default function ReportsAdvancedPage() {
         lucro: 57000,
         roi: 178.1,
         link: 'https://example.com/campaign2',
+        countries: [],
       },
       {
         id: 3,
@@ -410,6 +412,7 @@ export default function ReportsAdvancedPage() {
         lucro: 88000,
         roi: 129.4,
         link: 'https://example.com/campaign3',
+        countries: [],
       },
       {
         id: 4,
@@ -439,6 +442,7 @@ export default function ReportsAdvancedPage() {
         lucro: 39000,
         roi: 139.3,
         link: 'https://example.com/campaign4',
+        countries: [],
       },
       {
         id: 5,
@@ -468,6 +472,7 @@ export default function ReportsAdvancedPage() {
         lucro: 56000,
         roi: 133.3,
         link: 'https://example.com/campaign5',
+        countries: [],
       },
       {
         id: 6,
@@ -559,9 +564,10 @@ export default function ReportsAdvancedPage() {
       // Skip generating countries for items with zero or negative values
       const shouldHaveCountries = baseItem.receita > 0 && baseItem.lucro > 0;
 
-      const newItem = {
+      const newItem: ReportData = {
         ...baseItem,
         id: i + 1,
+        countries: [],
         projeto: {
           ...baseItem.projeto,
           nome: `${projetos[i % projetos.length]} ${
@@ -590,7 +596,6 @@ export default function ReportsAdvancedPage() {
         lucro: Math.floor(baseItem.lucro * variation),
         roi: Number((baseItem.roi * variation).toFixed(1)),
         link: `https://example.com/campaign${i + 1}`,
-        countries: [],
       };
 
       // Add countries data if appropriate
