@@ -31,11 +31,7 @@ export default function DashboardOverviewAPI() {
         setLoading(true);
         setError(null);
 
-        const data = await getCampaignMetrics({
-          status: 'completed',
-          message: 'Dados coletados com sucesso',
-          route: '/campaign-metrics',
-        });
+        const data = await getCampaignMetrics();
 
         setCampaignData(data);
       } catch (err) {
