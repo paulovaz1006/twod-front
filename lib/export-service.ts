@@ -1,0 +1,173 @@
+/**
+ * Export Service
+ * Serviço para exportação de dados em diferentes formatos (CSV, Excel, etc.)
+ */
+
+export interface ExportableData {
+  [key: string]: any;
+}
+
+export interface ExportColumn {
+  key: string;
+  label: string;
+  formatter?: (value: any) => string;
+}
+
+export interface ExportOptions {
+  filename: string;
+  includeTimestamp?: boolean;
+  useBrazilianFormat?: boolean;
+  encoding?: string;
+}
+
+export class ExportService {
+  /**
+   * Acessa propriedades aninhadas usando notação de ponto (ex: 'user.name')
+   */
+  private static getNestedValue(obj: any, path: string): any {
+    return path.split('.').reduce((current, key) => {
+      return current && current[key] !== undefined ? current[key] : '';
+    }, obj);
+  }
+
+  /**
+   * Gera conteúdo CSV a partir de dados e configurações
+   */
+  static generateCSV(
+    data: ExportableData[],
+    columns: ExportColumn[],
+    options: ExportOptions = { filename: 'export.csv' }
+  ): string {
+    const { useBrazilianFormat = true } = options;
+
+    // Cabeçalhos
+    const headers = columns.map((col) => col.label);
+    const csvRows = [headers.join(',')];
+
+    // Dados
+    data.forEach((row) => {
+      const csvRow = columns.map((col) => {
+        // Acessar propriedades aninhadas
+        let value = this.getNestedValue(row, col.key);
+
+        // Aplicar formatter personalizado se existir
+        if (col.formatter) {
+          value = col.formatter(value);
+        } else {
+          // Formatação padrão
+          value = this.formatValue(value, useBrazilianFormat);
+        }
+
+        // Escapar aspas e adicionar aspas se necessário
+        if (
+          typeof value === 'string' &&
+          (value.includes(',') || value.includes('"') || value.includes('\n'))
+        ) {
+          value = `"${value.replace(/"/g, '""')}"`;
+        }
+
+        return value;
+      });
+
+      csvRows.push(csvRow.join(','));
+    });
+
+    return csvRows.join('\n');
+  }
+
+  /**
+   * Formata valor para CSV
+   */
+  private static formatValue(value: any, useBrazilianFormat: boolean): string {
+    if (value === null || value === undefined) {
+      return '';
+    }
+
+    if (typeof value === 'number') {
+      if (useBrazilianFormat) {
+        return value.toFixed(2).replace('.', ',');
+      }
+      return value.toString();
+    }
+
+    if (typeof value === 'boolean') {
+      return value ? 'Sim' : 'Não';
+    }
+
+    if (value instanceof Date) {
+      return value.toLocaleDateString('pt-BR');
+    }
+
+    return String(value);
+  }
+
+  /**
+   * Faz download do arquivo CSV
+   */
+  static downloadCSV(
+    csvContent: string,
+    filename: string,
+    options: ExportOptions = { filename: 'export.csv' }
+  ): void {
+    const { includeTimestamp = true, encoding = 'utf-8' } = options;
+
+    // Adicionar timestamp ao nome do arquivo se solicitado
+    let finalFilename = filename;
+    if (includeTimestamp) {
+      const timestamp = new Date().toISOString().split('T')[0];
+      const nameWithoutExt = filename.replace(/\.[^/.]+$/, '');
+      const extension = filename.split('.').pop();
+      finalFilename = `${nameWithoutExt}-${timestamp}.${extension}`;
+    }
+
+    // Criar blob e fazer download
+    const blob = new Blob([csvContent], {
+      type: `text/csv;charset=${encoding};`,
+    });
+
+    const link = document.createElement('a');
+
+    if (link.download !== undefined) {
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', finalFilename);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  /**
+   * Exporta dados para CSV com configuração completa
+   */
+  static exportToCSV(
+    data: ExportableData[],
+    columns: ExportColumn[],
+    options: ExportOptions
+  ): void {
+    const csvContent = this.generateCSV(data, columns, options);
+    this.downloadCSV(csvContent, options.filename, options);
+  }
+
+  /**
+   * Formatters pré-definidos para tipos comuns
+   */
+  static formatters = {
+    currency: (value: number) => `R$ ${value.toFixed(2).replace('.', ',')}`,
+    percentage: (value: number) => `${value.toFixed(2).replace('.', ',')}%`,
+    number: (value: number) => value.toFixed(2).replace('.', ','),
+    integer: (value: number) => Math.round(value).toString(),
+    date: (value: Date | string) => {
+      const date = value instanceof Date ? value : new Date(value);
+      return date.toLocaleDateString('pt-BR');
+    },
+    datetime: (value: Date | string) => {
+      const date = value instanceof Date ? value : new Date(value);
+      return date.toLocaleString('pt-BR');
+    },
+    boolean: (value: boolean) => (value ? 'Sim' : 'Não'),
+    text: (value: string) => (value || '').replace(/"/g, '""'),
+  };
+}

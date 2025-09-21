@@ -1,0 +1,170 @@
+const API_BASE_URL =
+  process.env.NODE_ENV === 'development'
+    ? ''
+    : 'https://two-api-37d3.onrender.com';
+
+export interface LoginRequest {
+  login: string;
+  password: string;
+  profile: string;
+}
+
+export interface LoginResponse {
+  id: number;
+  profile: string;
+  access_token: string;
+}
+
+export interface UserProfile {
+  name: string;
+  cpf: string;
+  email: string;
+  phone: string;
+  company: string | null;
+  cnpj: string | null;
+  profile: string;
+}
+
+export interface CampaignMetric {
+  id: number;
+  project: string;
+  manager: string;
+  campaignId: string;
+  idPost: string;
+  country: string;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  cpc: number;
+  investment: number;
+  revenue: number;
+  cpr: number;
+  ecpm: number;
+  viewability: number;
+  efficient_traffic: number;
+  profit: number;
+  roi: number;
+  resultCampaign: number;
+  createdAt: string;
+  updatedAt: string;
+  actions: string;
+  origin: string;
+}
+
+class ApiService {
+  private baseURL: string;
+  private token: string | null = null;
+
+  constructor(baseURL: string) {
+    this.baseURL = baseURL;
+    this.loadToken();
+  }
+
+  private loadToken() {
+    if (typeof window !== 'undefined') {
+      this.token = localStorage.getItem('access_token');
+    }
+  }
+
+  private getHeaders(includeAuth = true): HeadersInit {
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+    };
+
+    if (includeAuth && this.token) {
+      headers.Authorization = `Bearer ${this.token}`;
+    }
+
+    return headers;
+  }
+
+  private async handleResponse<T>(response: Response): Promise<T> {
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || `HTTP error! status: ${response.status}`
+      );
+    }
+
+    return response.json();
+  }
+
+  // Auth endpoints
+  async login(credentials: LoginRequest): Promise<LoginResponse> {
+    const url =
+      process.env.NODE_ENV === 'development'
+        ? '/api/login'
+        : `${this.baseURL}/login`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(false),
+      body: JSON.stringify(credentials),
+    });
+
+    const data = await this.handleResponse<LoginResponse>(response);
+
+    // Store token
+    this.token = data.access_token;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('access_token', data.access_token);
+    }
+
+    return data;
+  }
+
+  async getUserProfile(userId: number): Promise<UserProfile[]> {
+    const url =
+      process.env.NODE_ENV === 'development'
+        ? `/api/profile/${userId}`
+        : `${this.baseURL}/profile/${userId}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<UserProfile[]>(response);
+  }
+
+  // Campaign endpoints
+  async getCampaignMetrics(): Promise<CampaignMetric[]> {
+    const url =
+      process.env.NODE_ENV === 'development'
+        ? '/api/campaigns-metrics'
+        : `${this.baseURL}/campaigns-metrics`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<CampaignMetric[]>(response);
+  }
+
+  // Token management
+  setToken(token: string) {
+    this.token = token;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('access_token', token);
+    }
+  }
+
+  clearToken() {
+    this.token = null;
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('access_token');
+    }
+  }
+
+  getToken(): string | null {
+    return this.token;
+  }
+
+  isAuthenticated(): boolean {
+    return !!this.token;
+  }
+}
+
+// Create singleton instance
+export const apiService = new ApiService(API_BASE_URL);
