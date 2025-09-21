@@ -4,8 +4,8 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   images: { unoptimized: true },
-  swcMinify: false, // Desabilitar minificação SWC para reduzir uso de memória
-  optimizeFonts: false, // Desabilitar otimização de fontes para evitar erros de build
+  swcMinify: true, // ✅ ATIVE NOVAMENTE o minificador moderno
+  optimizeFonts: false,
 };
 
 module.exports = nextConfig;
