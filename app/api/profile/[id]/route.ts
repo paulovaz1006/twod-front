@@ -4,9 +4,10 @@ const API_BASE_URL = 'https://two-api-37d3.onrender.com';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const authHeader = request.headers.get('authorization');
 
     if (!authHeader) {
@@ -16,7 +17,7 @@ export async function GET(
       );
     }
 
-    const response = await fetch(`${API_BASE_URL}/profile/${params.id}`, {
+    const response = await fetch(`${API_BASE_URL}/profile/${id}`, {
       method: 'GET',
       headers: {
         Authorization: authHeader,

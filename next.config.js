@@ -4,8 +4,6 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   images: { unoptimized: true },
-  swcMinify: true, // ✅ ATIVE NOVAMENTE o minificador moderno
-  optimizeFonts: false,
 };
 
 module.exports = nextConfig;
