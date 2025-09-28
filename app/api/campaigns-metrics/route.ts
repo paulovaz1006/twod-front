@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
       headers: {
         Authorization: authHeader,
         'Content-Type': 'application/json',
+        'Origin': window.location.origin
       },
     });
 

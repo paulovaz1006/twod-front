@@ -69,6 +69,7 @@ class ApiService {
   private getHeaders(includeAuth = true): HeadersInit {
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
+      'Origin': window.location.origin
     };
 
     if (includeAuth && this.token) {

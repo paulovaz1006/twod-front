@@ -22,6 +22,8 @@ export async function GET(
       headers: {
         Authorization: authHeader,
         'Content-Type': 'application/json',
+        'Origin': window.location.origin,
+        'Access-Control-Request-Method': 'GET',
       },
     });
 
