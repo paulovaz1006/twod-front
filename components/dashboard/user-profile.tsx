@@ -356,7 +356,7 @@ export default function UserProfile() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Telefone</Label>
+                  <Label htmlFor="phone">Whatsapp</Label>
                   <Input
                     id="phone"
                     value={profileData.phone}
@@ -409,18 +409,6 @@ export default function UserProfile() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="bio">Biografia</Label>
-                <Textarea
-                  id="bio"
-                  placeholder="Conte um pouco sobre você..."
-                  value={profileData.bio}
-                  onChange={(e) =>
-                    setProfileData((prev) => ({ ...prev, bio: e.target.value }))
-                  }
-                  rows={4}
-                />
-              </div>
 
               <Separator />
 

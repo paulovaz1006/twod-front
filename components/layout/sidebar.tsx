@@ -86,6 +86,7 @@ export default function Sidebar({
       children: [
         { id: 'teams', label: 'Teams', icon: Users },
         { id: 'usuarios', label: 'Usuários', icon: UserCheck },
+        { id: 'register-user', label: 'Cadastrar usuários', icon: UserCheck },
       ],
     },
     { id: 'reports', label: 'Reports', icon: FileText },

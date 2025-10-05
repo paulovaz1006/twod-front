@@ -242,7 +242,6 @@ export default function UsersPage() {
   ];
 
   useEffect(() => {
-    // Simulate loading
     setTimeout(() => {
       setUsers(mockUsers);
       setFilteredUsers(mockUsers);

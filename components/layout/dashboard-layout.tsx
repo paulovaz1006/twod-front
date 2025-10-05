@@ -23,6 +23,7 @@ import PluginsPage from '@/components/dashboard/plugins-page';
 import SitesPage from '@/components/dashboard/sites-page';
 import { useAuth } from '@/lib/auth-context';
 import CompliancePage from '@/components/dashboard/compliance-page';
+import UserRegister from '@/app/register/page';
 
 export type DashboardPage =
   | 'overview'
@@ -44,7 +45,8 @@ export type DashboardPage =
   | 'campaigns'
   | 'reports-legacy'
   | 'admin'
-  | 'profile';
+  | 'profile'
+  | 'register-user';
 
 export default function DashboardLayout() {
   const [currentPage, setCurrentPage] = useState<DashboardPage>('overview');
@@ -60,6 +62,8 @@ export default function DashboardLayout() {
         return <TeamsPage />;
       case 'usuarios':
         return <UsersPage />;
+      case 'register-user':
+        return <UserRegister />;
       case 'reports':
         return <ReportsAdvancedPage />;
       case 'tickets':

@@ -1,7 +1,4 @@
-const API_BASE_URL =
-  process.env.NODE_ENV === 'development'
-    ? ''
-    : 'https://two-api-37d3.onrender.com';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "";
 
 export interface LoginRequest {
   login: string;
@@ -92,10 +89,7 @@ class ApiService {
 
   // Auth endpoints
   async login(credentials: LoginRequest): Promise<LoginResponse> {
-    const url =
-      process.env.NODE_ENV === 'development'
-        ? '/api/login'
-        : `${this.baseURL}/login`;
+    const url = `${this.baseURL}/login`;
 
     const response = await fetch(url, {
       method: 'POST',
@@ -115,10 +109,7 @@ class ApiService {
   }
 
   async getUserProfile(userId: number): Promise<UserProfile[]> {
-    const url =
-      process.env.NODE_ENV === 'development'
-        ? `/api/profile/${userId}`
-        : `${this.baseURL}/profile/${userId}`;
+    const url = `${this.baseURL}/profile/${userId}`;
 
     const response = await fetch(url, {
       method: 'GET',
@@ -130,10 +121,7 @@ class ApiService {
 
   // Campaign endpoints
   async getCampaignMetrics(): Promise<CampaignMetric[]> {
-    const url =
-      process.env.NODE_ENV === 'development'
-        ? '/api/campaigns-metrics'
-        : `${this.baseURL}/campaigns-metrics`;
+    const url = `${this.baseURL}/campaigns-metrics`;
 
     const response = await fetch(url, {
       method: 'GET',
