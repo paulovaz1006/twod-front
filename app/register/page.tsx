@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef,  } from 'react';
+import { useState, useRef, useEffect,  } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -206,16 +206,16 @@ export default function UserRegister() {
       toast.success('Convite enviado com sucesso!');
     })
   }
-  const router = useRouter();
+  const [token, setToken] = useState<string | null>(null);
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const router = useRouter();
 
-  // Aqui pegamos o token corretamente
-  const token = searchParams.get("token");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setToken(params.get("token"));
+  }, []);
 
-  const isAdmin =
-    pathname === "/register";
+  const isAdmin = pathname === "/register";
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
