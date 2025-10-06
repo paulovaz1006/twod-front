@@ -159,6 +159,7 @@ export default function UserRegister() {
         fullName: '',
         email: '',
         cpf: '',
+        profile: '',
         whatsapp: '',
         password: '',
         confirmPassword: '',
