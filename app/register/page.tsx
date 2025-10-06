@@ -16,7 +16,8 @@ import { useSearchParams, usePathname, useRouter } from "next/navigation";
 // import { useRouter } from 'next/router';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
-console.log("APi", API_BASE_URL)
+
+
 const maskCPF = (value: string) => {
   return value
     .replace(/\D/g, '')
@@ -35,6 +36,7 @@ const maskWhatsapp = (value: string) => {
 };
 
 export default function UserRegister() {
+    const { user, isLoading } = useAuth();
   const [emailToInvite, setEmailToInvite] = useState("");
   const [nameToInvite, setNameToInvite] = useState("");
   const [profileToInvite, setProfileToInvite] = useState("admin");
@@ -86,6 +88,7 @@ export default function UserRegister() {
     }
   };
 
+      console.log(user)
   const handleSubmit = async () => {
     const requiredFields = [
       'fullName',
@@ -153,7 +156,8 @@ export default function UserRegister() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Origin': window.location.origin
+        'Origin': window.location.origin,
+        'Authorizathion': localStorage.getItem("access_token")?.toString() || ""
       },
       body: JSON.stringify(payload),
     }).finally(() => {
@@ -192,7 +196,6 @@ export default function UserRegister() {
       template: "inviteToRegister"
     };
     
-    console.log(payload)
     await fetch(`${API_BASE_URL}/notify/sendEmail`, {
       method: 'POST',
       headers: {
