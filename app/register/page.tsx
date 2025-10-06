@@ -178,7 +178,7 @@ export default function UserRegister() {
 
   const handleSubmitSendInvite = async () => {
     const payload = {
-      sendTo: emailToInvite,
+      to: emailToInvite,
       template: "inviteToRegister"
     };
     
