@@ -10,6 +10,8 @@ import { Tabs } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Save, Camera } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/lib/auth-context';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 console.log("APi", API_BASE_URL)
@@ -32,6 +34,8 @@ const maskWhatsapp = (value: string) => {
 
 export default function UserRegister() {
   const [emailToInvite, setEmailToInvite] = useState("");
+  const [nameToInvite, setNameToInvite] = useState("");
+  const [profileToInvite, setProfileToInvite] = useState("admin");
   const [infoToSave, setInfoToSave] = useState({
     fullName: '',
     email: '',
@@ -52,6 +56,7 @@ export default function UserRegister() {
     instagram: '',
     twitter: '',
     profilePhoto: '',
+    profile: 'admin'
   });
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -179,6 +184,8 @@ export default function UserRegister() {
   const handleSubmitSendInvite = async () => {
     const payload = {
       to: emailToInvite,
+      name: nameToInvite,
+     profile: profileToInvite,
       template: "inviteToRegister"
     };
     
@@ -192,13 +199,17 @@ export default function UserRegister() {
       body: JSON.stringify(payload),
     }).finally(() => {
       setEmailToInvite("");
+      setNameToInvite("");
       toast.success('Convite enviado com sucesso!');
     })
   }
 
+  const { user, isLoading } = useAuth();
+  const isAdmin = user?.profile?.profile === 'admin';
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="space-y-6">
+        {isAdmin && (
           <Card>
             <CardHeader>
               <CardTitle>Envie um convite</CardTitle>
@@ -210,6 +221,30 @@ export default function UserRegister() {
                   <Input id="email" name="email" type="email" value={emailToInvite} 
                   onChange={(e) => {setEmailToInvite(e.target.value)}} />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="name">Nome *</Label>
+                  <Input id="name_invite" name="name" type="text" value={nameToInvite} 
+                  onChange={(e) => {setNameToInvite(e.target.value)}} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="name">Tipo de usuário *</Label>
+                  <Select
+                    value={profileToInvite}
+                    onValueChange={(value) =>
+                      setProfileToInvite(value)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="manager">Gestor</SelectItem>
+                      <SelectItem value="user">Assistente</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                </div>
                  <div className="pt-4">
                 <Button onClick={handleSubmitSendInvite}>
                   <Save className="w-4 h-4 mr-2" />
@@ -219,9 +254,11 @@ export default function UserRegister() {
               </div>            
             </CardContent>
           </Card>
+        )}
+         
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Cadastro de gestor</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Cadastro painel TwoD</h1>
             <p className="text-muted-foreground">
               Realize o cadastro para acesso ao painel da TwoD, os campos com * são obrigatórios
             </p>
@@ -262,7 +299,22 @@ export default function UserRegister() {
                     {infoToSave.fullName || 'Nome do usuário'}
                   </h2>
                 </div>
-                <p className="text-muted-foreground mb-1">Gestor</p>
+                {/* <p className="text-muted-foreground mb-1">Tipo de usuário</p> */}
+               <Select
+                  value={infoToSave.profile}
+                  onValueChange={(value) =>
+                    setInfoToSave((prev) => ({ ...prev, profile: value }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="manager">Gestor</SelectItem>
+                    <SelectItem value="user">Assistente</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardContent>
