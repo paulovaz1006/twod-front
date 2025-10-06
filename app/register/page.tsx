@@ -12,6 +12,8 @@ import { Save, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useSearchParams, usePathname, useRouter } from "next/navigation";
+// import { useRouter } from 'next/router';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 console.log("APi", API_BASE_URL)
@@ -204,13 +206,21 @@ export default function UserRegister() {
       toast.success('Convite enviado com sucesso!');
     })
   }
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const { user } = useAuth();
 
-  const { user, isLoading } = useAuth();
-  const isAdmin = user?.profile?.profile === 'admin';
+  // Aqui pegamos o token corretamente
+  const token = searchParams.get("token");
+
+  const isAdmin =
+    pathname === "/register";
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="space-y-6">
-        {isAdmin && (
+        {!isAdmin && (
           <Card>
             <CardHeader>
               <CardTitle>Envie um convite</CardTitle>
@@ -301,21 +311,24 @@ export default function UserRegister() {
                   </h2>
                 </div>
                 {/* <p className="text-muted-foreground mb-1">Tipo de usuário</p> */}
-               <Select
-                  value={infoToSave.profile}
-                  onValueChange={(value) =>
-                    setInfoToSave((prev) => ({ ...prev, profile: value }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="manager">Gestor</SelectItem>
-                    <SelectItem value="user">Assistente</SelectItem>
-                  </SelectContent>
-                </Select>
+                {!isAdmin && (
+                  <Select
+                    value={infoToSave.profile}
+                    onValueChange={(value) =>
+                      setInfoToSave((prev) => ({ ...prev, profile: value }))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="manager">Gestor</SelectItem>
+                      <SelectItem value="user">Assistente</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+               
               </div>
             </div>
           </CardContent>
