@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 import { apiService, LoginResponse, UserProfile } from './api';
 
-export type UserRole = 'admin' | 'gestor' | 'user';
+export type UserRole = 'admin' | 'manager' | 'user';
 
 export interface User {
   id: string;
@@ -18,7 +18,7 @@ export interface User {
   role: UserRole;
   avatar?: string;
   profile: UserProfile | null;
-  permissions: string[];
+  permissions: Record<string, string[]>; // agora é um objeto com modules
 }
 
 interface AuthContextType {
@@ -27,36 +27,16 @@ interface AuthContextType {
   logout: () => void;
   isLoading: boolean;
   isAuthenticated: boolean;
+  hasPermission: (module: string, action: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Helper function to get permissions based on role
-const getPermissionsByRole = (role: string): string[] => {
-  switch (role) {
-    case 'admin':
-      return [
-        'view_all',
-        'edit_all',
-        'manage_users',
-        'export_reports',
-        'view_costs',
-      ];
-    case 'gestor':
-      return ['view_all', 'export_reports', 'view_costs'];
-    case 'user':
-      return ['view_assigned'];
-    default:
-      return ['view_assigned'];
-  }
-};
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is logged in from localStorage
     const initializeAuth = async () => {
       try {
         const savedUser = localStorage.getItem('user');
@@ -69,7 +49,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (error) {
         console.error('Error initializing auth:', error);
-        // Clear invalid data
         localStorage.removeItem('user');
         localStorage.removeItem('access_token');
         apiService.clearToken();
@@ -85,32 +64,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true);
 
     try {
-      // Call login API with default profile
+      // Faz login
       const loginResponse: LoginResponse = await apiService.login({
         login: email,
         password,
-        profile: 'user', // Default profile for API call
+        profile: 'user',
       });
 
-      // Get user profile
+      // Busca perfil
       const userProfiles = await apiService.getUserProfile(loginResponse.id);
       const userProfile = userProfiles[0] || null;
 
-      // Use profile from API response or default to 'user'
-      const userRole = (loginResponse.profile as UserRole) || 'user';
+      // Extrai permissões vindas do backend
+      const permissions =
+        userProfile?.permissions?.modules ?? {}; // estrutura do payload
 
-      // Create user object
+      // Cria usuário
       const userData: User = {
         id: String(loginResponse.id),
         name: userProfile?.name || '',
-        email: email,
-        role: userRole,
+        email,
+        role: (loginResponse.profile as UserRole) || 'user',
         profile: userProfile,
-        permissions: getPermissionsByRole(userRole),
+        permissions,
       };
 
       setUser(userData);
       localStorage.setItem('user', JSON.stringify(userData));
+      localStorage.setItem('permissions', JSON.stringify(permissions));
 
       setIsLoading(false);
       return true;
@@ -124,6 +105,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('user');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('permissions');
     apiService.clearToken();
   };
 
@@ -131,9 +114,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return !!user && apiService.isAuthenticated();
   }, [user]);
 
+  // Função helper para verificar permissão no front
+  const hasPermission = (module: string, action: string): boolean => {
+    if (!user?.permissions) return false;
+    const modulePermissions = user.permissions[module];
+    return modulePermissions ? modulePermissions.includes(action) : false;
+  };
+
   return (
     <AuthContext.Provider
-      value={{ user, login, logout, isLoading, isAuthenticated }}
+      value={{
+        user,
+        login,
+        logout,
+        isLoading,
+        isAuthenticated,
+        hasPermission,
+      }}
     >
       {children}
     </AuthContext.Provider>

@@ -26,7 +26,7 @@ import CompliancePage from '@/components/dashboard/compliance-page';
 import UserRegister from '@/app/register/page';
 
 export type DashboardPage =
-  | 'overview'
+  | 'dashboard'
   | 'teams'
   | 'usuarios'
   | 'reports'
@@ -49,62 +49,60 @@ export type DashboardPage =
   | 'register-user';
 
 export default function DashboardLayout() {
-  const [currentPage, setCurrentPage] = useState<DashboardPage>('overview');
+  const [currentPage, setCurrentPage] = useState<DashboardPage>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = useAuth();
 
   const renderPage = () => {
     switch (currentPage) {
-      case 'overview':
+      case 'dashboard':
         return <DashboardOverview />;
-      case 'teams':
+      case 'network_teams':
         return <TeamsPage />;
-      case 'usuarios':
+      case 'network_users':
         return <UsersPage />;
-      case 'register-user':
+      case 'network_register_user':
         return <UserRegister />;
-      case 'reports':
+      case 'campaigns':
         return <ReportsAdvancedPage />;
       case 'tickets':
         return <TicketsPage />;
-      case 'creative':
+      case 'tools_creative':
         return <CreativePage />;
-      case 'encurtador':
+      case 'tools_shorter':
         return <EncurtadorPage />;
-      case 'elevenlabs':
+      case 'tools_elevenlabs':
         return <ElevenlabsPage />;
-      case 'monitor':
+      case 'tools_monitor':
         return (
           <PlaceholderPage
             title="Monitor"
             description="Monitoramento de sistemas"
           />
         );
-      case 'financeiro':
+      case 'finances_finance':
         return <FinanceiroPage />;
-      case 'resumo-operacao':
+      case 'finances_operation_resume':
         return <ResumoOperacaoPage />;
-      case 'resumo-investimentos':
+      case 'finances_investment_resume':
         return <ResumoInvestimentosPage />;
-      case 'gestores':
+      case 'manager':
         return <GestoresPage />;
-      case 'plugins':
+      case 'projects_plugins':
         return <PluginsPage />;
-      case 'sites':
+      case 'projects_sites':
         return <SitesPage />;
       case 'compliance':
         return <CompliancePage />;
       case 'campaigns':
         return <CampaignsTable />;
-      case 'reports-legacy':
+      case 'reports':
         return <ReportsPage />;
       case 'admin':
-        return user?.role === 'admin' ? (
-          <AdminPanel />
-        ) : (
-          <div>Acesso negado</div>
-        );
+        return <AdminPanel />
+      case 'features':
+        return <AdminPanel />
       case 'profile':
         return <UserProfile />;
       default:

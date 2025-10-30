@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import TeamDetails from './team-details';
+import { usePermissions } from '@/hooks/user-permissions';
 
 interface User {
   id: string;
@@ -72,90 +73,6 @@ export default function UsersPage() {
   // Mock users data
   const mockUsers: User[] = [
     {
-      id: '1',
-      name: 'Ana Silva',
-      email: 'ana.silva@empresa.com',
-      role: 'Gerente de Marketing',
-      department: 'Marketing',
-      status: 'active',
-      phone: '+55 11 99999-0001',
-      location: 'São Paulo, SP',
-      joinDate: '2023-01-15',
-      lastLogin: '2024-12-15T10:30:00',
-      projects: 12,
-      performance: 95,
-    },
-    {
-      id: '2',
-      name: 'Pedro Almeida',
-      email: 'pedro.almeida@empresa.com',
-      role: 'Tech Lead',
-      department: 'Tecnologia',
-      status: 'active',
-      phone: '+55 11 99999-0002',
-      location: 'São Paulo, SP',
-      joinDate: '2022-08-20',
-      lastLogin: '2024-12-15T09:15:00',
-      projects: 8,
-      performance: 92,
-    },
-    {
-      id: '3',
-      name: 'Juliana Mendes',
-      email: 'juliana.mendes@empresa.com',
-      role: 'Gerente de Vendas',
-      department: 'Comercial',
-      status: 'active',
-      phone: '+55 11 99999-0003',
-      location: 'Rio de Janeiro, RJ',
-      joinDate: '2023-03-10',
-      lastLogin: '2024-12-14T16:45:00',
-      projects: 15,
-      performance: 98,
-    },
-    {
-      id: '4',
-      name: 'Carlos Santos',
-      email: 'carlos.santos@empresa.com',
-      role: 'Designer',
-      department: 'Marketing',
-      status: 'active',
-      phone: '+55 11 99999-0004',
-      location: 'São Paulo, SP',
-      joinDate: '2023-06-05',
-      lastLogin: '2024-12-15T08:20:00',
-      projects: 6,
-      performance: 88,
-    },
-    {
-      id: '5',
-      name: 'Maria Oliveira',
-      email: 'maria.oliveira@empresa.com',
-      role: 'Copywriter',
-      department: 'Marketing',
-      status: 'inactive',
-      phone: '+55 11 99999-0005',
-      location: 'Belo Horizonte, MG',
-      joinDate: '2023-02-28',
-      lastLogin: '2024-12-10T14:30:00',
-      projects: 4,
-      performance: 85,
-    },
-    {
-      id: '6',
-      name: 'Rafael Lima',
-      email: 'rafael.lima@empresa.com',
-      role: 'Frontend Developer',
-      department: 'Tecnologia',
-      status: 'active',
-      phone: '+55 11 99999-0006',
-      location: 'São Paulo, SP',
-      joinDate: '2023-04-12',
-      lastLogin: '2024-12-15T11:00:00',
-      projects: 10,
-      performance: 90,
-    },
-    {
       id: '7',
       name: 'Fernanda Rocha',
       email: 'fernanda.rocha@empresa.com',
@@ -168,48 +85,6 @@ export default function UsersPage() {
       lastLogin: '2024-12-15T07:45:00',
       projects: 2,
       performance: 75,
-    },
-    {
-      id: '8',
-      name: 'Bruno Martins',
-      email: 'bruno.martins@empresa.com',
-      role: 'DevOps Engineer',
-      department: 'Tecnologia',
-      status: 'active',
-      phone: '+55 11 99999-0008',
-      location: 'São Paulo, SP',
-      joinDate: '2022-11-18',
-      lastLogin: '2024-12-15T12:15:00',
-      projects: 7,
-      performance: 94,
-    },
-    {
-      id: '9',
-      name: 'Carla Rodrigues',
-      email: 'carla.rodrigues@empresa.com',
-      role: 'Supervisora de Suporte',
-      department: 'Atendimento',
-      status: 'active',
-      phone: '+55 11 99999-0009',
-      location: 'Belo Horizonte, MG',
-      joinDate: '2023-05-22',
-      lastLogin: '2024-12-14T18:30:00',
-      projects: 9,
-      performance: 91,
-    },
-    {
-      id: '10',
-      name: 'Leonardo Campos',
-      email: 'leonardo.campos@empresa.com',
-      role: 'Design Lead',
-      department: 'Design',
-      status: 'active',
-      phone: '+55 11 99999-0010',
-      location: 'São Paulo, SP',
-      joinDate: '2022-09-14',
-      lastLogin: '2024-12-15T13:45:00',
-      projects: 11,
-      performance: 96,
     },
     {
       id: '11',
@@ -323,6 +198,9 @@ export default function UsersPage() {
     setCurrentView('list');
   };
 
+  const { hasPermission } = usePermissions();
+  const isAdmin = hasPermission("network_users", "create", "admin");
+  const isManager = hasPermission("network_users", "create", "manager");
   const handleUserAction = (
     action: string,
     user: User,
@@ -389,10 +267,12 @@ export default function UsersPage() {
             <Download className="w-4 h-4 mr-2" />
             Exportar
           </Button>
-          <Button>
-            <UserPlus className="w-4 h-4 mr-2" />
-            Novo Usuário
-          </Button>
+          {(isAdmin || isManager) && (
+            <Button>
+              <UserPlus className="w-4 h-4 mr-2" />
+              Novo Usuário
+            </Button>
+          )}
         </div>
       </div>
 
@@ -420,7 +300,7 @@ export default function UsersPage() {
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todos Status</SelectItem>
+                  <SelectItem value="all">Status</SelectItem>
                   <SelectItem value="active">Ativo</SelectItem>
                   <SelectItem value="inactive">Inativo</SelectItem>
                   <SelectItem value="pending">Pendente</SelectItem>
@@ -435,7 +315,7 @@ export default function UsersPage() {
                   <SelectValue placeholder="Departamento" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todos Departamentos</SelectItem>
+                  <SelectItem value="all">Perfis</SelectItem>
                   {uniqueDepartments.map((dept) => (
                     <SelectItem key={dept} value={dept}>
                       {dept}
@@ -443,11 +323,6 @@ export default function UsersPage() {
                   ))}
                 </SelectContent>
               </Select>
-
-              <Button variant="outline" size="sm">
-                <Filter className="w-4 h-4 mr-2" />
-                Filtros
-              </Button>
             </div>
           </div>
 
@@ -463,12 +338,12 @@ export default function UsersPage() {
         {filteredUsers.map((user, index) => (
           <Card
             key={user.id}
-            className="group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] cursor-pointer border-0 shadow-md hover:shadow-primary/10"
+            className="group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border-0 shadow-md hover:shadow-primary/10"
             style={{
               animationDelay: `${index * 100}ms`,
               animation: 'fadeIn 0.6s ease-out forwards',
             }}
-            onClick={() => handleUserClick(user)}
+            // onClick={() => handleUserClick(user)}
           >
             <CardHeader className="pb-4">
               <div className="flex items-start justify-between">
@@ -494,12 +369,12 @@ export default function UsersPage() {
                     <h3 className="font-semibold text-sm truncate group-hover:text-primary transition-colors">
                       {user.name}
                     </h3>
-                    <p className="text-xs text-muted-foreground truncate">
+                    {/* <p className="text-xs text-muted-foreground truncate">
                       {user.role}
-                    </p>
+                    </p> */}
                   </div>
                 </div>
-
+ {(isAdmin || isManager) && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -512,7 +387,7 @@ export default function UsersPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem
+                    {/* <DropdownMenuItem
                       onClick={(e) => handleUserAction('visualizar', user, e)}
                     >
                       <Eye className="mr-2 h-4 w-4" />
@@ -523,7 +398,7 @@ export default function UsersPage() {
                     >
                       <Edit className="mr-2 h-4 w-4" />
                       Editar
-                    </DropdownMenuItem>
+                    </DropdownMenuItem> */}
                     {user.status === 'active' ? (
                       <DropdownMenuItem
                         onClick={(e) => handleUserAction('desativar', user, e)}
@@ -548,6 +423,7 @@ export default function UsersPage() {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+ )}
               </div>
             </CardHeader>
 
@@ -558,7 +434,7 @@ export default function UsersPage() {
                   {getStatusLabel(user.status)}
                 </Badge>
                 <Badge variant="outline" className="text-xs">
-                  {user.department}
+                  {user.role}
                 </Badge>
               </div>
 
@@ -579,7 +455,7 @@ export default function UsersPage() {
               </div>
 
               {/* Stats */}
-              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-muted/50">
+              {/* <div className="grid grid-cols-2 gap-3 pt-3 border-t border-muted/50">
                 <div className="text-center">
                   <p className="text-lg font-bold">{user.projects}</p>
                   <p className="text-xs text-muted-foreground">Projetos</p>
@@ -596,7 +472,7 @@ export default function UsersPage() {
                     Performance
                   </p>
                 </div>
-              </div>
+              </div> */}
 
               {/* Last Login */}
               <div className="flex items-center space-x-2 text-xs text-muted-foreground pt-2 border-t border-muted/50">

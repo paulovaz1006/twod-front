@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
+import { usePermissions } from '@/hooks/user-permissions';
 // import { useRouter } from 'next/router';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -36,8 +37,8 @@ const maskWhatsapp = (value: string) => {
 };
 
 export default function UserRegister() {
-    const { user, isLoading } = useAuth();
   const [emailToInvite, setEmailToInvite] = useState("");
+   const [token, setToken] = useState<string | null>(null);
   const [nameToInvite, setNameToInvite] = useState("");
   const [profileToInvite, setProfileToInvite] = useState("admin");
   const [infoToSave, setInfoToSave] = useState({
@@ -64,7 +65,7 @@ export default function UserRegister() {
   });
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
+  const {user} = useAuth();
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let { name, value } = e.target;
 
@@ -88,7 +89,6 @@ export default function UserRegister() {
     }
   };
 
-      console.log(user)
   const handleSubmit = async () => {
     const requiredFields = [
       'fullName',
@@ -120,8 +120,8 @@ export default function UserRegister() {
       user: {
         password: infoToSave.password,
         email: infoToSave.email,
-        profileName: 'manager',
-        isActive: true
+        profileName: infoToSave.profile,
+        isActive: false
       },
       infoUser: {
         fullName: infoToSave.fullName,
@@ -151,7 +151,6 @@ export default function UserRegister() {
         ].filter(Boolean),
       },
     };
-
     await fetch(`${API_BASE_URL}/user`, {
       method: 'POST',
       headers: {
@@ -192,10 +191,11 @@ export default function UserRegister() {
     const payload = {
       to: emailToInvite,
       name: nameToInvite,
-     profile: profileToInvite,
-      template: "inviteToRegister"
+      profile: profileToInvite,
+      template: "inviteToRegister",
+      userManager: user
     };
-    
+ 
     await fetch(`${API_BASE_URL}/notify/sendEmail`, {
       method: 'POST',
       headers: {
@@ -209,7 +209,7 @@ export default function UserRegister() {
       toast.success('Convite enviado com sucesso!');
     })
   }
-  const [token, setToken] = useState<string | null>(null);
+ 
   const pathname = usePathname();
   const router = useRouter();
 
@@ -217,15 +217,16 @@ export default function UserRegister() {
     const params = new URLSearchParams(window.location.search);
     setToken(params.get("token"));
   }, []);
-
-  const isAdmin = pathname === "/register";
+  const { hasPermission } = usePermissions();
+  const isAdmin = hasPermission("dashboard", "create", "admin");
+  const isManager = hasPermission("dashboard", "create", "manager");
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="space-y-6">
-        {!isAdmin && (
+        {(isAdmin || isManager) && (
           <Card>
-            <CardHeader>
+            <CardHeader>      
               <CardTitle>Envie um convite</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -252,8 +253,12 @@ export default function UserRegister() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="admin">Admin</SelectItem>
-                      <SelectItem value="manager">Gestor</SelectItem>
+                       {isAdmin && (
+                        <>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="manager">Gestor</SelectItem>
+                        </>
+                      )}                     
                       <SelectItem value="user">Assistente</SelectItem>
                     </SelectContent>
                   </Select>
@@ -314,7 +319,7 @@ export default function UserRegister() {
                   </h2>
                 </div>
                 {/* <p className="text-muted-foreground mb-1">Tipo de usuário</p> */}
-                {!isAdmin && (
+                {(isAdmin || isManager) && (
                   <Select
                     value={infoToSave.profile}
                     onValueChange={(value) =>
@@ -325,13 +330,16 @@ export default function UserRegister() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="admin">Admin</SelectItem>
-                      <SelectItem value="manager">Gestor</SelectItem>
+                      {isAdmin && (
+                        <>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="manager">Gestor</SelectItem>
+                        </>
+                      )}
                       <SelectItem value="user">Assistente</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
-               
               </div>
             </div>
           </CardContent>

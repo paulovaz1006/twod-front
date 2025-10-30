@@ -40,7 +40,8 @@ import {
   Globe,
 } from 'lucide-react';
 import { DashboardPage } from './dashboard-layout';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { usePermissions } from '@/hooks/user-permissions';
 
 interface SidebarProps {
   currentPage: DashboardPage;
@@ -56,6 +57,7 @@ interface MenuItem {
   label: string;
   icon: any;
   children?: MenuItem[];
+  order: number
 }
 
 export default function Sidebar({
@@ -68,6 +70,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const { user } = useAuth();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
+   const [menuPanel, setMenuPanel] = useState<MenuItem[]>([]);
 
   const toggleExpanded = (itemId: string) => {
     setExpandedItems((prev) =>
@@ -78,64 +81,112 @@ export default function Sidebar({
   };
 
   const mainMenuItems: MenuItem[] = [
-    { id: 'overview', label: 'Dash', icon: Home },
+    { id: 'dashboard', label: 'Dashboard', icon: Home, order: 1 },
     {
       id: 'network',
       label: 'Network',
       icon: Network,
+      order: 2,
       children: [
-        { id: 'teams', label: 'Teams', icon: Users },
-        { id: 'usuarios', label: 'Usuários', icon: UserCheck },
-        { id: 'register-user', label: 'Cadastrar usuários', icon: UserCheck },
+        { id: 'network_teams', label: 'Teams', icon: Users },
+        { id: 'network_users', label: 'Usuários', icon: UserCheck },
+        { id: 'network_register_user', label: 'Cadastrar usuários', icon: UserCheck },
       ],
     },
-    { id: 'reports', label: 'Reports', icon: FileText },
-    { id: 'tickets', label: 'Tickets', icon: Ticket },
+    // { id: 'reports', label: 'Reports', icon: FileText,  order: 3 },
+    { id: 'tickets', label: 'Tickets', icon: Ticket,  order: 4 },
     {
       id: 'tools',
       label: 'Tools',
+      order: 5,
       icon: Wrench,
       children: [
-        { id: 'creative', label: 'Creative', icon: Palette },
-        { id: 'encurtador', label: 'Encurtador', icon: Link },
-        { id: 'elevenlabs', label: 'Elevenlabs', icon: Mic },
-        { id: 'monitor', label: 'Monitor', icon: Monitor },
+        { id: 'tools_creative', label: 'Creative', icon: Palette },
+        { id: 'tools_shorter', label: 'Encurtador', icon: Link },
+        { id: 'tools_elevenlabs', label: 'Elevenlabs', icon: Mic },
+        { id: 'tools_monitor', label: 'Monitor', icon: Monitor },
       ],
     },
     {
-      id: 'financas',
+      id: 'finances',
       label: 'Finanças',
       icon: DollarSign,
+      order: 6,
       children: [
-        { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
-        { id: 'resumo-operacao', label: 'Resumo da Operação', icon: PieChart },
+        { id: 'finances_finance', label: 'Financeiro', icon: DollarSign },
+        { id: 'finances_operation_resume', label: 'Resumo da Operação', icon: PieChart },
         {
-          id: 'resumo-investimentos',
+          id: 'finances_investment_resume',
           label: 'Resumo de Investimentos',
           icon: TrendingUp,
         },
       ],
     },
-    { id: 'gestores', label: 'Gestores', icon: Crown },
+    { id: 'manager', label: 'Gestores', icon: Crown,  order: 7 },
     {
-      id: 'projetos',
+      id: 'projects',
       label: 'Projetos',
+       order: 8,
       icon: FolderOpen,
       children: [
-        { id: 'plugins', label: 'Plugins', icon: Puzzle },
-        { id: 'sites', label: 'Sites', icon: Globe },
+        { id: 'projects_plugins', label: 'Plugins', icon: Puzzle },
+        { id: 'projects_sites', label: 'Sites', icon: Globe },
       ],
     },
     {
       id: 'compliance',
+       order: 9,
       label: 'Compliance',
       icon: Shield,
     },
+    {
+      id: 'campaigns',
+       order: 3,
+      label: 'Campanhas',
+      icon: Shield,
+    }
   ];
 
+  const createMenu = () => {
+    const mainMenu = new Set();
+    const permissions = JSON.parse(localStorage.getItem('permissions'));
+
+    for (const [key] of Object.entries(permissions)) {
+      for (let i = 0; i < mainMenuItems.length; i++) {
+        const curr = mainMenuItems[i];
+        const splitCurrId = key.split('_');
+        const existPermission = splitCurrId[0] === key;
+
+        if (existPermission) {
+          if (curr.children) {
+            const newChildren = [];
+            for (let j = 0; j < curr.children.length; j++) {
+              if (permissions[curr.children[j].id]) {
+                newChildren.push(curr.children[j])
+              }
+            }
+            delete curr.children;
+            curr.children = newChildren
+            mainMenu.add(curr);
+          } else {
+            if (permissions[curr.id]) {
+              mainMenu.add(curr);
+            }
+          
+          }
+        }
+      }
+    }
+
+    const mainMenuSort = [...mainMenu].sort((a, b) => a.order - b.order);
+    setMenuPanel(mainMenuSort);
+  }
+  const { hasPermission } = usePermissions();
+  const isAdmin = hasPermission("network_users", "create", "admin");
+  const isManager = hasPermission("network_users", "create", "manager");
   const legacyMenuItems: MenuItem[] = [
-    { id: 'reports-legacy', label: 'Relatórios', icon: Table },
-    ...(user?.role === 'admin'
+    { id: 'reports', label: 'Relatórios', icon: Table },
+    ...(isAdmin
       ? [{ id: 'admin', label: 'Administração', icon: Settings }]
       : []),
   ];
@@ -234,6 +285,10 @@ export default function Sidebar({
     );
   };
 
+  useEffect(() =>{
+    createMenu()
+  }, [])
+
   return (
     <>
       {/* Mobile Overlay */}
@@ -299,7 +354,7 @@ export default function Sidebar({
           <ScrollArea className="flex-1 px-3 py-4">
             <div className="space-y-2">
               {/* Main Menu Items */}
-              {mainMenuItems.map((item) => (
+              {menuPanel?.map((item) => (
                 <MenuItem
                   key={item.id}
                   item={item}

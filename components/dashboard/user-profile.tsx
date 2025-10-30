@@ -83,6 +83,8 @@ export default function UserProfile() {
     analyticsTracking: true,
   });
 
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
   // Load user profile data
   useEffect(() => {
     const loadUserProfile = async () => {
@@ -319,6 +321,11 @@ export default function UserProfile() {
             <Activity className="w-4 h-4 mr-2" />
             Atividade
           </TabsTrigger>
+           <TabsTrigger value="configuration">
+            <Activity className="w-4 h-4 mr-2" />
+            Configurações
+          </TabsTrigger>
+          
         </TabsList>
 
         <TabsContent value="profile" className="space-y-4">
@@ -869,6 +876,29 @@ export default function UserProfile() {
                     </Badge>
                   </div>
                 ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="configuration" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Configurações</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                  <div
+                    className="flex items-center justify-between p-4 border rounded-lg"
+                  >
+                    <div>
+                      <p className="font-medium">Logar no facebook</p>
+                    </div>
+                    <Badge variant="outline">
+                    <a href={`${API_BASE_URL}/facebook/login`}>
+                      <button>Conectar com Facebook</button>
+                    </a>
+                    </Badge>
+                  </div>
               </div>
             </CardContent>
           </Card>

@@ -58,11 +58,11 @@ export default function AdminPanel() {
   const [users] = useState([
     {
       id: '1',
-      name: 'João Silva',
-      email: 'admin@agencia.com',
-      role: 'admin',
+      name: 'Gerar relatórios',
+      email: 'Relatórios',
+      role: 'Gerar relatório',
       status: 'active',
-      lastLogin: '2024-12-15T10:30:00',
+      lastLogin: 'admin,manager',
       permissions: [
         'view_all',
         'edit_all',
@@ -70,34 +70,7 @@ export default function AdminPanel() {
         'export_reports',
         'view_costs',
       ],
-    },
-    {
-      id: '2',
-      name: 'Maria Santos',
-      email: 'gestor@agencia.com',
-      role: 'gestor',
-      status: 'active',
-      lastLogin: '2024-12-15T09:15:00',
-      permissions: ['view_all', 'export_reports', 'view_costs'],
-    },
-    {
-      id: '3',
-      name: 'Pedro Costa',
-      email: 'usuario@agencia.com',
-      role: 'usuario',
-      status: 'active',
-      lastLogin: '2024-12-14T16:45:00',
-      permissions: ['view_assigned'],
-    },
-    {
-      id: '4',
-      name: 'Ana Oliveira',
-      email: 'ana@agencia.com',
-      role: 'gestor',
-      status: 'inactive',
-      lastLogin: '2024-12-10T14:20:00',
-      permissions: ['view_all', 'export_reports'],
-    },
+    }
   ]);
 
   const [systemSettings] = useState({
@@ -314,11 +287,11 @@ export default function AdminPanel() {
         </div>
       </div>
 
-      <Tabs defaultValue="users" className="space-y-4">
+      <Tabs defaultValue="features" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="users">
+          <TabsTrigger value="features">
             <Users className="w-4 h-4 mr-2" />
-            Usuários
+            Features
           </TabsTrigger>
           <TabsTrigger value="permissions">
             <Shield className="w-4 h-4 mr-2" />
@@ -338,26 +311,22 @@ export default function AdminPanel() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="users" className="space-y-4">
+         <TabsContent value="features" className="space-y-4">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle>Gerenciamento de Usuários</CardTitle>
-                <Button>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Novo Usuário
-                </Button>
+                <CardTitle>Features do painel</CardTitle>
               </div>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Nome</TableHead>
-                    <TableHead>Email</TableHead>
+                    <TableHead>Feature</TableHead>
+                    <TableHead>Módulo</TableHead>
                     <TableHead>Função</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Último Login</TableHead>
+                    <TableHead>Quem tem acesso</TableHead>
                     <TableHead className="w-[100px]">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -390,7 +359,7 @@ export default function AdminPanel() {
                             size="sm"
                             onClick={() => handleUserAction('editar', user.id)}
                           >
-                            <Edit className="w-4 h-4" />
+                            <CheckCircle className="w-4 h-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -408,7 +377,7 @@ export default function AdminPanel() {
               </Table>
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent> 
 
         <TabsContent value="permissions" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-3">

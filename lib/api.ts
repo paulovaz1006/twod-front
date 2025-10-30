@@ -108,16 +108,23 @@ class ApiService {
     return data;
   }
 
-  async getUserProfile(userId: number): Promise<UserProfile[]> {
-    const url = `${this.baseURL}/profile/${userId}`;
+ async getUserProfile(userId: number): Promise<UserProfile> {
+  const url = `${this.baseURL}/profile/${userId}`;
 
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: this.getHeaders(),
-    });
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: this.getHeaders(),
+  });
 
-    return this.handleResponse<UserProfile[]>(response);
+  const result = await this.handleResponse<UserProfile>(response);
+
+  // salva permissões no localStorage, se existirem
+  if (result.permissions) {
+    localStorage.setItem('permissions', JSON.stringify(result.permissions));
   }
+
+  return result;
+}
 
   // Campaign endpoints
   async getCampaignMetrics(): Promise<CampaignMetric[]> {
