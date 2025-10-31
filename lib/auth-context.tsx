@@ -11,6 +11,11 @@ import { apiService, LoginResponse, UserProfile } from './api';
 
 export type UserRole = 'admin' | 'manager' | 'user';
 
+// Ajuste: definindo o tipo exato de `permissions`
+export interface Permissions {
+  [module: string]: string[];
+}
+
 export interface User {
   id: string;
   name: string;
@@ -18,7 +23,7 @@ export interface User {
   role: UserRole;
   avatar?: string;
   profile: UserProfile | null;
-  permissions: Record<string, string[]>; // agora é um objeto com modules
+  permissions: Permissions;
 }
 
 interface AuthContextType {
@@ -72,12 +77,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       // Busca perfil
-      const userProfiles = await apiService.getUserProfile(loginResponse.id);
-      const userProfile = userProfiles[0] || null;
+      const userProfile = await apiService.getUserProfile(loginResponse.id);
 
-      // Extrai permissões vindas do backend
-      const permissions =
-        userProfile?.permissions?.modules ?? {}; // estrutura do payload
+      // Extrai permissões do backend — garantindo tipo seguro
+      let permissions: Permissions = {};
+
+      if (userProfile && typeof userProfile.permissions === 'object') {
+        // Caso o backend envie algo como { modules: { users: ["read", "write"] } }
+        if ('modules' in userProfile.permissions) {
+          permissions = (userProfile.permissions as any).modules ?? {};
+        } else {
+          // Caso já venha direto { users: ["read", "write"] }
+          permissions = userProfile.permissions as Permissions;
+        }
+      }
 
       // Cria usuário
       const userData: User = {
@@ -92,7 +105,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(userData);
       localStorage.setItem('user', JSON.stringify(userData));
       localStorage.setItem('permissions', JSON.stringify(permissions));
-
       setIsLoading(false);
       return true;
     } catch (error) {
@@ -114,7 +126,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return !!user && apiService.isAuthenticated();
   }, [user]);
 
-  // Função helper para verificar permissão no front
   const hasPermission = (module: string, action: string): boolean => {
     if (!user?.permissions) return false;
     const modulePermissions = user.permissions[module];

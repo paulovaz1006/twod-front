@@ -46,7 +46,21 @@ export type DashboardPage =
   | 'reports-legacy'
   | 'admin'
   | 'profile'
-  | 'register-user';
+  | 'register-user'
+  | 'network_teams'
+  | 'network_users'
+  | 'network_register_user'
+  | "tools_creative"
+  | 'tools_shorter'
+  | 'tools_elevenlabs'
+  | 'tools_monitor'
+  | 'finances_finance'
+  | 'finances_operation_resume'
+  | 'finances_investment_resume'
+  | 'manager'
+  | 'projects_plugins'
+  | 'projects_sites'
+  | 'features';
 
 export default function DashboardLayout() {
   const [currentPage, setCurrentPage] = useState<DashboardPage>('dashboard');
@@ -68,7 +82,7 @@ export default function DashboardLayout() {
         return <ReportsAdvancedPage />;
       case 'tickets':
         return <TicketsPage />;
-      case 'tools_creative':
+      case "tools_creative":
         return <CreativePage />;
       case 'tools_shorter':
         return <EncurtadorPage />;

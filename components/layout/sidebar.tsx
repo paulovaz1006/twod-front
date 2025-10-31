@@ -88,9 +88,9 @@ export default function Sidebar({
       icon: Network,
       order: 2,
       children: [
-        { id: 'network_teams', label: 'Teams', icon: Users },
-        { id: 'network_users', label: 'Usuários', icon: UserCheck },
-        { id: 'network_register_user', label: 'Cadastrar usuários', icon: UserCheck },
+        { id: 'network_teams', label: 'Teams', icon: Users, order: 1 },
+        { id: 'network_users', label: 'Usuários', icon: UserCheck, order: 2 },
+        { id: 'network_register_user', label: 'Cadastrar usuários', icon: UserCheck, order: 3 },
       ],
     },
     // { id: 'reports', label: 'Reports', icon: FileText,  order: 3 },
@@ -101,10 +101,10 @@ export default function Sidebar({
       order: 5,
       icon: Wrench,
       children: [
-        { id: 'tools_creative', label: 'Creative', icon: Palette },
-        { id: 'tools_shorter', label: 'Encurtador', icon: Link },
-        { id: 'tools_elevenlabs', label: 'Elevenlabs', icon: Mic },
-        { id: 'tools_monitor', label: 'Monitor', icon: Monitor },
+        { id: 'tools_creative', label: 'Creative', icon: Palette, order: 1 },
+        { id: 'tools_shorter', label: 'Encurtador', icon: Link, order: 2 },
+        { id: 'tools_elevenlabs', label: 'Elevenlabs', icon: Mic, order: 3 },
+        { id: 'tools_monitor', label: 'Monitor', icon: Monitor, order: 4 },
       ],
     },
     {
@@ -113,12 +113,12 @@ export default function Sidebar({
       icon: DollarSign,
       order: 6,
       children: [
-        { id: 'finances_finance', label: 'Financeiro', icon: DollarSign },
-        { id: 'finances_operation_resume', label: 'Resumo da Operação', icon: PieChart },
+        { id: 'finances_finance', label: 'Financeiro', icon: DollarSign, order: 1 },
+        { id: 'finances_operation_resume', label: 'Resumo da Operação', icon: PieChart, order: 2 },
         {
           id: 'finances_investment_resume',
           label: 'Resumo de Investimentos',
-          icon: TrendingUp,
+          icon: TrendingUp, order: 3
         },
       ],
     },
@@ -129,8 +129,8 @@ export default function Sidebar({
        order: 8,
       icon: FolderOpen,
       children: [
-        { id: 'projects_plugins', label: 'Plugins', icon: Puzzle },
-        { id: 'projects_sites', label: 'Sites', icon: Globe },
+        { id: 'projects_plugins', label: 'Plugins', icon: Puzzle, order: 1 },
+        { id: 'projects_sites', label: 'Sites', icon: Globe, order: 2 },
       ],
     },
     {
@@ -148,8 +148,8 @@ export default function Sidebar({
   ];
 
   const createMenu = () => {
-    const mainMenu = new Set();
-    const permissions = JSON.parse(localStorage.getItem('permissions'));
+    const mainMenu = new Set<MenuItem>();
+    const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
 
     for (const [key] of Object.entries(permissions)) {
       for (let i = 0; i < mainMenuItems.length; i++) {
@@ -177,7 +177,7 @@ export default function Sidebar({
         }
       }
     }
-
+   
     const mainMenuSort = [...mainMenu].sort((a, b) => a.order - b.order);
     setMenuPanel(mainMenuSort);
   }
@@ -185,9 +185,9 @@ export default function Sidebar({
   const isAdmin = hasPermission("network_users", "create", "admin");
   const isManager = hasPermission("network_users", "create", "manager");
   const legacyMenuItems: MenuItem[] = [
-    { id: 'reports', label: 'Relatórios', icon: Table },
+    { id: 'reports', label: 'Relatórios', icon: Table, order: 12 },
     ...(isAdmin
-      ? [{ id: 'admin', label: 'Administração', icon: Settings }]
+      ? [{ id: 'admin', label: 'Administração', icon: Settings, order: 13 }]
       : []),
   ];
 

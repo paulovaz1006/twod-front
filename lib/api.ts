@@ -20,6 +20,7 @@ export interface UserProfile {
   company: string | null;
   cnpj: string | null;
   profile: string;
+  permissions: string
 }
 
 export interface CampaignMetric {

@@ -38,6 +38,19 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+interface ProfileData {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  bio: string;
+  company: string;
+  position: string;
+  joinDate: string;
+  timezone: string;
+  language: string;
+}
+
 export default function UserProfile() {
   const { user, isAuthenticated } = useAuth();
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -48,17 +61,17 @@ export default function UserProfile() {
     null
   );
 
-  const [profileData, setProfileData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    location: '',
-    bio: '',
-    company: '',
-    position: '',
-    joinDate: '',
-    timezone: 'America/Sao_Paulo',
-    language: 'pt-BR',
+ const [profileData, setProfileData] = useState<ProfileData>({
+   name: '',
+  email: '',
+  phone: '',
+  location: '',
+  bio: '',
+  company: '',
+  position: '',
+  joinDate: '',
+  timezone: 'America/Sao_Paulo',
+  language: 'pt-BR',
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -96,24 +109,25 @@ export default function UserProfile() {
       try {
         setIsLoading(true);
         const profiles = await apiService.getUserProfile(parseInt(user.id));
-        const profile = profiles[0] || null;
+        const profile = profiles || null;
 
         setUserProfileData(profile);
 
         // Update profile data with API response
-        setProfileData((prev) => ({
-          ...prev,
-          name: profile?.name || '',
-          email: profile?.email || user.email || '',
-          phone: profile?.phone || '',
-          company: profile?.company || '',
-          position:
-            user.role === 'admin'
-              ? 'Administrador'
-              : user.role === 'gestor'
-              ? 'Gestor de Campanhas'
-              : 'Analista de Marketing',
-        }));
+       setProfileData((prev) => ({
+        ...prev,
+        name: profile?.name || '',
+        email: profile?.email || user.email || '',
+        phone: profile?.phone || '',
+        company: profile?.company || '',
+        position:
+          user.role === 'admin'
+            ? 'Administrador'
+            : user.role === 'manager'
+            ? 'Gestor de Campanhas'
+            : 'Analista de Marketing',
+      }));
+
       } catch (error) {
         console.error('Error loading user profile:', error);
         toast.error('Erro ao carregar perfil do usuário');

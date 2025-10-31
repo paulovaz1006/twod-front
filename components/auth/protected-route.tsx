@@ -5,6 +5,17 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
+interface User {
+  permissions: string[]; // 👈 garante que user.permissions é um array de strings
+  [key: string]: any; // opcional: permite outras propriedades no user
+}
+
+interface AuthContextType {
+  user: User | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+}
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredPermissions?: string[];
@@ -14,7 +25,7 @@ export default function ProtectedRoute({
   children,
   requiredPermissions = [],
 }: ProtectedRouteProps) {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth() as AuthContextType;
   const router = useRouter();
 
   useEffect(() => {
@@ -35,10 +46,10 @@ export default function ProtectedRoute({
     return null;
   }
 
-  // Check permissions if required
+  // ✅ Verificação de permissão com tipagem segura
   if (requiredPermissions.length > 0) {
     const hasPermission = requiredPermissions.some((permission) =>
-      user.permissions.includes(permission)
+      user.permissions?.includes(permission)
     );
 
     if (!hasPermission) {
