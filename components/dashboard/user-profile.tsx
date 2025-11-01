@@ -908,7 +908,7 @@ export default function UserProfile() {
                       <p className="font-medium">Logar no facebook</p>
                     </div>
                     <Badge variant="outline">
-                    <a href={`${API_BASE_URL}/facebook/login`}>
+                    <a href={`${API_BASE_URL}/meta/login`}>
                       <button>Conectar com Facebook</button>
                     </a>
                     </Badge>
