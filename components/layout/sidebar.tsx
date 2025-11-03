@@ -152,31 +152,34 @@ export default function Sidebar({
     const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
 
     // console.log("permissions: ", permissions.modules)
-
-    for (const [key] of Object.entries(permissions.modules)) {
-      for (let i = 0; i < mainMenuItems.length; i++) {
-        const curr = mainMenuItems[i];
-        const splitCurrId = key.split('_');
-        const existPermission = splitCurrId[0] === key;
-      
-        if (existPermission) {
-         
-          if (curr.children?.length) {
-            const newChildren = [];
-            for (let j = 0; j < curr.children.length; j++) {
-              if (permissions.modules[curr.children[j].id]) {
-                newChildren.push(curr.children[j])
+    if (permissions) {
+      if (permissions.modules) {
+      for (const [key] of Object.entries(permissions.modules)) {
+        for (let i = 0; i < mainMenuItems.length; i++) {
+          const curr = mainMenuItems[i];
+          const splitCurrId = key.split('_');
+          const existPermission = splitCurrId[0] === key;
+        
+          if (existPermission) {
+          
+            if (curr.children?.length) {
+              const newChildren = [];
+              for (let j = 0; j < curr.children.length; j++) {
+                if (permissions.modules[curr.children[j].id]) {
+                  newChildren.push(curr.children[j])
+                }
               }
-            }
-            delete curr.children;
-            curr.children = newChildren
-            mainMenu.add(curr);
-          } else {
-            if (permissions.modules[curr.id]) {
+              delete curr.children;
+              curr.children = newChildren
               mainMenu.add(curr);
+            } else {
+              if (permissions.modules[curr.id]) {
+                mainMenu.add(curr);
+              }
             }
           }
         }
+      }
       }
     }
    
