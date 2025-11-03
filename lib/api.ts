@@ -109,7 +109,7 @@ class ApiService {
     return data;
   }
 
- async getUserProfile(userId: number): Promise<UserProfile[]> {
+ async getUserProfile(userId: number): Promise<any[]> {
   const url = `${this.baseURL}/profile/${userId}`;
 
   const response = await fetch(url, {
@@ -117,7 +117,7 @@ class ApiService {
     headers: this.getHeaders(),
   });
 
-  const result = await this.handleResponse<UserProfile[]>(response);
+  const result = await this.handleResponse<any[]>(response);
 
   // salva permissões no localStorage, se existirem
   if (result[0].permissions) {

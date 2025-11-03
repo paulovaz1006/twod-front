@@ -45,6 +45,7 @@ interface ProfileData {
   phone: string;
   location: string;
   bio: string;
+  cnpj: string;
   company: string;
   position: string;
   joinDate: string;
@@ -63,16 +64,17 @@ export default function UserProfile() {
   );
 
  const [profileData, setProfileData] = useState<ProfileData>({
-   name: '',
-  email: '',
-  phone: '',
-  location: '',
-  bio: '',
-  company: '',
-  position: '',
-  joinDate: '',
-  timezone: 'America/Sao_Paulo',
-  language: 'pt-BR',
+    name: '',
+    email: '',
+    phone: '',
+    location: '',
+    cnpj: "",
+    bio: '',
+    company: '',
+    position: '',
+    joinDate: '',
+    timezone: 'America/Sao_Paulo',
+    language: 'pt-BR',
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -98,10 +100,7 @@ export default function UserProfile() {
   });
 
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
-
-  // Load user profile data
-  useEffect(() => {
-    const loadUserProfile = async () => {
+  const loadUserProfile = async () => {
       if (!isAuthenticated || !user) {
         setIsLoading(false);
         return;
@@ -110,24 +109,28 @@ export default function UserProfile() {
       try {
         setIsLoading(true);
         const profiles = await apiService.getUserProfile(parseInt(user.id));
-        const profile = profiles || null;
+        if (profiles.length) {
+          const profile = profiles[0] || null;
 
-        setUserProfileData(profile);
+          // setUserProfileData(profile);
 
-        // Update profile data with API response
-       setProfileData((prev) => ({
-        ...prev,
-        name: profile?.name || '',
-        email: profile?.email || user.email || '',
-        phone: profile?.phone || '',
-        company: profile?.company || '',
-        position:
-          user.role === 'admin'
-            ? 'Administrador'
-            : user.role === 'manager'
-            ? 'Gestor de Campanhas'
-            : 'Analista de Marketing',
-      }));
+          // Update profile data with API response
+
+          console.log(profile)
+          setProfileData((prev) => ({
+            ...prev,
+            name: profile?.user?.name || '',
+            email: profile?.user?.email || user.email || '',
+            phone: profile?.user?.phone || '',
+            company: profile?.user?.company || '',
+            position:
+              user?.profile?.name === 'admin'
+                ? 'Administrador'
+                : user?.profile?.name === 'manager'
+                ? 'Gestor de Campanhas'
+                : 'Analista de Marketing',
+          }));
+        }
 
       } catch (error) {
         console.error('Error loading user profile:', error);
@@ -143,7 +146,8 @@ export default function UserProfile() {
         setIsLoading(false);
       }
     };
-
+  // Load user profile data
+  useEffect(() => {
     loadUserProfile();
   }, [isAuthenticated, user]);
 
