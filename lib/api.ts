@@ -117,11 +117,11 @@ class ApiService {
     headers: this.getHeaders(),
   });
 
-  const result = await this.handleResponse<UserProfile>(response);
+  const result = await this.handleResponse<UserProfile[]>(response);
 
   // salva permissões no localStorage, se existirem
-  if (result.permissions) {
-    localStorage.setItem('permissions', JSON.stringify(result.permissions));
+  if (result[0].permissions) {
+    localStorage.setItem('permissions', JSON.stringify(result[0].permissions));
   }
 
   return result;
