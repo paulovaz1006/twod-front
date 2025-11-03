@@ -112,15 +112,15 @@ export default function UserProfile() {
         const profiles = await apiService.getUserProfile(parseInt(user.id));
         const profile = profiles || null;
 
-        setUserProfileData(profile[0]);
+        setUserProfileData(profile);
 
         // Update profile data with API response
        setProfileData((prev) => ({
         ...prev,
-        name: profile[0]?.name || '',
-        email: profile[0]?.email || user.email || '',
-        phone: profile[0]?.phone || '',
-        company: profile[0]?.company || '',
+        name: profile?.name || '',
+        email: profile?.email || user.email || '',
+        phone: profile?.phone || '',
+        company: profile?.company || '',
         position:
           user.role === 'admin'
             ? 'Administrador'
