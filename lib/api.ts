@@ -109,7 +109,7 @@ class ApiService {
     return data;
   }
 
- async getUserProfile(userId: number): Promise<UserProfile> {
+ async getUserProfile(userId: number): Promise<UserProfile[]> {
   const url = `${this.baseURL}/profile/${userId}`;
 
   const response = await fetch(url, {
