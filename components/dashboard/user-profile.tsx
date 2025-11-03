@@ -110,7 +110,7 @@ export default function UserProfile() {
       try {
         setIsLoading(true);
         const profiles = await apiService.getUserProfile(parseInt(user.id));
-        const profile = profiles || null;
+        const profile = profiles[0] || null;
 
         setUserProfileData(profile);
 
