@@ -77,22 +77,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       // Busca perfil
-      const userProfile = await apiService.getUserProfile(loginResponse.id);
+      const userProfile = await apiService.getUserProfile(loginResponse.id);    
+      const permissions: any = userProfile.permissions || {};
 
-      // Extrai permissões do backend — garantindo tipo seguro
-      let permissions: Permissions = {};
-
-      if (userProfile && typeof userProfile.permissions === 'object') {
-        // Caso o backend envie algo como { modules: { users: ["read", "write"] } }
-        if ('modules' in userProfile.permissions) {
-          permissions = (userProfile.permissions as any).modules ?? {};
-        } else {
-          // Caso já venha direto { users: ["read", "write"] }
-          permissions = userProfile.permissions as Permissions;
-        }
-      }
-
-      // Cria usuário
       const userData: User = {
         id: String(loginResponse.id),
         name: userProfile?.name || '',

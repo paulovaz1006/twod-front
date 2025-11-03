@@ -37,6 +37,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { hasPermission } from '@/lib/utils';
 
 interface ProfileData {
   name: string;
@@ -255,6 +256,8 @@ export default function UserProfile() {
     );
   }
 
+  // const isManager = hasPermission("network_users", "create", "manager");
+  // const isAdmin = hasPermission("network_users", "create", "manager");
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -335,11 +338,12 @@ export default function UserProfile() {
             <Activity className="w-4 h-4 mr-2" />
             Atividade
           </TabsTrigger>
-           <TabsTrigger value="configuration">
-            <Activity className="w-4 h-4 mr-2" />
-            Configurações
-          </TabsTrigger>
-          
+          {/* {isManager || isAdmin && ( */}
+            <TabsTrigger value="configuration">
+              <Activity className="w-4 h-4 mr-2" />
+              Configurações
+            </TabsTrigger>
+          {/* )} */}
         </TabsList>
 
         <TabsContent value="profile" className="space-y-4">

@@ -151,17 +151,20 @@ export default function Sidebar({
     const mainMenu = new Set<MenuItem>();
     const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
 
-    for (const [key] of Object.entries(permissions)) {
+    // console.log("permissions: ", permissions.modules)
+
+    for (const [key] of Object.entries(permissions.modules)) {
       for (let i = 0; i < mainMenuItems.length; i++) {
         const curr = mainMenuItems[i];
         const splitCurrId = key.split('_');
         const existPermission = splitCurrId[0] === key;
-
+      
         if (existPermission) {
-          if (curr.children) {
+         
+          if (curr.children?.length) {
             const newChildren = [];
             for (let j = 0; j < curr.children.length; j++) {
-              if (permissions[curr.children[j].id]) {
+              if (permissions.modules[curr.children[j].id]) {
                 newChildren.push(curr.children[j])
               }
             }
@@ -169,10 +172,9 @@ export default function Sidebar({
             curr.children = newChildren
             mainMenu.add(curr);
           } else {
-            if (permissions[curr.id]) {
+            if (permissions.modules[curr.id]) {
               mainMenu.add(curr);
             }
-          
           }
         }
       }
@@ -181,6 +183,7 @@ export default function Sidebar({
     const mainMenuSort = [...mainMenu].sort((a, b) => a.order - b.order);
     setMenuPanel(mainMenuSort);
   }
+  
   const { hasPermission } = usePermissions();
   const isAdmin = hasPermission("network_users", "create", "admin");
   const isManager = hasPermission("network_users", "create", "manager");
