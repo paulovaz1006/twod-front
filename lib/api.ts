@@ -161,6 +161,18 @@ class ApiService {
   isAuthenticated(): boolean {
     return !!this.token;
   }
+
+   async loginMeta() {
+    const url = `${this.baseURL}/meta/login`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+
+    return this.handleResponse(response);
+  }
 }
 
 // Create singleton instance

@@ -259,7 +259,23 @@ export default function UserProfile() {
       </div>
     );
   }
+  // const loginToMeta = async () => {
+  //     const data = await apiService.loginMeta();
+  //     console.log("data", data?.url)
+  // }
 
+  const loginToMeta = async () => {
+    const data: any = await apiService.loginMeta();
+
+    if (data?.url) {
+      console.log("Redirecionando para:", data.url);
+      window.location.href = data.url; // redireciona na mesma aba
+      // ou:
+      // window.open(data.url, "_blank"); // se quiser abrir em nova aba
+    } else {
+      console.error("URL de login não encontrada:", data);
+    }
+  };
   // const isManager = hasPermission("network_users", "create", "manager");
   // const isAdmin = hasPermission("network_users", "create", "manager");
   return (
@@ -916,9 +932,9 @@ export default function UserProfile() {
                       <p className="font-medium">Logar no facebook</p>
                     </div>
                     <Badge variant="outline">
-                    <a href={`${API_BASE_URL}/meta/login`}>
-                      <button>Conectar com Facebook</button>
-                    </a>
+                    {/* <a href={}> */}
+                      <button onClick={loginToMeta}>Conectar com Facebook</button>
+                    {/* </a> */}
                     </Badge>
                   </div>
               </div>
