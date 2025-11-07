@@ -71,7 +71,7 @@ class ApiService {
     };
 
     if (includeAuth && this.token) {
-      headers.Authorization = `Bearer ${this.token}`;
+      headers.Authorization = this.token;
     }
 
     return headers;
@@ -163,11 +163,11 @@ class ApiService {
   }
 
    async loginMeta() {
-    const url = `${this.baseURL}/meta/login`;
+    const url = `${this.baseURL}/meta/autorizathion`;
 
     const response = await fetch(url, {
       method: 'GET',
-      headers: this.getHeaders(),
+      headers: this.getHeaders(true),
     });
 
 

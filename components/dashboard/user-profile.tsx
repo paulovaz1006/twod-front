@@ -259,19 +259,13 @@ export default function UserProfile() {
       </div>
     );
   }
-  // const loginToMeta = async () => {
-  //     const data = await apiService.loginMeta();
-  //     console.log("data", data?.url)
-  // }
 
   const loginToMeta = async () => {
     const data: any = await apiService.loginMeta();
 
     if (data?.url) {
       console.log("Redirecionando para:", data.url);
-      window.location.href = data.url; // redireciona na mesma aba
-      // ou:
-      // window.open(data.url, "_blank"); // se quiser abrir em nova aba
+      window.location.href = data.url;
     } else {
       console.error("URL de login não encontrada:", data);
     }
