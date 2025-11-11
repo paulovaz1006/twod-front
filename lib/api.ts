@@ -6,6 +6,45 @@ export interface LoginRequest {
   profile: string;
 }
 
+export interface MetaAccounts {
+  id: string,
+  account_id: string,
+  name: string,
+  account_status: number,
+  balance: string,
+  currency: string,
+  timezone_name: string,
+  status: string
+}
+
+export interface MetaCampaignsResponse {
+  account: MetaAccount;
+  campaigns: MetaCampaigns[];
+}
+
+export interface MetaAccount {
+  id: string;
+  name: string;
+  account_status: number;
+}
+
+export interface MetaCampaigns {
+  id: string;
+  name: string;
+  status: string;
+  objective: string;
+  effective_status: string;
+  start_time: string; // formato ISO com timezone, ex: "2025-09-24T10:59:35-0800"
+}
+export interface MetaIsLogged {
+  status: string,
+  message: string,
+  valid: boolean,
+}
+
+
+
+
 export interface LoginResponse {
   id: number;
   profile: string;
@@ -71,7 +110,7 @@ class ApiService {
     };
 
     if (includeAuth && this.token) {
-      headers.Authorization = this.token;
+      headers.Authorization = `Bearer ${this.token}`;
     }
 
     return headers;
@@ -109,23 +148,23 @@ class ApiService {
     return data;
   }
 
- async getUserProfile(userId: number): Promise<any[]> {
-  const url = `${this.baseURL}/profile/${userId}`;
+  async getUserProfile(userId: number): Promise<any[]> {
+    const url = `${this.baseURL}/profile/${userId}`;
 
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: this.getHeaders(),
-  });
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
 
-  const result = await this.handleResponse<any[]>(response);
+    const result = await this.handleResponse<any[]>(response);
 
-  // salva permissões no localStorage, se existirem
-  if (result[0].permissions) {
-    localStorage.setItem('permissions', JSON.stringify(result[0].permissions));
+    // salva permissões no localStorage, se existirem
+    if (result[0].permissions) {
+      localStorage.setItem('permissions', JSON.stringify(result[0].permissions));
+    }
+
+    return result;
   }
-
-  return result;
-}
 
   // Campaign endpoints
   async getCampaignMetrics(): Promise<CampaignMetric[]> {
@@ -137,6 +176,53 @@ class ApiService {
     });
 
     return this.handleResponse<CampaignMetric[]>(response);
+  }
+
+  async metaIsLogged(): Promise<MetaIsLogged> {
+    const url = `${this.baseURL}/meta/account-active`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<MetaIsLogged>(response);
+  }
+
+   async loginMetaDisconnect(): Promise<MetaIsLogged> {
+    const url = `${this.baseURL}/meta/account-disconnect`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<MetaIsLogged>(response);
+  }
+
+
+  
+
+   async getMetaAccounts(): Promise<MetaAccounts[]> {
+    const url = `${this.baseURL}/meta/accounts`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<MetaAccounts[]>(response);
+  }
+
+  async getMetaCampaigns(): Promise<MetaCampaignsResponse[]> {
+    const url = `${this.baseURL}/meta/campaigns`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<MetaCampaignsResponse[]>(response);
   }
 
   // Token management

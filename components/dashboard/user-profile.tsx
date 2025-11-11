@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { apiService, type UserProfile } from '@/lib/api';
+import { apiService, MetaIsLogged, type UserProfile } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
+
 import {
   Select,
   SelectContent,
@@ -63,6 +64,16 @@ export default function UserProfile() {
     null
   );
 
+   const [metaIsLogged, setMetaIsLogged] = useState<MetaIsLogged>();
+ 
+  const fetchMetaIsLogged = async () => {
+    const response = await apiService.metaIsLogged();
+    setMetaIsLogged(response)
+  }
+
+  useEffect(() => {
+    fetchMetaIsLogged()
+  }, [])
  const [profileData, setProfileData] = useState<ProfileData>({
     name: '',
     email: '',
@@ -260,6 +271,11 @@ export default function UserProfile() {
     );
   }
 
+  const loginToMetaDisconnect = async () => {
+    const data: any = await apiService.loginMetaDisconnect();
+    fetchMetaIsLogged()
+  };
+
   const loginToMeta = async () => {
     const data: any = await apiService.loginMeta();
 
@@ -272,6 +288,29 @@ export default function UserProfile() {
   };
   // const isManager = hasPermission("network_users", "create", "manager");
   // const isAdmin = hasPermission("network_users", "create", "manager");
+
+  const renderButtonMeta = () => {
+    if(metaIsLogged?.valid) {
+      return (
+        <>
+          <p style={{marginRight: "14px"}}>Conta do meta conectada</p>
+          <button onClick={loginToMetaDisconnect}>Desconectar</button>
+        </>
+      ) 
+    } 
+
+    if(!metaIsLogged?.valid && metaIsLogged?.status === "unauthorized") {
+      return (
+        <button onClick={loginToMeta}>Conectar com Facebook</button>
+      )
+    }
+
+    if(!metaIsLogged?.valid && metaIsLogged?.status === "unauthorized") {
+      return (
+        <button onClick={loginToMeta}>Refresh Token</button>
+      )
+    }
+  }
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -926,9 +965,7 @@ export default function UserProfile() {
                       <p className="font-medium">Logar no facebook</p>
                     </div>
                     <Badge variant="outline">
-                    {/* <a href={}> */}
-                      <button onClick={loginToMeta}>Conectar com Facebook</button>
-                    {/* </a> */}
+                      {renderButtonMeta()}
                     </Badge>
                   </div>
               </div>

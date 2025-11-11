@@ -24,6 +24,7 @@ import SitesPage from '@/components/dashboard/sites-page';
 import { useAuth } from '@/lib/auth-context';
 import CompliancePage from '@/components/dashboard/compliance-page';
 import UserRegister from '@/app/register/page';
+import MetaPage from '../dashboard/meta-page';
 
 export type DashboardPage =
   | 'dashboard'
@@ -60,6 +61,7 @@ export type DashboardPage =
   | 'manager'
   | 'projects_plugins'
   | 'projects_sites'
+  | 'meta'
   | 'features';
 
 export default function DashboardLayout() {
@@ -119,8 +121,10 @@ export default function DashboardLayout() {
         return <AdminPanel />
       case 'profile':
         return <UserProfile />;
+      case 'meta':
+        return <MetaPage />;
       default:
-        return <DashboardOverview />;
+        return <MetaPage/>//<DashboardOverview />;
     }
   };
 

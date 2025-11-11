@@ -82,6 +82,7 @@ export default function Sidebar({
 
   const mainMenuItems: MenuItem[] = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, order: 1 },
+    { id: 'meta', label: 'Meta', icon: Home, order: 12 },
     {
       id: 'network',
       label: 'Network',
