@@ -65,7 +65,7 @@ export type DashboardPage =
   | 'features';
 
 export default function DashboardLayout() {
-  const [currentPage, setCurrentPage] = useState<DashboardPage>('dashboard');
+  const [currentPage, setCurrentPage] = useState<DashboardPage>('profile');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = useAuth();
@@ -124,7 +124,7 @@ export default function DashboardLayout() {
       case 'meta':
         return <MetaPage />;
       default:
-        return <MetaPage/>//<DashboardOverview />;
+        return <UserProfile/>
     }
   };
 

@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { apiService } from '@/lib/api';
 import {
   Collapsible,
   CollapsibleContent,
@@ -14,7 +15,6 @@ import {
   BarChart3,
   Home,
   Table,
-  FileText,
   Settings,
   Users,
   Shield,
@@ -42,6 +42,13 @@ import {
 import { DashboardPage } from './dashboard-layout';
 import { useEffect, useState } from 'react';
 import { usePermissions } from '@/hooks/user-permissions';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { Badge } from '@/components/ui/badge';
 
 interface SidebarProps {
   currentPage: DashboardPage;
@@ -57,7 +64,8 @@ interface MenuItem {
   label: string;
   icon: any;
   children?: MenuItem[];
-  order: number
+  order: number;
+  comingSoon?: boolean;
 }
 
 export default function Sidebar({
@@ -70,7 +78,9 @@ export default function Sidebar({
 }: SidebarProps) {
   const { user } = useAuth();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
-   const [menuPanel, setMenuPanel] = useState<MenuItem[]>([]);
+  const [menuPanel, setMenuPanel] = useState<MenuItem[]>([]);
+  const [featureFlags, setFeatureFlags] = useState({});
+
 
   const toggleExpanded = (itemId: string) => {
     setExpandedItems((prev) =>
@@ -82,7 +92,7 @@ export default function Sidebar({
 
   const mainMenuItems: MenuItem[] = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, order: 1 },
-    { id: 'meta', label: 'Meta', icon: Home, order: 12 },
+    { id: 'meta', label: 'Meta', icon: Home, order: 12},
     {
       id: 'network',
       label: 'Network',
@@ -94,8 +104,7 @@ export default function Sidebar({
         { id: 'network_register_user', label: 'Cadastrar usuários', icon: UserCheck, order: 3 },
       ],
     },
-    // { id: 'reports', label: 'Reports', icon: FileText,  order: 3 },
-    { id: 'tickets', label: 'Tickets', icon: Ticket,  order: 4 },
+    { id: 'tickets', label: 'Tickets', icon: Ticket, order: 4 },
     {
       id: 'tools',
       label: 'Tools',
@@ -119,86 +128,88 @@ export default function Sidebar({
         {
           id: 'finances_investment_resume',
           label: 'Resumo de Investimentos',
-          icon: TrendingUp, order: 3
+          icon: TrendingUp,
+          order: 3,
         },
       ],
     },
-    { id: 'manager', label: 'Gestores', icon: Crown,  order: 7 },
+    { id: 'manager', label: 'Gestores', icon: Crown, order: 7 },
     {
       id: 'projects',
       label: 'Projetos',
-       order: 8,
+      order: 8,
       icon: FolderOpen,
       children: [
         { id: 'projects_plugins', label: 'Plugins', icon: Puzzle, order: 1 },
         { id: 'projects_sites', label: 'Sites', icon: Globe, order: 2 },
       ],
     },
-    {
-      id: 'compliance',
-       order: 9,
-      label: 'Compliance',
-      icon: Shield,
-    },
-    {
-      id: 'campaigns',
-       order: 3,
-      label: 'Campanhas',
-      icon: Shield,
-    }
+    { id: 'compliance', order: 9, label: 'Compliance', icon: Shield },
+    { id: 'campaigns', order: 3, label: 'Campanhas', icon: Shield },
   ];
+
+  const getFeatureFlag = (id: string) => {
+    return featureFlags[id as keyof typeof featureFlags] ?? false;
+  };
 
   const createMenu = () => {
     const mainMenu = new Set<MenuItem>();
     const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
+    const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
+    const profileName = userInfo["profile"]["profile"]["name"] || null;
 
-    // console.log("permissions: ", permissions.modules)
-    if (permissions) {
-      if (permissions.modules) {
+    if (permissions?.modules) {
       for (const [key] of Object.entries(permissions.modules)) {
         for (let i = 0; i < mainMenuItems.length; i++) {
           const curr = mainMenuItems[i];
           const splitCurrId = key.split('_');
           const existPermission = splitCurrId[0] === key;
-        
+
           if (existPermission) {
-          
             if (curr.children?.length) {
               const newChildren = [];
               for (let j = 0; j < curr.children.length; j++) {
                 if (permissions.modules[curr.children[j].id]) {
-                  newChildren.push(curr.children[j])
+                  const childrenCurr = curr.children[j];
+                  if (profileName != "admin") {
+                    childrenCurr['comingSoon'] = getFeatureFlag(childrenCurr.id);
+                  }
+                  newChildren.push(childrenCurr);
                 }
               }
-              delete curr.children;
-              curr.children = newChildren
+              curr.children = newChildren;
               mainMenu.add(curr);
             } else {
               if (permissions.modules[curr.id]) {
+          
+                if (profileName != "admin") {
+                    curr['comingSoon'] = getFeatureFlag(curr.id);
+                  }
                 mainMenu.add(curr);
               }
             }
           }
         }
       }
-      }
     }
-   
+
     const mainMenuSort = [...mainMenu].sort((a, b) => a.order - b.order);
     setMenuPanel(mainMenuSort);
-  }
-  
+  };
+
+  const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
+  const profileName = userInfo["profile"]["profile"]["name"] || null;
+
   const { hasPermission } = usePermissions();
-  const isAdmin = hasPermission("network_users", "create", "admin");
-  const isManager = hasPermission("network_users", "create", "manager");
+  const isAdmin = hasPermission('network_users', 'create', 'admin');
   const legacyMenuItems: MenuItem[] = [
-    { id: 'reports', label: 'Relatórios', icon: Table, order: 12 },
+    { id: 'reports', label: 'Relatórios', icon: Table, order: 12, comingSoon: profileName !== 'admin' && true },
     ...(isAdmin
       ? [{ id: 'admin', label: 'Administração', icon: Settings, order: 13 }]
       : []),
   ];
 
-  const MenuItem = ({
+  const MenuItemComponent = ({
     item,
     isActive,
     level = 0,
@@ -210,21 +221,80 @@ export default function Sidebar({
     const hasChildren = item.children && item.children.length > 0;
     const isExpanded = expandedItems.includes(item.id);
     const paddingLeft = collapsed ? 'px-0' : level === 0 ? 'px-3' : 'px-6';
-
-    // Parent is active if it's the current page or any of its children is the current page
     const isParentActive =
       isActive ||
       (hasChildren && item.children!.some((child) => child.id === currentPage));
 
-    // Different style for submenu items
     const getButtonVariant = () => {
       if (level === 0) {
         return isParentActive ? 'default' : 'ghost';
       } else {
-        // Submenu items get a more subtle highlight
         return isActive ? 'subtle' : 'ghost';
       }
     };
+
+    const buttonContent = (
+      <div className="flex items-center justify-between w-full">
+        <div className="flex items-center">
+          <item.icon
+            className={cn(
+              'h-4 w-4',
+              !collapsed && 'mr-2'
+            )}
+          />
+          {!collapsed && (
+            <span className="flex items-center gap-2">
+              {item.label}
+              {item.comingSoon && (
+                <Badge
+                  variant="secondary"
+                  className="text-[10px] uppercase bg-muted text-muted-foreground"
+                >
+                  Em breve
+                </Badge>
+              )}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+
+    const button = (
+      <Button
+        variant={getButtonVariant()}
+        disabled={item.comingSoon}
+        className={cn(
+          'w-full',
+          collapsed ? 'justify-center px-0' : 'justify-start',
+          paddingLeft,
+          level > 0 &&
+            isActive &&
+            'bg-primary/10 text-primary hover:bg-primary/20'
+        )}
+        onClick={() => {
+          if (item.comingSoon) return;
+          onPageChange(item.id as DashboardPage);
+          if (window.innerWidth < 768) {
+            onMobileMenuClose();
+          }
+        }}
+      >
+        {buttonContent}
+      </Button>
+    );
+
+    if (item.comingSoon) {
+      return (
+        <TooltipProvider>
+          <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>{button}</TooltipTrigger>
+            <TooltipContent side="right">
+              <p>🚧 Em breve</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    }
 
     if (hasChildren && !collapsed) {
       return (
@@ -250,7 +320,7 @@ export default function Sidebar({
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-1">
             {item.children?.map((child) => (
-              <MenuItem
+              <MenuItemComponent
                 key={child.id}
                 item={child}
                 isActive={currentPage === child.id}
@@ -262,43 +332,24 @@ export default function Sidebar({
       );
     }
 
-    return (
-      <Button
-        variant={getButtonVariant()}
-        className={cn(
-          'w-full',
-          collapsed ? 'justify-center px-0' : 'justify-start',
-          paddingLeft,
-          level > 0 &&
-            isActive &&
-            'bg-primary/10 text-primary hover:bg-primary/20'
-        )}
-        onClick={() => {
-          onPageChange(item.id as DashboardPage);
-          if (window.innerWidth < 768) {
-            onMobileMenuClose();
-          }
-        }}
-      >
-        <item.icon
-          className={cn(
-            'h-4 w-4',
-            !collapsed && level === 0 && 'mr-2',
-            !collapsed && level > 0 && 'mr-2'
-          )}
-        />
-        {!collapsed && <span>{item.label}</span>}
-      </Button>
-    );
+    return button;
   };
 
-  useEffect(() =>{
-    createMenu()
-  }, [])
+  const fetchFeatureFlags = async () => {
+    const response = await apiService.listFeatureFlags();
+    setFeatureFlags(response)
+  }
+
+  useEffect(() => {
+    fetchFeatureFlags();
+  }, []);
+
+  useEffect(() => {
+    createMenu();
+  }, [featureFlags]);
 
   return (
-    <>
-      {/* Mobile Overlay */}
+    <TooltipProvider>
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 md:hidden"
@@ -306,7 +357,6 @@ export default function Sidebar({
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={cn(
           'fixed left-0 top-0 z-30 h-full bg-card border-r',
@@ -319,7 +369,6 @@ export default function Sidebar({
         )}
       >
         <div className="flex h-full flex-col">
-          {/* Header */}
           <div className="flex h-16 items-center justify-between px-4 border-b">
             {!collapsed && (
               <div className="flex items-center space-x-2">
@@ -331,7 +380,6 @@ export default function Sidebar({
             )}
 
             <div className="flex items-center space-x-2">
-              {/* Mobile Close Button */}
               <Button
                 variant="ghost"
                 size="sm"
@@ -341,7 +389,6 @@ export default function Sidebar({
                 <X className="h-4 w-4" />
               </Button>
 
-              {/* Desktop Collapse Button */}
               <Button
                 variant="ghost"
                 size="sm"
@@ -357,12 +404,10 @@ export default function Sidebar({
             </div>
           </div>
 
-          {/* Navigation */}
           <ScrollArea className="flex-1 px-3 py-4">
             <div className="space-y-2">
-              {/* Main Menu Items */}
               {menuPanel?.map((item) => (
-                <MenuItem
+                <MenuItemComponent
                   key={item.id}
                   item={item}
                   isActive={
@@ -375,14 +420,12 @@ export default function Sidebar({
                 />
               ))}
 
-              {/* Separator */}
               <div className="py-2">
                 <Separator />
               </div>
 
-              {/* Legacy Menu Items */}
               {legacyMenuItems.map((item) => (
-                <MenuItem
+                <MenuItemComponent
                   key={item.id}
                   item={item}
                   isActive={currentPage === item.id}
@@ -391,7 +434,6 @@ export default function Sidebar({
             </div>
           </ScrollArea>
 
-          {/* User Info */}
           <div className="p-4 border-t">
             {!collapsed && user && (
               <div className="flex items-center space-x-3">
@@ -409,6 +451,6 @@ export default function Sidebar({
           </div>
         </div>
       </aside>
-    </>
+    </TooltipProvider>
   );
 }

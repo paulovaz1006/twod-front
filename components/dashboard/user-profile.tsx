@@ -299,7 +299,7 @@ export default function UserProfile() {
       ) 
     } 
 
-    if(!metaIsLogged?.valid && metaIsLogged?.status === "unauthorized") {
+    if(!metaIsLogged?.valid && metaIsLogged?.status === "not_found") {
       return (
         <button onClick={loginToMeta}>Conectar com Facebook</button>
       )

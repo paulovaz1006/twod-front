@@ -189,9 +189,20 @@ class ApiService {
     return this.handleResponse<MetaIsLogged>(response);
   }
 
-   async loginMetaDisconnect(): Promise<MetaIsLogged> {
+  async loginMetaDisconnect(): Promise<MetaIsLogged> {
     const url = `${this.baseURL}/meta/account-disconnect`;
 
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<MetaIsLogged>(response);
+  }
+
+  async listFeatureFlags(): Promise<MetaIsLogged> {
+    const url = `${this.baseURL}/feature-flags/list`;
+    console.log(url)
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(),
@@ -199,8 +210,6 @@ class ApiService {
 
     return this.handleResponse<MetaIsLogged>(response);
   }
-
-
   
 
    async getMetaAccounts(): Promise<MetaAccounts[]> {

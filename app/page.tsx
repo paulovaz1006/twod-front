@@ -3,6 +3,7 @@
 import { useAuth } from '@/lib/auth-context';
 import LoginForm from '@/components/auth/login-form';
 import DashboardLayout from '@/components/layout/dashboard-layout';
+import UserProfile from '@/components/dashboard/user-profile';
 import { Loader2 } from 'lucide-react';
 
 export default function Home() {
@@ -21,4 +22,5 @@ export default function Home() {
   }
 
   return <DashboardLayout />;
+  // return <UserProfile />
 }
