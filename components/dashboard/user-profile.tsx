@@ -64,7 +64,7 @@ export default function UserProfile() {
     null
   );
 
-   const [metaIsLogged, setMetaIsLogged] = useState<MetaIsLogged>();
+   const [metaIsLogged, setMetaIsLogged] = useState<MetaIsLogged | any>(false);
  
   const fetchMetaIsLogged = async () => {
     const response = await apiService.metaIsLogged();
@@ -273,7 +273,8 @@ export default function UserProfile() {
 
   const loginToMetaDisconnect = async () => {
     await apiService.loginMetaDisconnect();
-    await fetchMetaIsLogged()
+
+      setMetaIsLogged(false)
   };
 
   const loginToMeta = async () => {
@@ -299,7 +300,7 @@ export default function UserProfile() {
       ) 
     } 
 
-    if(!metaIsLogged?.valid && metaIsLogged?.status === "not_found") {
+    if((!metaIsLogged?.valid && metaIsLogged?.status === "not_found") || !metaIsLogged) {
       return (
         <button onClick={loginToMeta}>Conectar com Facebook</button>
       )
