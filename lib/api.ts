@@ -106,8 +106,11 @@ class ApiService {
   private getHeaders(includeAuth = true): HeadersInit {
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
-      'Origin': window.location.origin
     };
+
+    if (typeof window !== 'undefined') {
+      headers['Origin'] = window.location.origin;
+    }
 
     if (includeAuth && this.token) {
       headers.Authorization = `Bearer ${this.token}`;
@@ -115,6 +118,7 @@ class ApiService {
 
     return headers;
   }
+
 
   private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {

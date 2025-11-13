@@ -43,6 +43,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const initializeAuth = async () => {
+      if (typeof window === 'undefined') return; // ✅ protege contra SSR
+
       try {
         const savedUser = localStorage.getItem('user');
         const token = localStorage.getItem('access_token');
