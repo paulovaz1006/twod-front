@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Save, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
+import { apiService } from '@/lib/api';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { usePermissions } from '@/hooks/user-permissions';
@@ -151,40 +152,32 @@ export default function UserRegister() {
         ].filter(Boolean),
       },
     };
-    await fetch(`${API_BASE_URL}/user`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Origin': window.location.origin,
-        'Authorizathion': localStorage.getItem("access_token")?.toString() || ""
-      },
-      body: JSON.stringify(payload),
-    }).finally(() => {
-      setInfoToSave({
-        fullName: '',
-        email: '',
-        cpf: '',
-        profile: '',
-        whatsapp: '',
-        password: '',
-        confirmPassword: '',
-        bank: '',
-        agency: '',
-        accountNumber: '',
-        accountDigit: '',
-        pixKey: '',
-        city: '',
-        state: '',
-        address: '',
-        complement: '',
-        facebook: '',
-        instagram: '',
-        twitter: '',
-        profilePhoto: '',
-      });
 
-      toast.success('Gestor cadastrado com sucesso!');
-    })
+    const response = await apiService.registerUser(payload);
+    setInfoToSave({
+      fullName: '',
+      email: '',
+      cpf: '',
+      profile: '',
+      whatsapp: '',
+      password: '',
+      confirmPassword: '',
+      bank: '',
+      agency: '',
+      accountNumber: '',
+      accountDigit: '',
+      pixKey: '',
+      city: '',
+      state: '',
+      address: '',
+      complement: '',
+      facebook: '',
+      instagram: '',
+      twitter: '',
+      profilePhoto: '',
+    });
+
+    toast.success('Gestor cadastrado com sucesso!');
   };
 
   const handleSubmitSendInvite = async () => {

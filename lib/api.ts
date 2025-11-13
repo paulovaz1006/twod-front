@@ -178,6 +178,23 @@ class ApiService {
     return this.handleResponse<CampaignMetric[]>(response);
   }
 
+  async registerUser(payload: any): Promise<void> {
+    const url = `${this.baseURL}/campaigns-metrics`;
+
+    // const response = await fetch(url, {
+    //   method: 'GET',
+    //   headers: this.getHeaders(),
+    // });
+
+    await fetch(`${this.baseURL}/user`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    })
+
+    // return this.handleResponse<CampaignMetric[]>(response);
+  }
+
   async metaIsLogged(): Promise<MetaIsLogged> {
     const url = `${this.baseURL}/meta/account-active`;
 
