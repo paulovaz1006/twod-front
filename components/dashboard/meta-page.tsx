@@ -90,6 +90,27 @@ interface TicketFormData {
   description: string;
 }
 
+export interface CampaignMetrics {
+  id: string;
+  projeto: string;
+  gestor: string;
+  idPost: string | null;
+  paises: string[];
+  receita: number;
+  investimento: number;
+  cpc: number;
+  cpr: number | null;
+  ctr: number;
+  eCPM: number;
+  cliques: number;
+  resultados: any[];
+  impressoes: number;
+  viewability: any;
+  eficienciaDeTrafego: any;
+  lucro: number;
+  roi: number;
+}
+
 export default function MetaPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -108,6 +129,7 @@ export default function MetaPage() {
   const fetchMetaIsLogged = async () => {
     const response = await apiService.metaIsLogged();
     setMetaIsLogged(response)
+     setLoading(false);
   }
 
   const fetchMetaCampaigns = async () => {
@@ -119,11 +141,9 @@ export default function MetaPage() {
     setLoading(true);
 
     try {
-      await Promise.all([
-        fetchMetaAccounts(),
-        fetchMetaCampaigns(),
-        fetchMetaIsLogged(),
-      ]);
+      await fetchMetaIsLogged()
+      await fetchMetaAccounts()
+      await fetchMetaCampaigns()      
     } catch (error) {
       console.error('Erro ao buscar dados do Meta:', error);
     } finally {
@@ -289,10 +309,10 @@ export default function MetaPage() {
       return (
        <Tabs defaultValue="accounts" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="accounts">
+          <TabsTrigger value="accounts" disabled={metaAccounts.length === 0}>
            Contas
           </TabsTrigger>
-            <TabsTrigger value="campaigns">
+          <TabsTrigger value="campaigns" disabled={metaCampaigns.length === 0} >
            Campanhas
           </TabsTrigger>
         </TabsList>

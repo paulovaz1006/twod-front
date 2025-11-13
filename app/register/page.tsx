@@ -220,7 +220,7 @@ export default function UserRegister() {
   const { hasPermission } = usePermissions();
   const isAdmin = hasPermission("dashboard", "create", "admin");
   const isManager = hasPermission("dashboard", "create", "manager");
-
+  console.log("isAdmin", isAdmin, isManager)
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="space-y-6">
