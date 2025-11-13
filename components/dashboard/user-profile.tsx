@@ -272,8 +272,8 @@ export default function UserProfile() {
   }
 
   const loginToMetaDisconnect = async () => {
-    const data: any = await apiService.loginMetaDisconnect();
-    fetchMetaIsLogged()
+    await apiService.loginMetaDisconnect();
+    await fetchMetaIsLogged()
   };
 
   const loginToMeta = async () => {
