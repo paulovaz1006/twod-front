@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 
 export function usePermissions() {
- const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
-   
+    const permissions =  typeof window !== 'undefined'
+      ? JSON.parse(localStorage.getItem('permissions') || '{}')
+      : {};
     
     const profileUser =
     typeof window !== 'undefined'
