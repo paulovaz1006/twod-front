@@ -67,8 +67,9 @@ export default function UserProfile() {
    const [metaIsLogged, setMetaIsLogged] = useState<MetaIsLogged | any>(false);
  
   const fetchMetaIsLogged = async () => {
-    const response = await apiService.metaIsLogged();
-    setMetaIsLogged(response)
+    await apiService.metaIsLogged();
+    // await fetchMetaIsLogged()
+    // renderButtonMeta()
   }
 
   useEffect(() => {

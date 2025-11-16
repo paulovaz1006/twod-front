@@ -143,13 +143,18 @@ export default function MetaPage() {
     try {
       await fetchMetaIsLogged()
       await fetchMetaAccounts()
-      await fetchMetaCampaigns()      
+      //await fetchMetaCampaigns()      
     } catch (error) {
       console.error('Erro ao buscar dados do Meta:', error);
     } finally {
       setLoading(false);
     }
   };
+
+  const requestCampaign = async (accountId: string) => {
+    const response = await apiService.fetchMetaCampaignByAccountId('act_'+accountId);
+    setMetaCampaigns(response)
+  }
 
   useEffect(() => {
     fetchAll();
@@ -312,7 +317,9 @@ export default function MetaPage() {
           <TabsTrigger value="accounts" disabled={metaAccounts.length === 0}>
            Contas
           </TabsTrigger>
-          <TabsTrigger value="campaigns" disabled={metaCampaigns.length === 0} >
+          <TabsTrigger value="campaigns" 
+           disabled={metaAccounts.length === 0} 
+          >
            Campanhas
           </TabsTrigger>
         </TabsList>
@@ -414,54 +421,6 @@ export default function MetaPage() {
                             </span>
                           </div>
                         </TableCell>
-                        {/* <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => handleEdit(account.id)}
-                              >
-                                <Edit className="mr-2 h-4 w-4" />
-                                Editar
-                              </DropdownMenuItem>
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <DropdownMenuItem
-                                    onSelect={(e) => e.preventDefault()}
-                                    className="text-red-600"
-                                  >
-                                    <Trash className="mr-2 h-4 w-4" />
-                                    Excluir
-                                  </DropdownMenuItem>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>
-                                      Excluir Account
-                                    </AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      Tem certeza que deseja excluir o ticket "
-                                      {ticket.title}"? Esta ação não pode ser
-                                      desfeita.
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() => handleDelete(ticket.id)}
-                                    >
-                                      Excluir
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell> */}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -477,7 +436,24 @@ export default function MetaPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
+
                 <CardTitle>Campanhas</CardTitle>
+                <Select
+                  value={itemsPerPage.toString()}
+                  onValueChange={(value) => requestCampaign(value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione uma conta" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {metaAccounts.map(item => (
+                      <SelectItem 
+                      key={item.account_id} value={item.account_id}>
+                        {item.name.toString()}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -491,90 +467,79 @@ export default function MetaPage() {
             </CardHeader>
             <CardContent>
               <div className="w-full overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>ID da campanha</span>
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Nome</span>
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Status</span>
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Objetivo</span>
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Data de inicio</span>
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Conta gestora</span>
-                        </div>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                {metaCampaigns.length > 0 ? (
+                   <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>ID da campanha</span>
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Nome</span>
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Status</span>
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Objetivo</span>
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Data de inicio</span>
+                          </div>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                     {metaCampaigns
-                      .flatMap((account) => 
-                        account.campaigns.map((campaign) => ({
-                          ...campaign,
-                          accountName: account.account.name,
-                        }))
-                      )
                       .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
                       .map((campaign) => (
-                      <TableRow key={campaign.id}>
-                        <TableCell className="font-medium">{campaign.id}</TableCell>
-                        <TableCell className="font-medium">{campaign.name}</TableCell>
-                        <TableCell className="font-medium">{campaign.status}</TableCell>
-                        <TableCell className="font-medium">{campaign.objective}</TableCell>
-                        <TableCell className="font-medium">{campaign.start_time}</TableCell>
-                        <TableCell className="font-medium">{campaign.accountName}</TableCell>
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                              >
-                                <Edit className="mr-2 h-4 w-4" />
-                                Editar
-                              </DropdownMenuItem>                            
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                        <TableRow key={campaign.id}>
+                          <TableCell className="font-medium">{campaign.id}</TableCell>
+                          <TableCell className="font-medium">{campaign.name}</TableCell>
+                          <TableCell className="font-medium">{campaign.status}</TableCell>
+                          <TableCell className="font-medium">{campaign.objective}</TableCell>
+                          <TableCell className="font-medium">{campaign.start_time}</TableCell>
+                          <TableCell>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                >
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Editar
+                                </DropdownMenuItem>                            
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )
+                : (<p>Nenhuma campanha encontrada,selecione uma conta</p>)}
               </div>
 
               {/* Pagination */}

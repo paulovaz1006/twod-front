@@ -17,9 +17,7 @@ export interface MetaAccounts {
   status: string
 }
 
-export interface MetaCampaignsResponse {
-  account: MetaAccount;
-  campaigns: MetaCampaigns[];
+export interface MetaCampaignsResponse extends MetaCampaigns{
 }
 
 export interface MetaAccount {
@@ -255,6 +253,17 @@ class ApiService {
     return this.handleResponse<MetaCampaignsResponse[]>(response);
   }
 
+  async fetchMetaCampaignByAccountId(accountId: string): Promise<MetaCampaignsResponse[]> {
+    console.log(accountId)
+    const url = `${this.baseURL}/meta/account/${accountId}/campaigns`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<MetaCampaignsResponse[]>(response);
+  }
   // Token management
   setToken(token: string) {
     this.token = token;
