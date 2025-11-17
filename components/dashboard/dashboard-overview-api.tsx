@@ -53,21 +53,18 @@ export default function DashboardOverviewAPI() {
     (sum, item) => sum + item.impressions,
     0
   );
-  const totalClicks = campaignData.reduce((sum, item) => sum + item.clicks, 0);
+  const totalClicks = campaignData.reduce((sum, item) => sum + item.impressions, 0);
   const totalInvestment = campaignData.reduce(
-    (sum, item) => sum + item.investment,
+    (sum, item) => sum + item.totalInvestment,
     0
   );
-  const totalRevenue = campaignData.reduce(
-    (sum, item) => sum + item.revenue,
-    0
-  );
-  const totalProfit = campaignData.reduce((sum, item) => sum + item.profit, 0);
+
+  // const totalProfit = campaignData.reduce((sum, item) => sum + item.profit, 0);
 
   const avgCtr =
     totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0;
   const avgCpc = totalClicks > 0 ? totalInvestment / totalClicks : 0;
-  const roi = totalInvestment > 0 ? (totalProfit / totalInvestment) * 100 : 0;
+  const roi = totalInvestment > 0 ? (0 / totalInvestment) * 100 : 0;
 
   if (loading) {
     return (
@@ -198,7 +195,7 @@ export default function DashboardOverviewAPI() {
               {formatPercentage(roi)}
             </div>
             <p className="text-xs text-muted-foreground">
-              Lucro: {formatCurrency(totalProfit)}
+              Lucro: {formatCurrency(0)}
             </p>
           </CardContent>
         </Card>
@@ -226,10 +223,10 @@ export default function DashboardOverviewAPI() {
                     className="flex items-center justify-between p-4 border rounded-lg"
                   >
                     <div className="space-y-1">
-                      <h4 className="font-medium">{campaign.project}</h4>
-                      <p className="text-sm text-muted-foreground">
+                      <h4 className="font-medium">{campaign.segment}</h4>
+                      {/* <p className="text-sm text-muted-foreground">
                         {campaign.manager} • {campaign.origin}
-                      </p>
+                      </p> */}
                     </div>
                     <div className="text-right space-y-1">
                       <div className="font-medium">
