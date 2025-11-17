@@ -60,30 +60,42 @@ export interface UserProfile {
   permissions: string
 }
 
-export interface CampaignMetric {
-  id: number;
-  project: string;
-  manager: string;
-  campaignId: string;
-  idPost: string;
-  country: string;
-  impressions: number;
-  clicks: number;
-  ctr: number;
-  cpc: number;
-  investment: number;
+interface CountryData {
   revenue: number;
-  cpr: number;
+  investment: number;
+  cpc: number;
+  ctr: number;
+  url?: string;
   ecpm: number;
-  viewability: number;
-  efficient_traffic: number;
+  impressions: number;
   profit: number;
   roi: number;
-  resultCampaign: number;
-  createdAt: string;
-  updatedAt: string;
-  actions: string;
-  origin: string;
+}
+
+interface ReportData {
+  id: string;
+  url: string | undefined;
+  segment: string;
+  totalInvestment: number;
+  totalRevenue?: number;
+  ctr: number;
+  ecpm: number;
+  impressions: number;
+  cpc: number;
+  countries: CountryData[];
+}
+
+export interface CampaignMetric {
+  id: string;
+  url: string | undefined;
+  segment: string;
+  totalInvestment: number;
+  totalRevenue?: number;
+  ctr: number;
+  ecpm: number;
+  impressions: number;
+  cpc: number;
+  countries: CountryData[];
 }
 
 class ApiService {
@@ -170,7 +182,7 @@ class ApiService {
 
   // Campaign endpoints
   async getCampaignMetrics(): Promise<CampaignMetric[]> {
-    const url = `${this.baseURL}/campaigns-metrics`;
+    const url = `${this.baseURL}/campaigns/metrics`;
 
     const response = await fetch(url, {
       method: 'GET',
@@ -181,8 +193,6 @@ class ApiService {
   }
 
   async registerUser(payload: any): Promise<void> {
-    const url = `${this.baseURL}/campaigns-metrics`;
-
     // const response = await fetch(url, {
     //   method: 'GET',
     //   headers: this.getHeaders(),

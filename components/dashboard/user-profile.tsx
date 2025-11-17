@@ -60,16 +60,39 @@ export default function UserProfile() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [userProfileData, setUserProfileData] = useState<UserProfile | null>(
-    null
-  );
-
+  const [userProfileData, setUserProfileData] = useState<UserProfile | null>(null);
    const [metaIsLogged, setMetaIsLogged] = useState<MetaIsLogged | any>(false);
  
+   
+  const renderButtonMeta = () => {
+    console.log(metaIsLogged)
+    if(metaIsLogged?.valid) {
+      return (
+        <>
+          <p style={{marginRight: "14px"}}>Conta do meta conectada</p>
+          <button onClick={loginToMetaDisconnect}>Desconectar</button>
+        </>
+      ) 
+    } 
+
+    if((!metaIsLogged?.valid && metaIsLogged?.status === "not_found") || !metaIsLogged) {
+      return (
+        <button onClick={loginToMeta}>Conectar com Facebook</button>
+      )
+    }
+
+    if(!metaIsLogged?.valid && metaIsLogged?.status === "unauthorized") {
+      return (
+        <button onClick={loginToMeta}>Refresh Token</button>
+      )
+    }
+  }
+
   const fetchMetaIsLogged = async () => {
-    await apiService.metaIsLogged();
-    // await fetchMetaIsLogged()
-    // renderButtonMeta()
+    const response = await apiService.metaIsLogged();
+  
+    setMetaIsLogged(response)
+    renderButtonMeta()
   }
 
   useEffect(() => {
@@ -291,28 +314,6 @@ export default function UserProfile() {
   // const isManager = hasPermission("network_users", "create", "manager");
   // const isAdmin = hasPermission("network_users", "create", "manager");
 
-  const renderButtonMeta = () => {
-    if(metaIsLogged?.valid) {
-      return (
-        <>
-          <p style={{marginRight: "14px"}}>Conta do meta conectada</p>
-          <button onClick={loginToMetaDisconnect}>Desconectar</button>
-        </>
-      ) 
-    } 
-
-    if((!metaIsLogged?.valid && metaIsLogged?.status === "not_found") || !metaIsLogged) {
-      return (
-        <button onClick={loginToMeta}>Conectar com Facebook</button>
-      )
-    }
-
-    if(!metaIsLogged?.valid && metaIsLogged?.status === "unauthorized") {
-      return (
-        <button onClick={loginToMeta}>Refresh Token</button>
-      )
-    }
-  }
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">

@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = await fetch(`${API_BASE_URL}/campaigns-metrics`, {
+    const response = await fetch(`${API_BASE_URL}/campaigns/metrics`, {
       method: 'GET',
       headers: {
         Authorization: authHeader,
