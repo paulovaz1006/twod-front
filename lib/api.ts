@@ -323,6 +323,31 @@ class ApiService {
 
     return this.handleResponse(response);
   }
+
+  async updateCampaign(id: string, payload: any) {
+    let url = `${this.baseURL}/meta/campaign/${id}`;
+
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+
+    return this.handleResponse(response);
+  }
+
+  async deleteCampaign(id: string) {
+    let url = `${this.baseURL}/meta/campaign/${id}`;
+
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(true)
+    });
+
+    return this.handleResponse(response);
+  }
+
+  
 }
 
 

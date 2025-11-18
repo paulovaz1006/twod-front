@@ -65,7 +65,7 @@ export type DashboardPage =
   | 'features';
 
 export default function DashboardLayout() {
-  const [currentPage, setCurrentPage] = useState<DashboardPage>('campaigns');
+  const [currentPage, setCurrentPage] = useState<DashboardPage>('meta');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = useAuth();

@@ -161,7 +161,7 @@ export default function ReportsAdvancedPage() {
   const [error, setError] = useState<string | null>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
   const loadingRef = useRef(false);
-
+  const [accountSelected, setAccountSelected] = useState("");
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -235,9 +235,10 @@ export default function ReportsAdvancedPage() {
         loadingRef.current = true;
       }
       setError(null);
-
-      // const data = await apiService.getCampaignMetrics();
-      // setApiData(data);
+      if (accountSelected.trim() !== "") {
+        const data = await apiService.getCampaignMetrics(accountSelected);
+        setApiData(data);
+      }
       setDataLoaded(true);
     } catch (err) {
       console.error('Error loading campaign data:', err);
@@ -699,11 +700,8 @@ export default function ReportsAdvancedPage() {
   }
 
   const handleOnChangeProject = async (id: string) => {
-    console.log("Projeto selecionado:", id);
-    // coloque aqui o que quiser
-    const data = await apiService.getCampaignMetrics(id);
-    console.log(data)
-    setApiData(data);
+    setAccountSelected(id);
+    loadCampaignData(true)
   };
 
   return (

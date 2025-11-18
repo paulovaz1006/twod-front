@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { Pencil, Save } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -120,7 +121,11 @@ export default function MetaPage() {
   const [metaAccounts, setMetaAccounts] = useState<MetaAccounts[]>([]);
   const [metaCampaigns, setMetaCampaigns] = useState<MetaCampaignsResponse[]>([]);
   const [metaIsLogged, setMetaIsLogged] = useState<MetaIsLogged>();
- 
+  const [selectedAccount, setSelectedAccount] = useState("all");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editedData, setEditedData] = useState<any>({});
+
+
   const fetchMetaAccounts = async () => {
     const response = await apiService.getMetaAccounts();
     setMetaAccounts(response)
@@ -136,6 +141,24 @@ export default function MetaPage() {
     const response = await apiService.getMetaCampaigns();
     setMetaCampaigns(response)
   }
+
+//   const handleEdit = (account: any) => {
+//   setEditingId(account.account_id);
+//   setEditedData({ ...account });
+// };
+
+// const handleChange = (field: string, value: string) => {
+//   setEditedData((prev: any) => ({ ...prev, [field]: value }));
+// };
+
+// const handleSave = async () => {
+//   // Chame sua API para salvar aqui
+//   // await updateAccount(editedData);
+
+//   // Após salvar:
+//   setEditingId(null);
+// };
+
 
   const fetchAll = async () => {
     setLoading(true);
@@ -155,6 +178,25 @@ export default function MetaPage() {
     const response = await apiService.fetchMetaCampaignByAccountId('act_'+accountId);
     setMetaCampaigns(response)
   }
+
+  const handleEdit = (campaign: any) => {
+  setEditingId(campaign.id);
+  setEditedData({ ...campaign });
+};
+
+  const handleChange = (field: string, value: string) => {
+    setEditedData((prev: any) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSave = async () => {
+    await apiService.updateCampaign(selectedAccount, editedData); 
+    setEditingId(null);
+  };
+
+  const handleDelete = async (campaignId: string) => {
+    await apiService.deleteCampaign(campaignId); 
+  };
+
 
   useEffect(() => {
     fetchAll();
@@ -312,17 +354,43 @@ export default function MetaPage() {
     
     if (metaIsLogged?.valid) {
       return (
-       <Tabs defaultValue="accounts" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="accounts" disabled={metaAccounts.length === 0}>
-           Contas
+       <Tabs defaultValue="campaigns" className="space-y-4">
+        <TabsList className="flex gap-2">
+          <TabsTrigger value="accounts" disabled={metaAccounts.length === 0} className="flex-1">
+            Contas
           </TabsTrigger>
-          <TabsTrigger value="campaigns" 
-           disabled={metaAccounts.length === 0} 
+          <TabsTrigger value="campaigns" disabled={metaAccounts.length === 0} className="flex-1">
+            Campanhas
+          </TabsTrigger>
+          <Select
+            value={selectedAccount}
+            disabled={metaAccounts.length === 0}
+            onValueChange={(value) => {
+
+              setSelectedAccount(value);
+              if (value !== "all") {
+                requestCampaign(value);
+              } else {
+                setMetaCampaigns([]); // limpa a lista
+              }
+            }}
           >
-           Campanhas
-          </TabsTrigger>
+            <SelectTrigger className="flex-1">
+              <SelectValue placeholder="Selecione uma conta" />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectItem value="all">Selecione uma conta</SelectItem>
+
+              {metaAccounts.map(item => (
+                <SelectItem key={item.id} value={item.account_id}>
+                  {item.name}
+      </SelectItem>
+    ))}
+  </SelectContent>
+</Select>
         </TabsList>
+
 
         <TabsContent value="accounts" className="space-y-4">
           <Card>
@@ -436,24 +504,7 @@ export default function MetaPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
-
                 <CardTitle>Campanhas</CardTitle>
-                <Select
-                  value={itemsPerPage.toString()}
-                  onValueChange={(value) => requestCampaign(value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione uma conta" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {metaAccounts.map(item => (
-                      <SelectItem 
-                      key={item.account_id} value={item.account_id}>
-                        {item.name.toString()}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -513,28 +564,99 @@ export default function MetaPage() {
                       .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
                       .map((campaign) => (
                         <TableRow key={campaign.id}>
-                          <TableCell className="font-medium">{campaign.id}</TableCell>
-                          <TableCell className="font-medium">{campaign.name}</TableCell>
-                          <TableCell className="font-medium">{campaign.status}</TableCell>
-                          <TableCell className="font-medium">{campaign.objective}</TableCell>
-                          <TableCell className="font-medium">{campaign.start_time}</TableCell>
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                >
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Editar
-                                </DropdownMenuItem>                            
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
+  {/* ID */}
+  <TableCell className="font-medium">{campaign.id}</TableCell>
+
+  {/* Name */}
+  <TableCell className="font-medium">
+    {editingId === campaign.id ? (
+      <input
+        className="border px-2 py-1 rounded w-full"
+        value={editedData.name}
+        onChange={(e) => handleChange("name", e.target.value)}
+      />
+    ) : (
+      campaign.name
+    )}
+  </TableCell>
+
+  {/* Status */}
+  <TableCell className="font-medium">
+    {editingId === campaign.id ? (
+      <select
+        className="border px-2 py-1 rounded w-full"
+        value={editedData.status}
+        onChange={(e) => handleChange("status", e.target.value)}
+      >
+        <option value="ACTIVE">ACTIVE</option>
+        <option value="PAUSED">PAUSED</option>
+        <option value="DELETED">DELETED</option>
+      </select>
+    ) : (
+      campaign.status
+    )}
+  </TableCell>
+
+  {/* Objective */}
+  <TableCell className="font-medium">
+    {editingId === campaign.id ? (
+      <input
+        className="border px-2 py-1 rounded w-full"
+        value={editedData.objective}
+        onChange={(e) => handleChange("objective", e.target.value)}
+      />
+    ) : (
+      campaign.objective
+    )}
+  </TableCell>
+
+  {/* Start time */}
+  <TableCell className="font-medium">
+    {editingId === campaign.id ? (
+      <input
+        type="datetime-local"
+        className="border px-2 py-1 rounded w-full"
+        value={editedData.start_time}
+        onChange={(e) => handleChange("start_time", e.target.value)}
+      />
+    ) : (
+      campaign.start_time
+    )}
+  </TableCell>
+
+  {/* Actions */}
+  <TableCell>
+    {editingId === campaign.id ? (
+      <>
+        <Button size="sm" variant="default" onClick={handleSave}>
+          <Save className="h-4 w-4 mr-1" /> Salvar
+        </Button>
+        <Button size="sm" variant="default" onClick={() => setEditingId(null)}>
+          <Save className="h-4 w-4 mr-1" /> Cancelar
+        </Button>
+      </>
+    ) : (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm">
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => handleEdit(campaign)}>
+            <Edit className="mr-2 h-4 w-4" />
+            Editar
+          </DropdownMenuItem>
+           <DropdownMenuItem onClick={() => handleDelete(campaign.id)}>
+            <Edit className="mr-2 h-4 w-4" />
+            Pausar Campanha
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )}
+  </TableCell>
+</TableRow>
+
                       ))}
                     </TableBody>
                   </Table>
