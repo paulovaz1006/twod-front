@@ -181,9 +181,12 @@ class ApiService {
   }
 
   // Campaign endpoints
-  async getCampaignMetrics(): Promise<CampaignMetric[]> {
-    const url = `${this.baseURL}/campaigns/metrics`;
-
+  async getCampaignMetrics(idAccount: string): Promise<CampaignMetric[]> {
+    let url = `${this.baseURL}/campaigns/metrics`;
+    console.log("idAccount: ",idAccount)
+    if (idAccount !== "") {
+      url = `${this.baseURL}/campaigns/metrics/${idAccount}`;
+    }
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(),
@@ -308,7 +311,21 @@ class ApiService {
 
     return this.handleResponse(response);
   }
+
+  async getListAccounts() {
+    let url = `${this.baseURL}/meta/accounts`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+
+    return this.handleResponse(response);
+  }
 }
+
+
 
 // Create singleton instance
 export const apiService = new ApiService(API_BASE_URL);

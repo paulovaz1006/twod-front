@@ -126,6 +126,11 @@ interface ReportData {
   countries: CountryData[];
 }
 
+interface Account {
+  id: string;
+  name: string;
+}
+
 interface ChartData {
   date: string;
   value: number;
@@ -170,6 +175,7 @@ export default function ReportsAdvancedPage() {
   const [expandedCountryId, setExpandedCountryId] = useState<string | null>(
     null
   );
+  const [listAccounts, setListAccounts] = useState<Account[]>([]);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -210,382 +216,6 @@ export default function ReportsAdvancedPage() {
     { key: 'link', label: 'Link', formatter: formatters.text },
   ];
 
-  // Country flags for mock data
-  const countryFlags: Record<string, string> = {
-    Brasil: '🇧🇷',
-    Argentina: '🇦🇷',
-    México: '🇲🇽',
-    'Estados Unidos': '🇺🇸',
-    Canadá: '🇨🇦',
-    Espanha: '🇪🇸',
-    Portugal: '🇵🇹',
-    França: '🇫🇷',
-    Alemanha: '🇩🇪',
-    Itália: '🇮🇹',
-    'Reino Unido': '🇬🇧',
-    Japão: '🇯🇵',
-    China: '🇨🇳',
-    Índia: '🇮🇳',
-    Austrália: '🇦🇺',
-  };
-
-  // Generate mock country data
-  // const generateMockCountryData = (
-  //   baseData: Partial<ReportData>,
-  //   countryCount: number
-  // ): CountryData[] => {
-  //   const countries = [
-  //     'Brasil',
-  //     'Argentina',
-  //     'México',
-  //     'Estados Unidos',
-  //     'Canadá',
-  //     'Espanha',
-  //     'Portugal',
-  //     'França',
-  //     'Alemanha',
-  //     'Itália',
-  //     'Reino Unido',
-  //     'Japão',
-  //     'China',
-  //     'Índia',
-  //     'Austrália',
-  //   ];
-  //   const result: CountryData[] = [];
-
-  //   // Use a subset of countries based on the countryCount
-  //   const selectedCountries = countries.slice(0, countryCount);
-
-  //   for (const country of selectedCountries) {
-  //     // Create variation for each country (70-130% of base values)
-  //     const variation = 0.7 + Math.random() * 0.6;
-
-  //     result.push({
-  //       id: `${baseData.id}-${country.toLowerCase().replace(/\s+/g, '-')}`,
-  //       name: country,
-  //       flag: countryFlags[country] || '🌎',
-  //       receita: Math.round(
-  //         ((baseData. || 0) * variation) / countryCount
-  //       ),
-  //       investimento: Math.round(
-  //         ((baseData.investimento || 0) * variation) / countryCount
-  //       ),
-  //       cpc: Number(((baseData.cpc || 0) * variation).toFixed(2)),
-  //       cpr: Number(((baseData.cpr || 0) * variation).toFixed(2)),
-  //       ctr: Number(((baseData.ctr || 0) * variation).toFixed(2)),
-  //       ecpm: Number(((baseData.ecpm || 0) * variation).toFixed(2)),
-  //       cliques: Math.round(
-  //         ((baseData.cliques || 0) * variation) / countryCount
-  //       ),
-  //       resultados: Math.round(
-  //         ((baseData.resultados || 0) * variation) / countryCount
-  //       ),
-  //       impressoes: Math.round(
-  //         ((baseData.impressoes || 0) * variation) / countryCount
-  //       ),
-  //       viewability: Number(
-  //         ((baseData.viewability || 0) * variation).toFixed(1)
-  //       ),
-  //       eficienciaTrafico: Number(
-  //         ((baseData.eficienciaTrafico || 0) * variation).toFixed(1)
-  //       ),
-  //       lucro: Math.round(((baseData.lucro || 0) * variation) / countryCount),
-  //       roi: Number(((baseData.roi || 0) * variation).toFixed(1)),
-  //     });
-  //   }
-
-  //   return result;
-  // };
-
-  // Generate more mock data to demonstrate pagination
-  // const generateMockData = (): ReportData[] => {
-  //   const baseData: ReportData[] = [
-  //     {
-  //       id: 1,
-  //       projeto: {
-  //         avatar:
-  //           'https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=100',
-  //         nome: 'Campanha Black Friday',
-  //         url: 'https://blackfriday.exemplo.com',
-  //       },
-  //       gestor: {
-  //         avatar: '',
-  //         nome: 'Ana Silva',
-  //       },
-  //       idPost: 10001,
-  //       paisesCount: 2,
-  //       receita: 125000,
-  //       investimento: 45000,
-  //       cpc: 2.35,
-  //       cpr: 12.5,
-  //       ctr: 3.45,
-  //       ecpm: 15.3,
-  //       cliques: 19150,
-  //       resultados: 3600,
-  //       impressoes: 555000,
-  //       viewability: 85.2,
-  //       eficienciaTrafico: 4.2,
-  //       lucro: 80000,
-  //       roi: 177.8,
-  //       link: 'https://example.com/campaign1',
-  //       countries: [],
-  //     },
-  //     {
-  //       id: 2,
-  //       projeto: {
-  //         avatar:
-  //           'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=100',
-  //         nome: 'Campanha Natal',
-  //         url: 'https://natal.exemplo.com',
-  //       },
-  //       gestor: {
-  //         avatar: '',
-  //         nome: 'Pedro Almeida',
-  //       },
-  //       idPost: 10002,
-  //       paisesCount: 1,
-  //       receita: 89000,
-  //       investimento: 32000,
-  //       cpc: 1.85,
-  //       cpr: 8.9,
-  //       ctr: 4.12,
-  //       ecpm: 12.8,
-  //       cliques: 17300,
-  //       resultados: 3600,
-  //       impressoes: 420000,
-  //       viewability: 78.5,
-  //       eficienciaTrafico: 3.8,
-  //       lucro: 57000,
-  //       roi: 178.1,
-  //       link: 'https://example.com/campaign2',
-  //       countries: [],
-  //     },
-  //     {
-  //       id: 3,
-  //       projeto: {
-  //         avatar:
-  //           'https://images.pexels.com/photos/356056/pexels-photo-356056.jpeg?auto=compress&cs=tinysrgb&w=100',
-  //         nome: 'Tech Gadgets',
-  //         url: 'https://techgadgets.exemplo.com',
-  //       },
-  //       gestor: {
-  //         avatar: '',
-  //         nome: 'Juliana Mendes',
-  //       },
-  //       idPost: 10003,
-  //       paisesCount: 2,
-  //       receita: 156000,
-  //       investimento: 68000,
-  //       cpc: 3.75,
-  //       cpr: 18.75,
-  //       ctr: 2.89,
-  //       ecpm: 22.4,
-  //       cliques: 18130,
-  //       resultados: 3630,
-  //       impressoes: 627000,
-  //       viewability: 92.1,
-  //       eficienciaTrafico: 4.7,
-  //       lucro: 88000,
-  //       roi: 129.4,
-  //       link: 'https://example.com/campaign3',
-  //       countries: [],
-  //     },
-  //     {
-  //       id: 4,
-  //       projeto: {
-  //         avatar:
-  //           'https://images.pexels.com/photos/416778/pexels-photo-416778.jpeg?auto=compress&cs=tinysrgb&w=100',
-  //         nome: 'Fitness Equipment',
-  //         url: 'https://fitness.exemplo.com',
-  //       },
-  //       gestor: {
-  //         avatar: '',
-  //         nome: 'Carlos Santos',
-  //       },
-  //       idPost: 10004,
-  //       paisesCount: 2,
-  //       receita: 67000,
-  //       investimento: 28000,
-  //       cpc: 2.2,
-  //       cpr: 15.2,
-  //       ctr: 3.78,
-  //       ecpm: 18.9,
-  //       cliques: 12730,
-  //       resultados: 1840,
-  //       impressoes: 337000,
-  //       viewability: 81.7,
-  //       eficienciaTrafico: 3.5,
-  //       lucro: 39000,
-  //       roi: 139.3,
-  //       link: 'https://example.com/campaign4',
-  //       countries: [],
-  //     },
-  //     {
-  //       id: 5,
-  //       projeto: {
-  //         avatar:
-  //           'https://images.pexels.com/photos/3373736/pexels-photo-3373736.jpeg?auto=compress&cs=tinysrgb&w=100',
-  //         nome: 'Beauty Premium',
-  //         url: 'https://beauty.exemplo.com',
-  //       },
-  //       gestor: {
-  //         avatar: '',
-  //         nome: 'Maria Oliveira',
-  //       },
-  //       idPost: 10005,
-  //       paisesCount: 2,
-  //       receita: 98000,
-  //       investimento: 42000,
-  //       cpc: 4.3,
-  //       cpr: 22.3,
-  //       ctr: 2.65,
-  //       ecpm: 28.5,
-  //       cliques: 9770,
-  //       resultados: 1880,
-  //       impressoes: 368000,
-  //       viewability: 88.9,
-  //       eficienciaTrafico: 4.1,
-  //       lucro: 56000,
-  //       roi: 133.3,
-  //       link: 'https://example.com/campaign5',
-  //       countries: [],
-  //     },
-  //     {
-  //       id: 6,
-  //       projeto: {
-  //         avatar:
-  //           'https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=100',
-  //         nome: 'Home Decor',
-  //         url: 'https://homedecor.exemplo.com',
-  //       },
-  //       gestor: {
-  //         avatar: '',
-  //         nome: 'Rafael Lima',
-  //       },
-  //       idPost: 10006,
-  //       paisesCount: 2,
-  //       receita: 0,
-  //       investimento: 15000,
-  //       cpc: 0,
-  //       cpr: 0,
-  //       ctr: 0,
-  //       ecpm: 0,
-  //       cliques: 0,
-  //       resultados: 0,
-  //       impressoes: 0,
-  //       viewability: 0,
-  //       eficienciaTrafico: 0,
-  //       lucro: -15000,
-  //       roi: -100,
-  //       link: 'https://example.com/campaign6',
-  //       countries: [],
-  //     },
-  //   ];
-
-  //   // Add countries to base data
-  //   baseData[0].countries = generateMockCountryData(baseData[0], 4);
-  //   baseData[1].countries = generateMockCountryData(baseData[1], 3);
-  //   baseData[2].countries = generateMockCountryData(baseData[2], 5);
-  //   baseData[3].countries = generateMockCountryData(baseData[3], 2);
-  //   baseData[4].countries = generateMockCountryData(baseData[4], 3);
-  //   baseData[5].countries = generateMockCountryData(baseData[5], 0); // No countries for this one
-
-  //   // Generate additional data to reach 4350 items (87 pages of 50 items)
-  //   const extendedData: ReportData[] = [];
-  //   const gestores = [
-  //     'Ana Silva',
-  //     'Pedro Almeida',
-  //     'Juliana Mendes',
-  //     'Carlos Santos',
-  //     'Maria Oliveira',
-  //     'Rafael Lima',
-  //     'Fernanda Costa',
-  //     'Bruno Martins',
-  //     'Carla Rodrigues',
-  //     'Leonardo Campos',
-  //   ];
-  //   const projetos = [
-  //     'Black Friday',
-  //     'Natal',
-  //     'Tech Gadgets',
-  //     'Fitness Equipment',
-  //     'Beauty Premium',
-  //     'Home Decor',
-  //     'Fashion Week',
-  //     'Summer Sale',
-  //     'Back to School',
-  //     "Valentine's Day",
-  //     "Mother's Day",
-  //     "Father's Day",
-  //     'Halloween',
-  //     'Cyber Monday',
-  //     'Spring Collection',
-  //     'Winter Sale',
-  //     'New Year',
-  //     'Easter Campaign',
-  //     'Sports Equipment',
-  //     'Gaming Gear',
-  //     'Kitchen Appliances',
-  //     'Travel Deals',
-  //     'Pet Products',
-  //     'Books & Education',
-  //   ];
-
-  //   // Generate extended data with countries
-  //   for (let i = 0; i < 4350; i++) {
-  //     const baseItem = baseData[i % baseData.length];
-  //     const variation = Math.random() * 0.5 + 0.75; // 75% to 125% variation
-  //     const countryCount = Math.floor(Math.random() * 5) + 1; // 1 to 5 countries
-
-  //     // Skip generating countries for items with zero or negative values
-  //     const shouldHaveCountries = baseItem.receita > 0 && baseItem.lucro > 0;
-
-  //     const newItem: ReportData = {
-  //       ...baseItem,
-  //       id: i + 1,
-  //       countries: [],
-  //       projeto: {
-  //         ...baseItem.projeto,
-  //         nome: `${projetos[i % projetos.length]} ${
-  //           Math.floor(i / projetos.length) + 1
-  //         }`,
-  //       },
-  //       gestor: {
-  //         ...baseItem.gestor,
-  //         nome: gestores[i % gestores.length],
-  //       },
-  //       idPost: 10001 + i,
-  //       paisesCount: Math.floor(Math.random() * 5) + 1,
-  //       receita: Math.floor(baseItem.receita * variation),
-  //       investimento: Math.floor(baseItem.investimento * variation),
-  //       cpc: Number((baseItem.cpc * variation).toFixed(2)),
-  //       cpr: Number((baseItem.cpr * variation).toFixed(2)),
-  //       ctr: Number((baseItem.ctr * variation).toFixed(2)),
-  //       ecpm: Number((baseItem.ecpm * variation).toFixed(2)),
-  //       cliques: Math.floor(baseItem.cliques * variation),
-  //       resultados: Math.floor(baseItem.resultados * variation),
-  //       impressoes: Math.floor(baseItem.impressoes * variation),
-  //       viewability: Number((baseItem.viewability * variation).toFixed(1)),
-  //       eficienciaTrafico: Number(
-  //         (baseItem.eficienciaTrafico * variation).toFixed(1)
-  //       ),
-  //       lucro: Math.floor(baseItem.lucro * variation),
-  //       roi: Number((baseItem.roi * variation).toFixed(1)),
-  //       link: `https://example.com/campaign${i + 1}`,
-  //     };
-
-  //     // Add countries data if appropriate
-  //     if (shouldHaveCountries) {
-  //       newItem.countries = generateMockCountryData(newItem, countryCount);
-  //     }
-
-  //     extendedData.push(newItem);
-  //   }
-
-  //   return extendedData;
-  // };
-
-  // Load data from API
   const loadCampaignData = async (isRefresh = false) => {
     if (!isAuthenticated) {
       setLoading(false);
@@ -606,9 +236,8 @@ export default function ReportsAdvancedPage() {
       }
       setError(null);
 
-      const data = await apiService.getCampaignMetrics();
-      console.log(data)
-      setApiData(data);
+      // const data = await apiService.getCampaignMetrics();
+      // setApiData(data);
       setDataLoaded(true);
     } catch (err) {
       console.error('Error loading campaign data:', err);
@@ -775,6 +404,15 @@ export default function ReportsAdvancedPage() {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const currentData = sortedData.slice(startIndex, endIndex);
+
+  const fetchListAccounts = async () => {
+    const response = await apiService.getListAccounts() as Account[];
+    setListAccounts(response);
+  }
+
+  useEffect(() => {
+    fetchListAccounts();
+  }, []);
 
   // Reset to first page when filters change
   useEffect(() => {
@@ -1060,6 +698,14 @@ export default function ReportsAdvancedPage() {
     );
   }
 
+  const handleOnChangeProject = async (id: string) => {
+    console.log("Projeto selecionado:", id);
+    // coloque aqui o que quiser
+    const data = await apiService.getCampaignMetrics(id);
+    console.log(data)
+    setApiData(data);
+  };
+
   return (
     <div className="space-y-6 fade-in">
       {/* Header */}
@@ -1164,6 +810,31 @@ export default function ReportsAdvancedPage() {
         <CardContent className="p-6">
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <div className="space-y-2">
+                <Label>Contas</Label>
+                <Select
+                  value={projectFilter}
+                  onValueChange={(value) => {
+                    setProjectFilter(value);
+                    handleOnChangeProject(value); // ← sua chamada extra
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Todos os projetos" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="all">Selecione uma conta</SelectItem>
+
+                    {listAccounts.map((account) => (
+                      <SelectItem key={account.id} value={account.id}>
+                        {account.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+              </div>
               {/* Date Range */}
               <div className="space-y-2">
                 <Label>Período</Label>
@@ -1250,14 +921,14 @@ export default function ReportsAdvancedPage() {
             </div>
 
             {/* Hide Zeros Switch */}
-            <div className="flex items-center space-x-2">
+            {/* <div className="flex items-center space-x-2">
               <Switch
                 id="hide-zeros"
                 checked={hideZeros}
                 onCheckedChange={setHideZeros}
               />
               <Label htmlFor="hide-zeros">Ocultar zerados</Label>
-            </div>
+            </div> */}
           </div>
         </CardContent>
       </Card>
@@ -1268,8 +939,12 @@ export default function ReportsAdvancedPage() {
           <CardTitle>Relatório de Performance</CardTitle>
         </CardHeader>
         <CardContent>
-       <div className="w-full overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400">
-  <div className="min-w-max">
+       <div className="w-full overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400" style={{maxWidth: '980px'}}>
+          <div className="min-w-max">
+            {apiData.length === 0 ? (
+              <p>Selecione uma conta</p>
+            ): (
+            <>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1367,7 +1042,7 @@ export default function ReportsAdvancedPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {currentData.map((row) => (
+                {apiData.map((row) => (
                   <>
                     <TableRow
                       key={row.id}
@@ -1680,8 +1355,10 @@ export default function ReportsAdvancedPage() {
                 ))}
               </TableBody>
             </Table>
+            </>
+          )}
           </div>
-</div>
+          </div>
           {/* Pagination */}
           {renderPagination()}
         </CardContent>
