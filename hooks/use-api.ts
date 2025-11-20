@@ -12,7 +12,7 @@ export function useApi() {
       throw new Error('User not authenticated');
     }
 
-    return apiService.getCampaignMetrics();
+    return apiService.getCampaignMetrics("");
   }, [isAuthenticated]);
 
   return {
