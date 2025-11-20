@@ -1027,6 +1027,24 @@ export default function ReportsAdvancedPage() {
                       {getSortIcon('ecpm')}
                     </div>
                   </TableHead>
+                   <TableHead
+                    className="cursor-pointer hover:bg-muted/50"
+                    onClick={() => handleSort('ecpm')}
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>Lucro</span>
+                      {getSortIcon('ecpm')}
+                    </div>
+                  </TableHead>
+                   <TableHead
+                    className="cursor-pointer hover:bg-muted/50"
+                    onClick={() => handleSort('ecpm')}
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>ROI %</span>
+                      {getSortIcon('ecpm')}
+                    </div>
+                  </TableHead>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('ctr')}
@@ -1072,8 +1090,14 @@ export default function ReportsAdvancedPage() {
                       <TableCell>
                        {row.ctr}
                       </TableCell>
-                        <TableCell>
+                      <TableCell>
                        {row.ecpm}
+                      </TableCell>
+                      <TableCell>
+                       {row.profit}
+                      </TableCell>
+                      <TableCell>
+                       {row.roi}
                       </TableCell>
                       <TableCell>
                        {row.impressions}

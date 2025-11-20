@@ -95,6 +95,8 @@ export interface CampaignMetric {
   ecpm: number;
   impressions: number;
   cpc: number;
+  roi: number;
+  profit: number;
   countries: CountryData[];
 }
 
