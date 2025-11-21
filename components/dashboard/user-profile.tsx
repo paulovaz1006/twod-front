@@ -43,7 +43,8 @@ import { hasPermission } from '@/lib/utils';
 interface ProfileData {
   name: string;
   email: string;
-  phone: string;
+  whatsapp: string;
+  cpf: string;
   location: string;
   bio: string;
   cnpj: string;
@@ -52,6 +53,16 @@ interface ProfileData {
   joinDate: string;
   timezone: string;
   language: string;
+  city: string;
+  state: string;
+  address: string;
+  bankType: string;
+  bankName: string;
+  branch: string;
+  accountNumber: string;
+  accountDigit: string;
+  pix: string;
+  password: string;
 }
 
 export default function UserProfile() {
@@ -101,8 +112,9 @@ export default function UserProfile() {
  const [profileData, setProfileData] = useState<ProfileData>({
     name: '',
     email: '',
-    phone: '',
+    whatsapp: '',
     location: '',
+    cpf: "",
     cnpj: "",
     bio: '',
     company: '',
@@ -110,6 +122,16 @@ export default function UserProfile() {
     joinDate: '',
     timezone: 'America/Sao_Paulo',
     language: 'pt-BR',
+    city: "",
+    state: "",
+    address: "",
+    bankType: "",
+    bankName: "",
+    branch: "",
+    accountNumber: "",
+    accountDigit: "",
+    pix: "",
+    password: "",
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -134,6 +156,24 @@ export default function UserProfile() {
     analyticsTracking: true,
   });
 
+
+  const loginToMetaDisconnect = async () => {
+    await apiService.loginMetaDisconnect();
+
+      setMetaIsLogged(false)
+  };
+
+  const loginToMeta = async () => {
+    const data: any = await apiService.loginMeta();
+
+    if (data?.url) {
+      console.log("Redirecionando para:", data.url);
+      window.location.href = data.url;
+    } else {
+      console.error("URL de login não encontrada:", data);
+    }
+  };
+
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
   const loadUserProfile = async () => {
       if (!isAuthenticated || !user) {
@@ -146,27 +186,34 @@ export default function UserProfile() {
         const profiles = await apiService.getUserProfile(parseInt(user.id));
         if (profiles.length) {
           const profile = profiles[0] || null;
-
-          // setUserProfileData(profile);
-
-          // Update profile data with API response
-
           console.log(profile)
           setProfileData((prev) => ({
             ...prev,
-            name: profile?.user?.name || '',
-            email: profile?.user?.email || user.email || '',
-            phone: profile?.user?.phone || '',
-            company: profile?.user?.company || '',
-            position:
-              user?.profile?.name === 'admin'
-                ? 'Administrador'
-                : user?.profile?.name === 'manager'
-                ? 'Gestor de Campanhas'
-                : 'Analista de Marketing',
+            id: profile?.user.id || '',
+            name: profile?.user.name || '',
+            password: profile?.user.password || '',
+            photo: profile?.user.photo || '',
+            whatsapp: profile?.user.whatsapp || '',
+            cpf: profile?.user.cpf || '',
+            email: profile?.user.email || '',
+            isActive: profile?.user.isActive || '',
+            bankName: profile?.bank.bankName || '',
+            bankType: profile?.bank.bankType || '',
+            joinDate: profile?.user.joinDate || '',
+            bankCode: profile?.bank.bankCode || '',
+            branch: profile?.bank.branch || '',
+            accountNumber: profile?.bank.accountNumber || '',
+            accountDigit: profile?.bank.accountDigit || '',
+            pix: profile?.bank.pix || '',
+            company: profile?.company?.name || '',
+            cnpj: profile?.company?.cnpj || '',
+            position: profile?.profile?.name || '' ,
+            city: profile?.address.city || '',
+            state: profile?.address.state || '',
+            address: profile?.address.address || '',
+            complement: profile?.address.complement || '',
           }));
         }
-
       } catch (error) {
         console.error('Error loading user profile:', error);
         toast.error('Erro ao carregar perfil do usuário');
@@ -217,6 +264,7 @@ export default function UserProfile() {
     },
   ];
 
+  console.log(profileData)
   const handleProfileUpdate = () => {
     toast.success('Perfil atualizado com sucesso!');
   };
@@ -265,9 +313,9 @@ export default function UserProfile() {
     switch (role) {
       case 'admin':
         return 'Administrador';
-      case 'gestor':
+      case 'manager':
         return 'Gestor';
-      case 'usuario':
+      case 'user':
         return 'Usuário';
       default:
         return 'Usuário';
@@ -294,26 +342,9 @@ export default function UserProfile() {
       </div>
     );
   }
-
-  const loginToMetaDisconnect = async () => {
-    await apiService.loginMetaDisconnect();
-
-      setMetaIsLogged(false)
-  };
-
-  const loginToMeta = async () => {
-    const data: any = await apiService.loginMeta();
-
-    if (data?.url) {
-      console.log("Redirecionando para:", data.url);
-      window.location.href = data.url;
-    } else {
-      console.error("URL de login não encontrada:", data);
-    }
-  };
   // const isManager = hasPermission("network_users", "create", "manager");
   // const isAdmin = hasPermission("network_users", "create", "manager");
-
+console.log(profileData)
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -347,12 +378,12 @@ export default function UserProfile() {
               <div className="flex items-center space-x-3 mb-2">
                 <h2 className="text-2xl font-bold">{user?.name}</h2>
                 <Badge className={getRoleColor(user?.role || '')}>
-                  {getRoleLabel(user?.role || '')}
+                  {getRoleLabel(profileData.position || '')}
                 </Badge>
               </div>
-              <p className="text-muted-foreground mb-1">
+              {/* <p className="text-muted-foreground mb-1">
                 {profileData.position}
-              </p>
+              </p> */}
               <p className="text-muted-foreground">{profileData.company}</p>
               <div className="flex items-center space-x-4 mt-3 text-sm text-muted-foreground">
                 <div className="flex items-center space-x-1">
@@ -386,10 +417,10 @@ export default function UserProfile() {
             <Bell className="w-4 h-4 mr-2" />
             Notificações
           </TabsTrigger>
-          <TabsTrigger value="privacy">
+          {/* <TabsTrigger value="privacy">
             <Shield className="w-4 h-4 mr-2" />
             Privacidade
-          </TabsTrigger>
+          </TabsTrigger> */}
           <TabsTrigger value="activity">
             <Activity className="w-4 h-4 mr-2" />
             Atividade
@@ -402,522 +433,362 @@ export default function UserProfile() {
           {/* )} */}
         </TabsList>
 
-        <TabsContent value="profile" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Informações Pessoais</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Nome Completo</Label>
-                  <Input
-                    id="name"
-                    value={profileData.name}
-                    onChange={(e) =>
-                      setProfileData((prev) => ({
-                        ...prev,
-                        name: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={profileData.email}
-                    onChange={(e) =>
-                      setProfileData((prev) => ({
-                        ...prev,
-                        email: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Whatsapp</Label>
-                  <Input
-                    id="phone"
-                    value={profileData.phone}
-                    onChange={(e) =>
-                      setProfileData((prev) => ({
-                        ...prev,
-                        phone: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="location">Localização</Label>
-                  <Input
-                    id="location"
-                    value={profileData.location}
-                    onChange={(e) =>
-                      setProfileData((prev) => ({
-                        ...prev,
-                        location: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="company">Empresa</Label>
-                  <Input
-                    id="company"
-                    value={profileData.company}
-                    onChange={(e) =>
-                      setProfileData((prev) => ({
-                        ...prev,
-                        company: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="position">Cargo</Label>
-                  <Input
-                    id="position"
-                    value={profileData.position}
-                    onChange={(e) =>
-                      setProfileData((prev) => ({
-                        ...prev,
-                        position: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
+      <TabsContent value="profile" className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Informações</CardTitle>
+          </CardHeader>
 
-
-              <Separator />
-
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="timezone">Fuso Horário</Label>
-                  <Select
-                    value={profileData.timezone}
-                    onValueChange={(value) =>
-                      setProfileData((prev) => ({ ...prev, timezone: value }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="America/Sao_Paulo">
-                        São Paulo (UTC-3)
-                      </SelectItem>
-                      <SelectItem value="America/New_York">
-                        Nova York (UTC-5)
-                      </SelectItem>
-                      <SelectItem value="Europe/London">
-                        Londres (UTC+0)
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="language">Idioma</Label>
-                  <Select
-                    value={profileData.language}
-                    onValueChange={(value) =>
-                      setProfileData((prev) => ({ ...prev, language: value }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pt-BR">Português (Brasil)</SelectItem>
-                      <SelectItem value="en-US">English (US)</SelectItem>
-                      <SelectItem value="es-ES">Español (España)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="pt-4">
-                <Button onClick={handleProfileUpdate}>
-                  <Save className="w-4 h-4 mr-2" />
-                  Salvar Alterações
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="security" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Alterar Senha</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          <CardContent className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="current-password">Senha Atual</Label>
-                <div className="relative">
-                  <Input
-                    id="current-password"
-                    type={showCurrentPassword ? 'text' : 'password'}
-                    value={passwordData.currentPassword}
-                    onChange={(e) =>
-                      setPasswordData((prev) => ({
-                        ...prev,
-                        currentPassword: e.target.value,
-                      }))
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                  >
-                    {showCurrentPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
+                <Label htmlFor="name">Nome Completo</Label>
+                <Input
+                  id="name"
+                  value={profileData.name}
+                  disabled
+                />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="new-password">Nova Senha</Label>
-                <div className="relative">
-                  <Input
-                    id="new-password"
-                    type={showNewPassword ? 'text' : 'password'}
-                    value={passwordData.newPassword}
-                    onChange={(e) =>
-                      setPasswordData((prev) => ({
-                        ...prev,
-                        newPassword: e.target.value,
-                      }))
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                  >
-                    {showNewPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={profileData.email}
+                  disabled
+                />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirm-password">Confirmar Nova Senha</Label>
-                <div className="relative">
-                  <Input
-                    id="confirm-password"
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    value={passwordData.confirmPassword}
-                    onChange={(e) =>
-                      setPasswordData((prev) => ({
-                        ...prev,
-                        confirmPassword: e.target.value,
-                      }))
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
+                <Label htmlFor="phone">Whatsapp</Label>
+                <Input
+                  id="phone"
+                  value={profileData.whatsapp}
+                  disabled
+                />
               </div>
 
-              <div className="pt-4">
-                <Button onClick={handlePasswordChange}>
-                  <Lock className="w-4 h-4 mr-2" />
-                  Alterar Senha
-                </Button>
+              <div className="space-y-2">
+                <Label htmlFor="location">CPF</Label>
+                <Input
+                  id="location"
+                  value={profileData.cpf}
+                  disabled
+                />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </CardContent>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Sessões Ativas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 border rounded-lg">
-                  <div>
-                    <p className="font-medium">Sessão Atual</p>
-                    <p className="text-sm text-muted-foreground">
-                      Chrome - Windows • São Paulo, SP
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      IP: 192.168.1.100 • Ativo agora
-                    </p>
-                  </div>
-                  <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
-                    Atual
-                  </Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+          <CardHeader>
+            <CardTitle>Endereço</CardTitle>
+          </CardHeader>
 
-        <TabsContent value="notifications" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Preferências de Notificação</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="email-reports">Relatórios por Email</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Receba relatórios semanais e mensais por email
-                    </p>
-                  </div>
-                  <Switch
-                    id="email-reports"
-                    checked={notifications.emailReports}
-                    onCheckedChange={(checked) =>
-                      setNotifications((prev) => ({
-                        ...prev,
-                        emailReports: checked,
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="campaign-alerts">Alertas de Campanha</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Notificações sobre performance e problemas nas campanhas
-                    </p>
-                  </div>
-                  <Switch
-                    id="campaign-alerts"
-                    checked={notifications.campaignAlerts}
-                    onCheckedChange={(checked) =>
-                      setNotifications((prev) => ({
-                        ...prev,
-                        campaignAlerts: checked,
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="system-updates">
-                      Atualizações do Sistema
-                    </Label>
-                    <p className="text-sm text-muted-foreground">
-                      Notificações sobre novas funcionalidades e manutenções
-                    </p>
-                  </div>
-                  <Switch
-                    id="system-updates"
-                    checked={notifications.systemUpdates}
-                    onCheckedChange={(checked) =>
-                      setNotifications((prev) => ({
-                        ...prev,
-                        systemUpdates: checked,
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="marketing-emails">
-                      Emails de Marketing
-                    </Label>
-                    <p className="text-sm text-muted-foreground">
-                      Dicas, tutoriais e conteúdo educativo
-                    </p>
-                  </div>
-                  <Switch
-                    id="marketing-emails"
-                    checked={notifications.marketingEmails}
-                    onCheckedChange={(checked) =>
-                      setNotifications((prev) => ({
-                        ...prev,
-                        marketingEmails: checked,
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="sms-notifications">Notificações SMS</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Alertas críticos via SMS
-                    </p>
-                  </div>
-                  <Switch
-                    id="sms-notifications"
-                    checked={notifications.smsNotifications}
-                    onCheckedChange={(checked) =>
-                      setNotifications((prev) => ({
-                        ...prev,
-                        smsNotifications: checked,
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="push-notifications">
-                      Notificações Push
-                    </Label>
-                    <p className="text-sm text-muted-foreground">
-                      Notificações no navegador
-                    </p>
-                  </div>
-                  <Switch
-                    id="push-notifications"
-                    checked={notifications.pushNotifications}
-                    onCheckedChange={(checked) =>
-                      setNotifications((prev) => ({
-                        ...prev,
-                        pushNotifications: checked,
-                      }))
-                    }
-                  />
-                </div>
+          <CardContent className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="company">Cidade</Label>
+                <Input
+                  id="company"
+                  value={profileData.city}
+                  disabled
+                />
               </div>
 
-              <div className="pt-4">
-                <Button onClick={handleNotificationUpdate}>
-                  <Save className="w-4 h-4 mr-2" />
-                  Salvar Preferências
-                </Button>
+              <div className="space-y-2">
+                <Label htmlFor="position">Estado</Label>
+                <Input
+                  id="position"
+                  value={profileData.state}
+                  disabled
+                />
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
-        <TabsContent value="privacy" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Configurações de Privacidade</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="profile-visibility">
-                    Visibilidade do Perfil
-                  </Label>
-                  <Select
-                    value={privacy.profileVisibility}
-                    onValueChange={(value) =>
-                      setPrivacy((prev) => ({
-                        ...prev,
-                        profileVisibility: value,
-                      }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="public">Público</SelectItem>
-                      <SelectItem value="team">Apenas Equipe</SelectItem>
-                      <SelectItem value="private">Privado</SelectItem>
-                    </SelectContent>
-                  </Select>
+              <div className="space-y-2">
+                <Label htmlFor="address">Endereço</Label>
+                <Input
+                  id="address"
+                  value={profileData.address}
+                  disabled
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="complement">Complemento</Label>
+                <Input
+                  id="complement"
+                  value={profileData.position}
+                  disabled
+                />
+              </div>
+            </div>
+
+            {/* <div className="pt-4">
+              <Button onClick={handleProfileUpdate}>
+                <Save className="w-4 h-4 mr-2" />
+                Salvar Alterações
+              </Button>
+            </div> */}
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+
+     <TabsContent value="security" className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Dados Bancários</CardTitle>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Tipo de banco</Label>
+              <div className="relative">
+                <Input
+                  id="current-password"
+                  type="text"
+                  value={profileData.bankType}
+                  disabled
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Banco</Label>
+              <div className="relative">
+                <Input
+                  id="current-password"
+                  type="text"
+                  value={profileData.bankName}
+                  disabled
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Agência</Label>
+              <div className="relative">
+                <Input
+                  id="current-password"
+                  type="text"
+                  value={profileData.branch}
+                  disabled
+                />
+              </div>
+            </div>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Número da Conta</Label>
+              <div className="relative">
+                <Input
+                  id="current-password"
+                  type="text"
+                  value={profileData.accountNumber}
+                  disabled
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Dígito da Conta</Label>
+              <div className="relative">
+                <Input
+                  id="current-password"
+                  type="text"
+                  value={profileData.accountDigit}
+                  disabled
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Chave PIX</Label>
+              <div className="relative">
+                <Input
+                  id="current-password"
+                  type="text"
+                  value={profileData.pix}
+                  disabled
+                />
+              </div>
+            </div>
+          </div>
+           
+        </CardContent>
+
+        <Separator />
+
+        <CardHeader>
+          <CardTitle>Alterar Senha</CardTitle>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="current-password">Senha Atual</Label>
+            <Input
+              id="current-password"
+              type="password"
+              value={profileData.password}
+              disabled
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="new-password">Nova Senha</Label>
+            <Input
+              id="new-password"
+              type="password"
+              value={passwordData.newPassword}
+              disabled
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="confirm-password">Confirmar Nova Senha</Label>
+            <Input
+              id="confirm-password"
+              type="password"
+              value={passwordData.confirmPassword}
+              disabled
+            />
+          </div>
+
+          {/* <div className="pt-4">
+            <Button onClick={handlePasswordChange}>
+              <Lock className="w-4 h-4 mr-2" />
+              Alterar Senha
+            </Button>
+          </div> */}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Sessões Ativas</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div>
+                <p className="font-medium">Sessão Atual</p>
+                <p className="text-sm text-muted-foreground">
+                  Chrome - Windows • São Paulo, SP
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  IP: 192.168.1.100 • Ativo agora
+                </p>
+              </div>
+              <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                Atual
+              </Badge>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </TabsContent>
+
+
+       <TabsContent value="notifications" className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Preferências de Notificação</CardTitle>
+          </CardHeader>
+
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="email-reports">Relatórios por Email</Label>
                   <p className="text-sm text-muted-foreground">
-                    Controle quem pode ver suas informações de perfil
+                    Receba relatórios semanais e mensais por email
                   </p>
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="activity-status">Status de Atividade</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Mostrar quando você está online
-                    </p>
-                  </div>
-                  <Switch
-                    id="activity-status"
-                    checked={privacy.activityStatus}
-                    onCheckedChange={(checked) =>
-                      setPrivacy((prev) => ({
-                        ...prev,
-                        activityStatus: checked,
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="data-sharing">
-                      Compartilhamento de Dados
-                    </Label>
-                    <p className="text-sm text-muted-foreground">
-                      Permitir compartilhamento de dados para melhorias
-                    </p>
-                  </div>
-                  <Switch
-                    id="data-sharing"
-                    checked={privacy.dataSharing}
-                    onCheckedChange={(checked) =>
-                      setPrivacy((prev) => ({ ...prev, dataSharing: checked }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="analytics-tracking">
-                      Rastreamento de Analytics
-                    </Label>
-                    <p className="text-sm text-muted-foreground">
-                      Permitir coleta de dados de uso para análise
-                    </p>
-                  </div>
-                  <Switch
-                    id="analytics-tracking"
-                    checked={privacy.analyticsTracking}
-                    onCheckedChange={(checked) =>
-                      setPrivacy((prev) => ({
-                        ...prev,
-                        analyticsTracking: checked,
-                      }))
-                    }
-                  />
-                </div>
+                <Switch
+                  id="email-reports"
+                  checked={notifications.emailReports}
+                  disabled
+                />
               </div>
 
-              <div className="pt-4">
-                <Button onClick={handlePrivacyUpdate}>
-                  <Save className="w-4 h-4 mr-2" />
-                  Salvar Configurações
-                </Button>
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="campaign-alerts">Alertas de Campanha</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Notificações sobre performance e problemas nas campanhas
+                  </p>
+                </div>
+                <Switch
+                  id="campaign-alerts"
+                  checked={notifications.campaignAlerts}
+                  disabled
+                />
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="system-updates">Atualizações do Sistema</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Notificações sobre novas funcionalidades e manutenções
+                  </p>
+                </div>
+                <Switch
+                  id="system-updates"
+                  checked={notifications.systemUpdates}
+                  disabled
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="marketing-emails">Emails de Marketing</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Dicas, tutoriais e conteúdo educativo
+                  </p>
+                </div>
+                <Switch
+                  id="marketing-emails"
+                  checked={notifications.marketingEmails}
+                  disabled
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="sms-notifications">Notificações SMS</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Alertas críticos via SMS
+                  </p>
+                </div>
+                <Switch
+                  id="sms-notifications"
+                  checked={notifications.smsNotifications}
+                  disabled
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="push-notifications">Notificações Push</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Notificações no navegador
+                  </p>
+                </div>
+                <Switch
+                  id="push-notifications"
+                  checked={notifications.pushNotifications}
+                  disabled
+                />
+              </div>
+            </div>
+
+            {/* <div className="pt-4">
+              <Button onClick={handleNotificationUpdate}>
+                <Save className="w-4 h-4 mr-2" />
+                Salvar Preferências
+              </Button>
+            </div> */}
+          </CardContent>
+        </Card>
+      </TabsContent>
 
         <TabsContent value="activity" className="space-y-4">
           <Card>
