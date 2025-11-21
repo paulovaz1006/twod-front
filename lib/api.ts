@@ -315,7 +315,32 @@ class ApiService {
   }
 
   async getListAccounts():Promise<any[]> {
+    let url = `${this.baseURL}/sites/list-painel`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+
+    return this.handleResponse(response);
+  }
+
+  async getListSitesActiveView():Promise<any[]> {
     let url = `${this.baseURL}/sites/active-view`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+
+    return this.handleResponse(response);
+  }
+ 
+
+   async getListSitesForUser():Promise<any[]> {
+    let url = `${this.baseURL}/sites/active-view-for-user`;
 
     const response = await fetch(url, {
       method: 'GET',

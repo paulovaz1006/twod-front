@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Calendar } from '@/components/ui/calendar';
+import { usePermissions } from '@/hooks/user-permissions';
 import {
   Popover,
   PopoverContent,
@@ -158,6 +159,8 @@ export default function ReportsAdvancedPage() {
   const [loading, setLoading] = useState(true);
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  // const [currentPage, setCurrentPage] = useState(1);
+const itemsPerPage = 10;
   const [dateRange, setDateRange] = useState<DateRange>({
     from: new Date(2024, 11, 1),
     to: new Date(2024, 11, 15),
@@ -183,7 +186,7 @@ export default function ReportsAdvancedPage() {
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(100);
+  // const [itemsPerPage] = useState(1000);
   const [activeViewSites, setActiveViewSites] = useState<Site[]>([]);
 
   // Export columns configuration
@@ -276,11 +279,16 @@ export default function ReportsAdvancedPage() {
   }
 }, [siteSelected]);
 
+// const goToPage = (page: number) => {
+//   setCurrentPage(() => {
+//     const safePage = Math.max(1, Math.min(page, totalPages));
+//     return safePage;
+//   });
+// };
+
 const goToPage = (page: number) => {
-  setCurrentPage(() => {
-    const safePage = Math.max(1, Math.min(page, totalPages));
-    return safePage;
-  });
+  if (page < 1 || page > totalPages) return;
+  setCurrentPage(page);
 };
   // Handle refresh button click
   const handleRefresh = () => {
@@ -434,13 +442,27 @@ const goToPage = (page: number) => {
 
   // Pagination calculations
   const totalItems = sortedData.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  // const totalPages = Math.ceil(totalItems / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const currentData = sortedData.slice(startIndex, endIndex);
+  // const currentData = sortedData.slice(startIndex, endIndex);
 
+  const totalPages = Math.ceil(apiData.length / itemsPerPage);
+const currentData = apiData.slice(
+  (currentPage - 1) * itemsPerPage,
+  currentPage * itemsPerPage
+);
+  const { hasPermission } = usePermissions();
+ const isAdmin = hasPermission("dashboard", "create", "admin");
   const fetchListSitesActiveView = async () => {
-    const response = await apiService.getListAccounts() as Site[];
+    let response = await apiService.getListSitesForUser() as Site[];
+
+    if (isAdmin) {
+response = await apiService.getListSitesActiveView() as Site[];
+    } else {
+response = await apiService.getListSitesForUser() as Site[];
+    }
+
     setActiveViewSites(response)
   }
 
@@ -1065,7 +1087,7 @@ const goToPage = (page: number) => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {apiData.map((row) => (
+                  {currentData.map((row) => (
                     <>
                       <TableRow
                         key={row.id}

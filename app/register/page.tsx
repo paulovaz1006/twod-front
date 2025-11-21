@@ -44,12 +44,15 @@ export default function UserRegister() {
   const [profileToInvite, setProfileToInvite] = useState("admin");
   const [infoToSave, setInfoToSave] = useState({
     fullName: '',
+    site: '',
     email: '',
     cpf: '',
     whatsapp: '',
     password: '',
     confirmPassword: '',
     bank: '',
+    bankCode: '',
+    bankType: 'national',
     agency: '',
     accountNumber: '',
     accountDigit: '',
@@ -90,6 +93,17 @@ export default function UserRegister() {
     }
   };
 
+  const [activeViewSites, setActiveViewSites] = useState<any[]>([]);
+
+   const fetchListSitesActiveView = async () => {
+      const response = await apiService.getListSitesActiveView() as any[];
+      setActiveViewSites(response)
+    }
+  
+    useEffect(() => {
+      fetchListSitesActiveView();
+    }, []);
+
   const handleSubmit = async () => {
     const requiredFields = [
       'fullName',
@@ -127,7 +141,8 @@ export default function UserRegister() {
       infoUser: {
         fullName: infoToSave.fullName,
         bankName: infoToSave.bank,
-        bankCode: '',
+        bankCode: infoToSave.bankCode,
+        bankType: infoToSave.bankType,
         branch: infoToSave.agency,
         accountNumber: infoToSave.accountNumber,
         accountCheckDigit: infoToSave.accountDigit,
@@ -138,6 +153,7 @@ export default function UserRegister() {
         city: infoToSave.city,
         state: infoToSave.state,
         addres: infoToSave.address,
+        site: infoToSave.site,
         complement: infoToSave.complement,
         socialMediaLinks: [
           infoToSave.instagram
@@ -162,6 +178,9 @@ export default function UserRegister() {
       whatsapp: '',
       password: '',
       confirmPassword: '',
+      site:'',
+      bankCode: '',
+      bankType: 'national',
       bank: '',
       agency: '',
       accountNumber: '',
@@ -362,7 +381,7 @@ export default function UserRegister() {
                   <Input id="whatsapp" name="whatsapp" value={infoToSave.whatsapp} onChange={handleChange} />
                 </div>
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="password">Senha *</Label>
                   <Input id="password" name="password" type="password" value={infoToSave.password} onChange={handleChange} />
@@ -371,6 +390,30 @@ export default function UserRegister() {
                   <Label htmlFor="confirmPassword">Confirmar Senha *</Label>
                   <Input id="confirmPassword" name="confirmPassword" type="password" value={infoToSave.confirmPassword} onChange={handleChange} />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="bank">Site*</Label>
+                  <Select
+                    value={infoToSave.site}
+                    onValueChange={(value) => {
+                      const payload = {
+                        target: {
+                          name: 'site',
+                          value: value as string
+                        }
+                      }
+                      handleChange(payload as unknown as React.ChangeEvent<HTMLInputElement>)
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {activeViewSites.map((site) => (
+                        <SelectItem key={site.id} value={site.site}>{site.site}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <Separator />
             </CardContent>
@@ -378,7 +421,30 @@ export default function UserRegister() {
               <CardTitle>Dados Bancários</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-5">
+              <div className="grid gap-3 md:grid-cols-3">
+                 <div className="space-y-2">
+                  <Label htmlFor="bank">Tipo de banco *</Label>
+                  <Select
+                    value={infoToSave.bankType}
+                    onValueChange={(value) => {
+                      const payload = {
+                        target: {
+                          name: 'bankType',
+                          value: value as string
+                        }
+                      }
+                      handleChange(payload as unknown as React.ChangeEvent<HTMLInputElement>)
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>      
+                      <SelectItem value="national">Nacional</SelectItem>
+                      <SelectItem value="international">Internacional</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="bank">Banco *</Label>
                   <Input id="bank" name="bank" value={infoToSave.bank} onChange={handleChange} />
@@ -387,6 +453,10 @@ export default function UserRegister() {
                   <Label htmlFor="agency">Agência *</Label>
                   <Input id="agency" name="agency" value={infoToSave.agency} onChange={handleChange} maxLength={5} />
                 </div>
+              </div>
+            </CardContent>
+             <CardContent className="space-y-6">
+              <div className="grid gap-4 md:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="accountNumber">Número da Conta *</Label>
                   <Input id="accountNumber" name="accountNumber" value={infoToSave.accountNumber} onChange={handleChange}  maxLength={10} />
