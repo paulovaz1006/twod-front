@@ -61,7 +61,9 @@ export interface UserProfile {
 }
 
 interface CountryData {
+  id?: string;
   revenue: number;
+  country: string;
   investment: number;
   cpc: number;
   ctr: number;
@@ -184,11 +186,9 @@ class ApiService {
 
   // Campaign endpoints
   async getCampaignMetrics(idAccount: string): Promise<CampaignMetric[]> {
-    let url = `${this.baseURL}/campaigns/metrics`;
-    console.log("idAccount: ",idAccount)
-    if (idAccount !== "") {
-      url = `${this.baseURL}/campaigns/metrics/${idAccount}`;
-    }
+    console.log("Fetching campaign metrics for account ID:", idAccount);
+    let url = `${this.baseURL}/campaigns/metrics/${idAccount}`;
+      console.log("url", url);
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(),
@@ -314,8 +314,8 @@ class ApiService {
     return this.handleResponse(response);
   }
 
-  async getListAccounts() {
-    let url = `${this.baseURL}/meta/accounts`;
+  async getListAccounts():Promise<any[]> {
+    let url = `${this.baseURL}/sites/active-view`;
 
     const response = await fetch(url, {
       method: 'GET',
