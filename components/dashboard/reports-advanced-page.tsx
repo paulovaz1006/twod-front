@@ -341,61 +341,91 @@ const goToPage = (page: number) => {
     setExpandedRowId(prev => (prev === rowId ? null : rowId));
   }
 
-  const generateChartData = (
-    metric: string,
-    value: number,
-    countryName?: string
-  ): ChartData[] => {
-    const data: ChartData[] = [];
-    const baseValue = value;
-
-    for (let i = 0; i < 15; i++) {
-      const variation = (Math.random() - 0.5) * 0.4;
-      const dayValue = baseValue * (1 + variation);
-
-      data.push({
-        date: format(addDays(dateRange.from || new Date(), i), 'dd/MM', {
-          locale: ptBR,
-        }),
-        value: Math.max(0, dayValue),
-        label: countryName ? `${metric} (${countryName})` : metric,
-      });
-    }
-
-    return data;
-  };
-
-  // const generateDetailedTableData = (
-  //   selectedRow: ReportData | CountryData
-  // ): DetailedTableData[] => {
-  //   const data: DetailedTableData[] = [];
+  // const generateChartData = (
+  //   metric: string,
+  //   value: number,
+  //   countryName?: string
+  // ): ChartData[] => {
+  //   const data: ChartData[] = [];
+  //   const baseValue = value;
 
   //   for (let i = 0; i < 15; i++) {
-  //     const variation = (Math.random() - 0.5) * 0.3;
-  //     const date = format(addDays(dateRange.from || new Date(), i), 'dd/MM', {
-  //       locale: ptBR,
-  //     });
-
-  //     const receita = (selectedRow.receita * (1 + variation)) / 15;
-  //     const investimento = (selectedRow.investimento * (1 + variation)) / 15;
-  //     const lucro = receita - investimento;
-  //     const roi = investimento > 0 ? (lucro / investimento) * 100 : 0;
-  //     const cpr = selectedRow.cpr * (1 + variation * 0.5);
-  //     const ecpm = selectedRow.ecpm * (1 + variation * 0.5);
+  //     const variation = (Math.random() - 0.5) * 0.4;
+  //     const dayValue = baseValue * (1 + variation);
 
   //     data.push({
-  //       date,
-  //       roi: Number(roi.toFixed(2)),
-  //       receita: Number(receita.toFixed(2)),
-  //       investimento: Number(investimento.toFixed(2)),
-  //       lucro: Number(lucro.toFixed(2)),
-  //       cpr: Number(cpr.toFixed(2)),
-  //       ecpm: Number(ecpm.toFixed(2)),
+  //       date: format(addDays(dateRange.from || new Date(), i), 'dd/MM', {
+  //         locale: ptBR,
+  //       }),
+  //       value: Math.max(0, dayValue),
+  //       label: countryName ? `${metric} (${countryName})` : metric,
   //     });
   //   }
 
   //   return data;
   // };
+
+const generateChartData = (
+  metric: string,
+  value: number,
+  countryName?: string
+): ChartData[] => {
+  const mockDates = [
+    "01/01",
+    "02/01",
+    "03/01",
+    "04/01",
+    "05/01",
+    "06/01",
+    "07/01",
+    "08/01",
+    "09/01",
+    "10/01",
+    "11/01",
+    "12/01",
+    "13/01",
+    "14/01",
+    "15/01",
+  ];
+
+  return mockDates.map((date, index) => ({
+    date,
+    value: 10 + index * 5, // crescimento previsível
+    label: countryName ? `${metric} (${countryName})` : "Brazil",
+  }));
+};
+
+  const generateDetailedTableData = (
+    selectedRow: ReportData | CountryData
+  ): DetailedTableData[] => {
+    const data: DetailedTableData[] = [];
+
+    for (let i = 0; i < 15; i++) {
+      const variation = (Math.random() - 0.5) * 0.3;
+      const date = format(addDays(dateRange.from || new Date(), i), 'dd/MM', {
+        locale: ptBR,
+      });
+
+      const receita = 0;
+      const investimento = 5;
+      const lucro = receita - investimento;
+      const roi = investimento > 0 ? (lucro / investimento) * 100 : 0;
+      const cpr = 10 * (1 + variation * 0.5);
+      const ecpm = 10 * (1 + variation * 0.5);
+
+      data.push({
+        date,
+        roi: Number(roi.toFixed(2)),
+        receita: Number(receita.toFixed(2)),
+        investimento: Number(investimento.toFixed(2)),
+        lucro: Number(lucro.toFixed(2)),
+        cpr: Number(cpr.toFixed(2)),
+        ecpm: Number(ecpm.toFixed(2)),
+      });
+    }
+
+    return data;
+  };
 
   const filteredData = reportData.filter((item) => {
     if (hideZeros && (item.totalRevenue === 0 || item.totalInvestment <= 0)) return false;
@@ -1122,13 +1152,13 @@ response = await apiService.getListSitesForUser() as Site[];
                           {formatCurrency(row.totalInvestment)}
                         </TableCell>
                         <TableCell>
-                        {row.cpc}
+                          {formatCurrency(row.cpc)}
                         </TableCell>
                         <TableCell>
-                        {row.ctr}
+                          {formatCurrency(row.ctr)}
                         </TableCell>
                         <TableCell>
-                        {row.ecpm}
+                          {formatCurrency(row.ecpm)}
                         </TableCell>
                         {/* <TableCell>
                         {row.profit}
@@ -1154,301 +1184,249 @@ response = await apiService.getListSitesForUser() as Site[];
                       </TableRow>
                       {Number(expandedRowId) === Number(row.id) && (
                         <TableRow>
-                          <TableCell colSpan={14} className="bg-muted/20 p-0">
-                            <div className="p-4">
-
-                              <h4 className="font-semibold mb-3">Detalhes por País</h4>
-
-                              <Table className="border bg-white rounded-md">
-                                <TableHeader>                            
-                                  <TableRow>
-                                    <TableHead>País</TableHead>
-                                    <TableHead>Investimento</TableHead>
-                                    <TableHead>CPC</TableHead>
-                                    <TableHead>CTR</TableHead>
-                                    <TableHead>ECPM</TableHead>
-                                    <TableHead>Impressões</TableHead>
-                                    <TableHead>Lucro</TableHead>
-                                    <TableHead>ROI</TableHead>
-                                  </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                  {row.countries.map((c) => (
-                                    <TableRow key={"1"} className="hover:bg-muted/40">
-                                      <TableCell className="font-medium">{c.country || "Pais"}</TableCell>
-                                      <TableCell className="font-medium">{formatCurrency(c.investment)}</TableCell>
-                                      <TableCell className="font-medium">{c.cpc}</TableCell>
-                                      <TableCell className="font-medium">{c.ctr}</TableCell>
-                                      <TableCell className="font-medium">{c.ecpm}</TableCell>
-                                      <TableCell className="font-medium">{c.impressions}</TableCell>
-                                       <TableCell className="font-medium">{formatCurrency(c.profit)}</TableCell>
-                                        <TableCell className="font-medium">{formatCurrency(c.roi)}</TableCell>
-                                    </TableRow>
-                                  ))}
-                                </TableBody>
-                              </Table>
+                          <TableCell colSpan={14} className="p-0">
+                            <div className="border-t bg-muted/20 p-6">
+                              <div className="mt-6">
+                                <div className="w-full overflow-x-auto">
+                                  <Table>
+                                    <TableHeader>
+                                      <TableRow className="bg-muted/50">
+                                        <TableHead className="text-center font-semibold">
+                                          País
+                                        </TableHead>
+                                        <TableHead className="text-center font-semibold">
+                                          Receita
+                                        </TableHead>
+                                        <TableHead className="text-center font-semibold">
+                                          Investimento
+                                        </TableHead>
+                                        <TableHead className="text-center font-semibold">
+                                          CPC
+                                        </TableHead>
+                                        <TableHead className="text-center font-semibold">
+                                          CTR
+                                        </TableHead>
+                                        <TableHead className="text-center font-semibold">
+                                          ECPM
+                                        </TableHead>
+                                        <TableHead className="text-center font-semibold">
+                                          Impressões
+                                        </TableHead>
+                                        <TableHead className="text-center font-semibold">
+                                          Lucro
+                                        </TableHead>
+                                        <TableHead className="text-center font-semibold">
+                                          ROI
+                                        </TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {row.countries.map((data, index) => (
+                                        <TableRow
+                                          key={index}
+                                          className="hover:bg-muted/30"
+                                        >
+                                          <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
+                                            {data.country}
+                                          </TableCell>
+                                          <TableCell className="text-center text-green-600 font-medium">
+                                            {formatCurrency(data.revenue)}
+                                          </TableCell>
+                                          <TableCell className="text-center text-blue-600 font-medium">
+                                            {formatCurrency(data.investment)}
+                                          </TableCell>
+                                          <TableCell className="text-center text-green-600 font-medium">
+                                            {formatCurrency(data.cpc)}
+                                          </TableCell>
+                                          <TableCell className="text-center text-orange-600 font-medium">
+                                            {formatCurrency(data.ctr)}
+                                          </TableCell>
+                                          <TableCell className="text-center text-orange-600 font-medium">
+                                            {formatCurrency(data.ecpm)}
+                                          </TableCell>
+                                          <TableCell className="text-center text-purple-600 font-medium">
+                                            {data.impressions}
+                                          </TableCell>
+                                           <TableCell
+                                            className={`text-center font-bold ${
+                                              data.profit > 50
+                                                ? 'text-blue-600'
+                                                : data.profit > 30
+                                                ? 'text-orange-600'
+                                                : data.profit > 20
+                                                ? 'text-red-600'
+                                                : 'text-gray-600'
+                                            } bg-blue-50 dark:bg-blue-900/20`}
+                                          >
+                                            {data.profit.toFixed(2)}%
+                                          </TableCell>
+                                          <TableCell
+                                            className={`text-center font-bold ${
+                                              data.roi > 50
+                                                ? 'text-blue-600'
+                                                : data.roi > 30
+                                                ? 'text-orange-600'
+                                                : data.roi > 20
+                                                ? 'text-red-600'
+                                                : 'text-gray-600'
+                                            } bg-blue-50 dark:bg-blue-900/20`}
+                                          >
+                                            {data.roi.toFixed(2)}%
+                                          </TableCell>
+                                        </TableRow>
+                                      ))}
+                                    </TableBody>
+                                  </Table>
+                                </div>
+                              </div>
                             </div>
                           </TableCell>
                         </TableRow>
+                        // tabela para histórico
+                        // <TableRow>
+                        //   <TableCell colSpan={14} className="p-0">
+                        //     <div className="border-t bg-muted/20 p-6">
+                        //       <div className="flex items-center justify-between mb-4">
+                        //         <h4 className="text-lg font-semibold">
+                        //           Performance de {'Paises'}
+                        //           {selectedMetric.charAt(0).toUpperCase() +
+                        //             selectedMetric.slice(1)}{' '}
+                        //           {/* - {selectedRow?.ecpm} (
+                        //           {
+                        //             row.countries.find(
+                        //               (c) => c.id === expandedCountryId
+                        //             )?.country
+                        //           }
+                        //           ) */}
+                        //         </h4>
+                        //         <Button
+                        //           variant="ghost"
+                        //           size="sm"
+                        //           onClick={() => setExpandedCountryId(null)}
+                        //         >
+                        //           <ChevronUp className="w-4 h-4" />
+                        //         </Button>
+                        //       </div>
+
+                        //       <ResponsiveContainer width="100%" height={300}>
+                        //         <AreaChart
+                        //           data={generateChartData(
+                        //             selectedMetric,
+                        //             row.countries.find((c) => c.id === expandedCountryId)?.[
+                        //               selectedMetric as keyof CountryData
+                        //             ] as number,
+                        //             row.countries.find((c) => c.id === expandedCountryId)?.ecpm?.toString()
+                        //           )}
+                        //         >
+                        //           <CartesianGrid strokeDasharray="3 3" />
+                        //           <XAxis
+                        //             dataKey="date"
+                        //             tick={{ fontSize: 12 }}
+                        //           />
+                        //           <YAxis tick={{ fontSize: 12 }} />
+                        //           <Tooltip content={<CustomTooltip />} />
+                        //           <Legend />
+                        //           <Area
+                        //             type="monotone"
+                        //             dataKey="value"
+                        //             stroke="#3b82f6"
+                        //             fill="#3b82f6"
+                        //             fillOpacity={0.6}
+                        //             name={
+                        //               selectedMetric.charAt(0).toUpperCase() +
+                        //               selectedMetric.slice(1)
+                        //             }
+                        //           />
+                        //         </AreaChart>
+                        //       </ResponsiveContainer>
+
+                        //       <div className="mt-6">
+                        //         <div className="w-full overflow-x-auto">
+                        //           <Table>
+                        //             <TableHeader>
+                        //               <TableRow className="bg-muted/50">
+                        //                 <TableHead className="text-center font-semibold">
+                        //                   Data
+                        //                 </TableHead>
+                        //                 {generateDetailedTableData(
+                        //                   row.countries.find(
+                        //                     (c) => c.id === expandedCountryId
+                        //                   ) || selectedRow!
+                        //                 ).length > 0 && (
+                        //                   <>
+                        //                     <TableHead className="text-center font-semibold bg-blue-50 dark:bg-blue-900/20">
+                        //                       ROI
+                        //                     </TableHead>
+                        //                     <TableHead className="text-center font-semibold">
+                        //                       Receita
+                        //                     </TableHead>
+                        //                     <TableHead className="text-center font-semibold">
+                        //                       Investimento
+                        //                     </TableHead>
+                        //                     <TableHead className="text-center font-semibold">
+                        //                       Lucro
+                        //                     </TableHead>
+                        //                     <TableHead className="text-center font-semibold">
+                        //                       CPR
+                        //                     </TableHead>
+                        //                     <TableHead className="text-center font-semibold">
+                        //                       eCPM
+                        //                     </TableHead>
+                        //                   </>
+                        //                 )}
+                        //               </TableRow>
+                        //             </TableHeader>
+                        //             <TableBody>
+                        //               {generateDetailedTableData(
+                        //                 row.countries.find(
+                        //                   (c) => c.id === expandedCountryId
+                        //                 ) || selectedRow!
+                        //               ).map((data, index) => (
+                        //                 <TableRow
+                        //                   key={index}
+                        //                   className="hover:bg-muted/30"
+                        //                 >
+                        //                   <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
+                        //                     {data.date}
+                        //                   </TableCell>
+                        //                   <TableCell
+                        //                     className={`text-center font-bold ${
+                        //                       data.roi > 50
+                        //                         ? 'text-blue-600'
+                        //                         : data.roi > 30
+                        //                         ? 'text-orange-600'
+                        //                         : data.roi > 20
+                        //                         ? 'text-red-600'
+                        //                         : 'text-gray-600'
+                        //                     } bg-blue-50 dark:bg-blue-900/20`}
+                        //                   >
+                        //                     {data.roi.toFixed(2)}%
+                        //                   </TableCell>
+                        //                   <TableCell className="text-center text-green-600 font-medium">
+                        //                     {formatCurrency(data.receita)}
+                        //                   </TableCell>
+                        //                   <TableCell className="text-center text-blue-600 font-medium">
+                        //                     {formatCurrency(data.investimento)}
+                        //                   </TableCell>
+                        //                   <TableCell className="text-center text-green-600 font-medium">
+                        //                     {formatCurrency(data.lucro)}
+                        //                   </TableCell>
+                        //                   <TableCell className="text-center text-orange-600 font-medium">
+                        //                     $ {data.cpr.toFixed(2)}
+                        //                   </TableCell>
+                        //                   <TableCell className="text-center text-purple-600 font-medium">
+                        //                     $ {data.ecpm.toFixed(2)}
+                        //                   </TableCell>
+                        //                 </TableRow>
+                        //               ))}
+                        //             </TableBody>
+                        //           </Table>
+                        //         </div>
+                        //       </div>
+                        //     </div>
+                        //   </TableCell>
+                        // </TableRow>
                       )}
-
-                      {/* Country Rows - Only shown when main row is expanded */}
-                      {/* {expandedMainRowId === row.id &&
-                        row.countries.map((country) => (
-                          <TableRow
-                            key={`${row.id}-${country.id}`}
-                            className={cn(
-                              'hover:bg-muted/50 cursor-pointer transition-colors',
-                              expandedCountryId === country.id && 'bg-muted/20'
-                            )}
-                            onClick={() =>
-                              handleCountryRowClick(row, country.id, 'receita')
-                            }
-                          >
-                            <TableCell className="pl-8 font-medium">
-                              <div className="flex items-center space-x-2">
-                                <span className="text-lg">{country.flag}</span>
-                                <span>{country.name}</span>
-                                {expandedCountryId === country.id ? (
-                                  <ChevronUp className="w-3 h-3" />
-                                ) : (
-                                  <ChevronDown className="w-3 h-3" />
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell></TableCell>
-                            <TableCell></TableCell>
-                            <TableCell></TableCell>
-                            <TableCell></TableCell>
-                            <TableCell
-                              className={`font-medium ${getValueColor(
-                                country.receita
-                              )}`}
-                            >
-                              {formatCurrency(country.receita)}
-                            </TableCell>
-                            <TableCell
-                              className={`font-medium ${getValueColor(
-                                country.investimento,
-                                false
-                              )}`}
-                            >
-                              {formatCurrency(country.investimento)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(country.cpc, false)}`}
-                            >
-                              R$ {country.cpc.toFixed(2)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(country.cpr, false)}`}
-                            >
-                              R$ {country.cpr.toFixed(2)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(country.ctr)}`}
-                            >
-                              {formatPercentage(country.ctr)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(country.ecpm)}`}
-                            >
-                              R$ {country.ecpm.toFixed(2)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(country.cliques)}`}
-                            >
-                              {formatNumber(country.cliques)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(country.resultados)}`}
-                            >
-                              {formatNumber(country.resultados)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(country.impressoes)}`}
-                            >
-                              {formatNumber(country.impressoes)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(country.viewability)}`}
-                            >
-                              {formatPercentage(country.viewability)}
-                            </TableCell>
-                            <TableCell>
-                              {renderEfficiencyRating(country.eficienciaTrafico)}
-                            </TableCell>
-                            <TableCell
-                              className={`font-medium ${getValueColor(
-                                country.lucro
-                              )}`}
-                            >
-                              {formatCurrency(country.lucro)}
-                            </TableCell>
-                            <TableCell
-                              className={`font-medium ${getValueColor(
-                                country.roi
-                              )}`}
-                            >
-                              {formatPercentage(country.roi)}
-                            </TableCell>
-                            <TableCell></TableCell>
-                          </TableRow>
-                        ))} */}
-
-                      {/* Expandable Chart Row for Country */}
-                      {/* {expandedMainRowId === row.id &&
-                        expandedCountryId &&
-                        selectedRow &&
-                        selectedMetric && (
-                          <TableRow>
-                            <TableCell colSpan={14} className="p-0">
-                              <div className="border-t bg-muted/20 p-6">
-                                <div className="flex items-center justify-between mb-4">
-                                  <h4 className="text-lg font-semibold">
-                                    Performance de{' '}
-                                    {selectedMetric.charAt(0).toUpperCase() +
-                                      selectedMetric.slice(1)}{' '}
-                                    - {selectedRow.projeto.nome} (
-                                    {
-                                      row.countries.find(
-                                        (c) => c.id === expandedCountryId
-                                      )?.name
-                                    }
-                                    )
-                                  </h4>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setExpandedCountryId(null)}
-                                  >
-                                    <ChevronUp className="w-4 h-4" />
-                                  </Button>
-                                </div>
-
-                                <ResponsiveContainer width="100%" height={300}>
-                                  <AreaChart
-                                    data={generateChartData(
-                                      selectedMetric,
-                                      row.countries.find(
-                                        (c) => c.id === expandedCountryId
-                                      )?.[
-                                        selectedMetric as keyof CountryData
-                                      ] as number,
-                                      row.countries.find(
-                                        (c) => c.id === expandedCountryId
-                                      )?.name
-                                    )}
-                                  >
-                                    <CartesianGrid strokeDasharray="3 3" />
-                                    <XAxis
-                                      dataKey="date"
-                                      tick={{ fontSize: 12 }}
-                                    />
-                                    <YAxis tick={{ fontSize: 12 }} />
-                                    <Tooltip content={<CustomTooltip />} />
-                                    <Legend />
-                                    <Area
-                                      type="monotone"
-                                      dataKey="value"
-                                      stroke="#3b82f6"
-                                      fill="#3b82f6"
-                                      fillOpacity={0.6}
-                                      name={
-                                        selectedMetric.charAt(0).toUpperCase() +
-                                        selectedMetric.slice(1)
-                                      }
-                                    />
-                                  </AreaChart>
-                                </ResponsiveContainer>
-
-                                <div className="mt-6">
-                                  <div className="w-full overflow-x-auto">
-                                    <Table>
-                                      <TableHeader>
-                                        <TableRow className="bg-muted/50">
-                                          <TableHead className="text-center font-semibold">
-                                            Data
-                                          </TableHead>
-                                          {generateDetailedTableData(
-                                            row.countries.find(
-                                              (c) => c.id === expandedCountryId
-                                            ) || selectedRow
-                                          ).length > 0 && (
-                                            <>
-                                              <TableHead className="text-center font-semibold bg-blue-50 dark:bg-blue-900/20">
-                                                ROI
-                                              </TableHead>
-                                              <TableHead className="text-center font-semibold">
-                                                Receita
-                                              </TableHead>
-                                              <TableHead className="text-center font-semibold">
-                                                Investimento
-                                              </TableHead>
-                                              <TableHead className="text-center font-semibold">
-                                                Lucro
-                                              </TableHead>
-                                              <TableHead className="text-center font-semibold">
-                                                CPR
-                                              </TableHead>
-                                              <TableHead className="text-center font-semibold">
-                                                eCPM
-                                              </TableHead>
-                                            </>
-                                          )}
-                                        </TableRow>
-                                      </TableHeader>
-                                      <TableBody>
-                                        {generateDetailedTableData(
-                                          row.countries.find(
-                                            (c) => c.id === expandedCountryId
-                                          ) || selectedRow
-                                        ).map((data, index) => (
-                                          <TableRow
-                                            key={index}
-                                            className="hover:bg-muted/30"
-                                          >
-                                            <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
-                                              {data.date}
-                                            </TableCell>
-                                            <TableCell
-                                              className={`text-center font-bold ${
-                                                data.roi > 50
-                                                  ? 'text-blue-600'
-                                                  : data.roi > 30
-                                                  ? 'text-orange-600'
-                                                  : data.roi > 20
-                                                  ? 'text-red-600'
-                                                  : 'text-gray-600'
-                                              } bg-blue-50 dark:bg-blue-900/20`}
-                                            >
-                                              {data.roi.toFixed(2)}%
-                                            </TableCell>
-                                            <TableCell className="text-center text-green-600 font-medium">
-                                              {formatCurrency(data.receita)}
-                                            </TableCell>
-                                            <TableCell className="text-center text-blue-600 font-medium">
-                                              {formatCurrency(data.investimento)}
-                                            </TableCell>
-                                            <TableCell className="text-center text-green-600 font-medium">
-                                              {formatCurrency(data.lucro)}
-                                            </TableCell>
-                                            <TableCell className="text-center text-orange-600 font-medium">
-                                              $ {data.cpr.toFixed(2)}
-                                            </TableCell>
-                                            <TableCell className="text-center text-purple-600 font-medium">
-                                              $ {data.ecpm.toFixed(2)}
-                                            </TableCell>
-                                          </TableRow>
-                                        ))}
-                                      </TableBody>
-                                    </Table>
-                                  </div>
-                                </div>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )} */}
                     </>
                   ))}
                 </TableBody>
