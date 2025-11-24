@@ -76,7 +76,6 @@ export default function UserProfile() {
  
    
   const renderButtonMeta = () => {
-    console.log(metaIsLogged)
     if(metaIsLogged?.valid) {
       return (
         <>
@@ -167,7 +166,6 @@ export default function UserProfile() {
     const data: any = await apiService.loginMeta();
 
     if (data?.url) {
-      console.log("Redirecionando para:", data.url);
       window.location.href = data.url;
     } else {
       console.error("URL de login não encontrada:", data);
@@ -186,7 +184,6 @@ export default function UserProfile() {
         const profiles = await apiService.getUserProfile(parseInt(user.id));
         if (profiles.length) {
           const profile = profiles[0] || null;
-          console.log(profile)
           setProfileData((prev) => ({
             ...prev,
             id: profile?.user.id || '',
@@ -264,7 +261,6 @@ export default function UserProfile() {
     },
   ];
 
-  console.log(profileData)
   const handleProfileUpdate = () => {
     toast.success('Perfil atualizado com sucesso!');
   };
@@ -344,7 +340,6 @@ export default function UserProfile() {
   }
   // const isManager = hasPermission("network_users", "create", "manager");
   // const isAdmin = hasPermission("network_users", "create", "manager");
-console.log(profileData)
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">

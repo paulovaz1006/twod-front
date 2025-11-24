@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Sidebar from './sidebar';
 import Header from './header';
 import DashboardOverview from '@/components/dashboard/dashboard-overview';
@@ -28,6 +28,7 @@ import MetaPage from '../dashboard/meta-page';
 
 export type DashboardPage =
   | 'dashboard'
+  | 'dashboard_investor'
   | 'teams'
   | 'usuarios'
   | 'reports'
@@ -58,6 +59,8 @@ export type DashboardPage =
   | 'finances_finance'
   | 'finances_operation_resume'
   | 'finances_investment_resume'
+  | 'finances_extract'
+  | 'finances_withdraw'
   | 'manager'
   | 'projects_plugins'
   | 'projects_sites'
@@ -73,6 +76,8 @@ export default function DashboardLayout() {
   const renderPage = () => {
     switch (currentPage) {
       case 'dashboard':
+        return <DashboardOverview />;
+      case 'dashboard_investor':
         return <DashboardOverview />;
       case 'network_teams':
         return <TeamsPage />;
@@ -103,6 +108,10 @@ export default function DashboardLayout() {
         return <ResumoOperacaoPage />;
       case 'finances_investment_resume':
         return <ResumoInvestimentosPage />;
+      case 'finances_withdraw':
+       return <ResumoInvestimentosPage />;
+      case 'finances_extract':
+        return <FinanceiroPage />;
       case 'manager':
         return <GestoresPage />;
       case 'projects_plugins':
@@ -127,6 +136,15 @@ export default function DashboardLayout() {
         return <UserProfile/>
     }
   };
+
+  useEffect(() => {
+    const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
+    const profileName = userInfo["profile"]["profile"]["name"] || null;
+
+    if (profileName === 'investor') {
+      setCurrentPage("dashboard_investor")
+    }
+  }, [])
 
   return (
     <div className="min-h-screen bg-background flex">

@@ -257,9 +257,7 @@ const itemsPerPage = 10;
         loadingRef.current = true;
       }
       setError(null);
-      console.log("dateRange: ", dateRange)
       if (siteSelected.trim() !== "") {
-        console.log(dateRange, postIdSelected)
         const data = await apiService.getCampaignMetrics(siteSelected);
         setApiData(data);
       }
@@ -319,7 +317,6 @@ const goToPage = (page: number) => {
   const convertApiDataToReportData = (
     apiData: CampaignMetric[]
   ): ReportData[] => {
-    console.log(apiData)
     return apiData.map((campaign, index) => ({
       id: campaign.id,
       url: campaign.url,
@@ -795,7 +792,6 @@ response = await apiService.getListSitesForUser() as Site[];
 
   const handleOnChangeProject = async (id: string) => {
     setSiteSelected(id);
-    console.log("Selected account ID:", id);
     loadCampaignData(true)
     
   };
@@ -957,7 +953,6 @@ response = await apiService.getListSitesForUser() as Site[];
                       selected={dateRange}
                       onSelect={(range) => {
                         const safeRange = range ?? { from: undefined, to: undefined }
-                        console.log("to: ",range?.to, "from: ", range?.from)
                         setDateRange(() => safeRange)
                       }}
                       numberOfMonths={2}

@@ -92,6 +92,7 @@ export default function Sidebar({
 
   const mainMenuItems: MenuItem[] = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, order: 1 },
+    { id: 'dashboard_investor', label: 'Dashboard investidor', icon: Home, order: 1 },
     { id: 'meta', label: 'Meta', icon: Home, order: 12},
     {
       id: 'network',
@@ -131,6 +132,8 @@ export default function Sidebar({
           icon: TrendingUp,
           order: 3,
         },
+        { id: 'finances_withdraw', label: 'Retirada', icon: PieChart, order: 4 },
+        { id: 'finances_extract', label: 'Extrato', icon: PieChart, order: 5 },
       ],
     },
     { id: 'manager', label: 'Gestores', icon: Crown, order: 7 },
@@ -153,11 +156,11 @@ export default function Sidebar({
   };
 
   const createMenu = () => {
-    const mainMenu = new Set<MenuItem>();
+    let mainMenu = new Set<MenuItem>();
     const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
     const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
     const profileName = userInfo["profile"]["profile"]["name"] || null;
-
+ 
     if (permissions?.modules) {
       for (const [key] of Object.entries(permissions.modules)) {
         for (let i = 0; i < mainMenuItems.length; i++) {
@@ -178,10 +181,10 @@ export default function Sidebar({
                 }
               }
               curr.children = newChildren;
+              
               mainMenu.add(curr);
             } else {
               if (permissions.modules[curr.id]) {
-          
                 if (profileName != "admin") {
                     curr['comingSoon'] = getFeatureFlag(curr.id);
                   }
@@ -192,9 +195,21 @@ export default function Sidebar({
         }
       }
     }
+  if (userInfo.profile.profile.name === "investor") {
+    mainMenu = new Set(
+      [...mainMenu].filter(item => 
+        item.id !== "network" && 
+        item.id !== "tools" &&
+        item.id !== "projects" &&
+        item.id !== "dashboard"
+      )
+    );
+  }
 
+    if (userInfo["profile"]["profile"]["name"]) {}
     const mainMenuSort = [...mainMenu].sort((a, b) => a.order - b.order);
     setMenuPanel(mainMenuSort);
+   
   };
 
   const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
@@ -202,12 +217,12 @@ export default function Sidebar({
 
   const { hasPermission } = usePermissions();
   const isAdmin = hasPermission('network_users', 'create', 'admin');
-  const legacyMenuItems: MenuItem[] = [
+  const legacyMenuItems: MenuItem[] = userInfo.profile.profile.name != "investor" ? [
     { id: 'reports', label: 'Relatórios', icon: Table, order: 12, comingSoon: profileName !== 'admin' && true },
     ...(isAdmin
       ? [{ id: 'admin', label: 'Administração', icon: Settings, order: 13 }]
       : []),
-  ];
+  ] : [];
 
   const MenuItemComponent = ({
     item,

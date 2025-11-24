@@ -136,7 +136,7 @@ export default function UserRegister() {
         password: infoToSave.password,
         email: infoToSave.email,
         profileName: infoToSave.profile,
-        isActive: false
+        isActive: true
       },
       infoUser: {
         fullName: infoToSave.fullName,
@@ -232,7 +232,6 @@ export default function UserRegister() {
   const { hasPermission } = usePermissions();
   const isAdmin = hasPermission("dashboard", "create", "admin");
   const isManager = hasPermission("dashboard", "create", "manager");
-  console.log("isAdmin", isAdmin, isManager)
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="space-y-6">
@@ -269,6 +268,7 @@ export default function UserRegister() {
                         <>
                           <SelectItem value="admin">Admin</SelectItem>
                           <SelectItem value="manager">Gestor</SelectItem>
+                          <SelectItem value="investor">Investidor</SelectItem>
                         </>
                       )}                     
                       <SelectItem value="user">Assistente</SelectItem>

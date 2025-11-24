@@ -80,7 +80,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Busca perfil
       const getUserProfile = await apiService.getUserProfile(loginResponse.id);   
-      // console.log(userProfile) 
       const userProfile = getUserProfile[0]
       const permissions = userProfile?.permissions || {};
 

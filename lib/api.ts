@@ -186,9 +186,7 @@ class ApiService {
 
   // Campaign endpoints
   async getCampaignMetrics(idAccount: string): Promise<CampaignMetric[]> {
-    console.log("Fetching campaign metrics for account ID:", idAccount);
     let url = `${this.baseURL}/campaigns/metrics/${idAccount}`;
-      console.log("url", url);
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(),
@@ -236,7 +234,6 @@ class ApiService {
 
   async listFeatureFlags(): Promise<MetaIsLogged> {
     const url = `${this.baseURL}/feature-flags/list`;
-    console.log(url)
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(),
@@ -269,7 +266,6 @@ class ApiService {
   }
 
   async fetchMetaCampaignByAccountId(accountId: string): Promise<MetaCampaignsResponse[]> {
-    console.log(accountId)
     const url = `${this.baseURL}/meta/account/${accountId}/campaigns`;
 
     const response = await fetch(url, {
