@@ -157,6 +157,8 @@ export default function ReportsAdvancedPage() {
   const { exportToCSV, formatters } = useExport();
   const { rates: currencyRates, loading: currencyLoading } = useCurrency();
   const [loading, setLoading] = useState(true);
+  const [postIdSelected, setPostIdSelected] = useState("");
+
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   // const [currentPage, setCurrentPage] = useState(1);
@@ -225,10 +227,16 @@ const itemsPerPage = 10;
   ];
 
   const handleSelectSite = (newSite: string) => {
-    setSiteSelected(() => newSite); // garante que o último valor será usado
-    setCurrentPage(1); // reseta paginação quando troca de site
-    setDataLoaded(false); // força reload dos dados
+    setSiteSelected(() => newSite);
+    setCurrentPage(1); 
+    setDataLoaded(false); 
   };
+
+  const handleFilterCampaigns = () => {
+    setCurrentPage(1); 
+    setDataLoaded(false); 
+  };
+
 
   const loadCampaignData = async (isRefresh = false) => {
     if (!isAuthenticated) {
@@ -249,7 +257,9 @@ const itemsPerPage = 10;
         loadingRef.current = true;
       }
       setError(null);
+      console.log("dateRange: ", dateRange)
       if (siteSelected.trim() !== "") {
+        console.log(dateRange, postIdSelected)
         const data = await apiService.getCampaignMetrics(siteSelected);
         setApiData(data);
       }
@@ -893,7 +903,7 @@ response = await apiService.getListSitesForUser() as Site[];
       <Card>
         <CardContent className="p-6">
           <div className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 items-end">
               <div className="space-y-2">
                 <Label>Projeto</Label>
                  <Select onValueChange={(v) => handleSelectSite(v)}>
@@ -945,11 +955,11 @@ response = await apiService.getListSitesForUser() as Site[];
                       mode="range"
                       defaultMonth={dateRange.from}
                       selected={dateRange}
-                      onSelect={(range) =>
-                        setDateRange(
-                          range || { from: undefined, to: undefined }
-                        )
-                      }
+                      onSelect={(range) => {
+                        const safeRange = range ?? { from: undefined, to: undefined }
+                        console.log("to: ",range?.to, "from: ", range?.from)
+                        setDateRange(() => safeRange)
+                      }}
                       numberOfMonths={2}
                       locale={ptBR}
                     />
@@ -957,11 +967,7 @@ response = await apiService.getListSitesForUser() as Site[];
                 </Popover>
               </div>
 
-              {/* Project Filter */}
-            
-
-              {/* Type Filter */}
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <Label>Tipo</Label>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
                   <SelectTrigger>
@@ -974,6 +980,28 @@ response = await apiService.getListSitesForUser() as Site[];
                     <SelectItem value="awareness">Awareness</SelectItem>
                   </SelectContent>
                 </Select>
+              </div> */}
+               <div className="space-y-2">
+                <Label>PostId</Label>
+                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Todos os tipos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os tipos</SelectItem>
+                    <SelectItem value="conversion">Conversão</SelectItem>
+                    <SelectItem value="traffic">Tráfego</SelectItem>
+                    <SelectItem value="awareness">Awareness</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+               <div className="space-y-2">
+              <button
+              onClick={() => handleFilterCampaigns()}
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+              >
+                Filtrar
+              </button>
               </div>
             </div>
 

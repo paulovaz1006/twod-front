@@ -346,6 +346,7 @@ export default function UserRegister() {
                         <>
                           <SelectItem value="admin">Admin</SelectItem>
                           <SelectItem value="manager">Gestor</SelectItem>
+                          <SelectItem value="investor">Investidor</SelectItem>
                         </>
                       )}
                       <SelectItem value="user">Assistente</SelectItem>
