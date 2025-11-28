@@ -189,7 +189,7 @@ class ApiService {
 
   // Campaign endpoints
 
-async getCampaignMetrics(idAccount: string, dateRange: any): Promise<CampaignMetric[]> {
+async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignMetric[]> {
 
   const from = dateRange.from
     ? format(dateRange.from, 'yyyy-MM-dd')
