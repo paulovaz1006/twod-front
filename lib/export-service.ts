@@ -47,7 +47,7 @@ export class ExportService {
     // Dados
     data.forEach((row) => {
       const csvRow = columns.map((col) => {
-        // Acessar propriedades aninhadas
+ 
         let value = this.getNestedValue(row, col.key);
 
         // Aplicar formatter personalizado se existir
@@ -154,20 +154,65 @@ export class ExportService {
   /**
    * Formatters pré-definidos para tipos comuns
    */
-  static formatters = {
-    currency: (value: number) => `R$ ${value.toFixed(2).replace('.', ',')}`,
-    percentage: (value: number) => `${value.toFixed(2).replace('.', ',')}%`,
-    number: (value: number) => value.toFixed(2).replace('.', ','),
-    integer: (value: number) => Math.round(value).toString(),
-    date: (value: Date | string) => {
-      const date = value instanceof Date ? value : new Date(value);
-      return date.toLocaleDateString('pt-BR');
-    },
-    datetime: (value: Date | string) => {
-      const date = value instanceof Date ? value : new Date(value);
-      return date.toLocaleString('pt-BR');
-    },
-    boolean: (value: boolean) => (value ? 'Sim' : 'Não'),
-    text: (value: string) => (value || '').replace(/"/g, '""'),
-  };
+static formatters = {
+  currency: (value: any) => {
+    const num = Number(
+      typeof value === 'string' ? value.replace(',', '.') : value
+    );
+
+    if (isNaN(num)) return 'R$ 0,00';
+
+    return `R$ ${num.toFixed(2).replace('.', ',')}`;
+  },
+
+  percentage: (value: any) => {
+    const num = Number(
+      typeof value === 'string' ? value.replace(',', '.') : value
+    );
+
+    if (isNaN(num)) return '0%';
+
+    return `${num.toFixed(2).replace('.', ',')}%`;
+  },
+
+  number: (value: any) => {
+    const num = Number(
+      typeof value === 'string' ? value.replace(',', '.') : value
+    );
+
+    if (isNaN(num)) return '0,00';
+
+    return num.toFixed(2).replace('.', ',');
+  },
+
+  integer: (value: any) => {
+    const num = Number(
+      typeof value === 'string' ? value.replace(',', '.') : value
+    );
+
+    if (isNaN(num)) return '0';
+
+    return Math.round(num).toString();
+  },
+
+  date: (value: any) => {
+    if (!value) return '';
+    const date = value instanceof Date ? value : new Date(value);
+    return date.toLocaleDateString('pt-BR');
+  },
+
+  datetime: (value: any) => {
+    if (!value) return '';
+    const date = value instanceof Date ? value : new Date(value);
+    return date.toLocaleString('pt-BR');
+  },
+
+  boolean: (value: any) => (value ? 'Sim' : 'Não'),
+
+  text: (value: any) => {
+    if (value == null) return '';
+    return String(value).replace(/"/g, '""');
+  },
+};
+
 }

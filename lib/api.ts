@@ -1,3 +1,5 @@
+import { format } from 'date-fns'
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "";
 
 export interface LoginRequest {
@@ -100,6 +102,7 @@ export interface CampaignMetric {
   roi: number;
   profit: number;
   countries: CountryData[];
+  countriesTotals: number;
 }
 
 class ApiService {
@@ -185,15 +188,31 @@ class ApiService {
   }
 
   // Campaign endpoints
-  async getCampaignMetrics(idAccount: string): Promise<CampaignMetric[]> {
-    let url = `${this.baseURL}/campaigns/metrics/${idAccount}`;
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: this.getHeaders(),
-    });
 
-    return this.handleResponse<CampaignMetric[]>(response);
-  }
+async getCampaignMetrics(idAccount: string, dateRange: any): Promise<CampaignMetric[]> {
+
+  const from = dateRange.from
+    ? format(dateRange.from, 'yyyy-MM-dd')
+    : undefined
+
+  const to = dateRange.to
+    ? format(dateRange.to, 'yyyy-MM-dd')
+    : undefined
+
+  const query = new URLSearchParams()
+
+  if (from) query.set('start_date', from)
+  if (to) query.set('end_date', to)
+
+  const url = `${this.baseURL}/campaigns/metrics/${idAccount}?${query.toString()}`
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: this.getHeaders(),
+  })
+
+  return this.handleResponse<CampaignMetric[]>(response)
+}
+
 
   async registerUser(payload: any): Promise<void> {
     // const response = await fetch(url, {

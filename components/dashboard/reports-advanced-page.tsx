@@ -56,6 +56,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+
 import {
   CalendarIcon,
   DollarSign,
@@ -96,7 +97,7 @@ import {
   RefreshCw,
   Activity,
 } from 'lucide-react';
-import { format, addDays } from 'date-fns';
+import { format, addDays, subDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
@@ -108,6 +109,7 @@ interface CountryData {
   cpc: number;
   ctr: number;
   url?: string;
+  country: string;
   ecpm: number;
   impressions: number;
   profit: number;
@@ -125,6 +127,7 @@ interface ReportData {
   impressions: number;
   cpc: number;
   countries: CountryData[];
+  countriesTotals: number;
 }
 
 interface Site {
@@ -163,10 +166,15 @@ export default function ReportsAdvancedPage() {
   const [refreshing, setRefreshing] = useState(false);
   // const [currentPage, setCurrentPage] = useState(1);
 const itemsPerPage = 10;
-  const [dateRange, setDateRange] = useState<DateRange>({
-    from: new Date(2024, 11, 1),
-    to: new Date(2024, 11, 15),
+  // const [dateRange, setDateRange] = useState({
+  //   from: subDays(new Date(), 30),
+  //   to: new Date(),
+  // })
+  const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({
+    from: subDays(new Date(), 30),
+    to: new Date(),
   });
+
   const [apiData, setApiData] = useState<CampaignMetric[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
@@ -192,45 +200,45 @@ const itemsPerPage = 10;
   const [activeViewSites, setActiveViewSites] = useState<Site[]>([]);
 
   // Export columns configuration
-  const exportColumns = [
-    { key: 'id', label: 'ID' },
-    { key: 'projeto.nome', label: 'Projeto', formatter: formatters.text },
-    { key: 'gestor.nome', label: 'Gestor', formatter: formatters.text },
-    { key: 'idPost', label: 'ID Post' },
-    { key: 'paisesCount', label: 'Países' },
-    { key: 'receita', label: 'Receita (R$)', formatter: formatters.currency },
-    {
-      key: 'investimento',
-      label: 'Investimento (R$)',
-      formatter: formatters.currency,
-    },
-    { key: 'cpc', label: 'CPC (R$)', formatter: formatters.currency },
-    { key: 'cpr', label: 'CPR (R$)', formatter: formatters.currency },
-    { key: 'ctr', label: 'CTR (%)', formatter: formatters.percentage },
-    { key: 'ecpm', label: 'eCPM (R$)', formatter: formatters.currency },
-    { key: 'cliques', label: 'Cliques', formatter: formatters.integer },
-    { key: 'resultados', label: 'Resultados', formatter: formatters.integer },
-    { key: 'impressoes', label: 'Impressões', formatter: formatters.integer },
-    {
-      key: 'viewability',
-      label: 'Viewability (%)',
-      formatter: formatters.percentage,
-    },
-    {
-      key: 'eficienciaTrafico',
-      label: 'Eficiência de Tráfego',
-      formatter: formatters.number,
-    },
-    { key: 'lucro', label: 'Lucro (R$)', formatter: formatters.currency },
-    { key: 'roi', label: 'ROI (%)', formatter: formatters.percentage },
-    { key: 'link', label: 'Link', formatter: formatters.text },
-  ];
+const exportColumns = [
+  { key: 'id', label: 'PostId' },
+  { key: 'url', label: 'URL', formatter: formatters.text },
+  { key: 'segment', label: 'Nicho', formatter: formatters.text },
 
-  const handleSelectSite = (newSite: string) => {
-    setSiteSelected(() => newSite);
-    setCurrentPage(1); 
-    setDataLoaded(false); 
-  };
+  // Corrigido — era formatter: 10 (erro)
+  { key: 'countriesTotals', label: 'Países', formatter: formatters.number },
+
+  // Corrigido — seu dado real chama "totalRevenue"
+  { key: 'totalRevenue', label: 'Receita TOTAL', formatter: formatters.currency },
+
+  { key: 'totalInvestment', label: 'Investimento TOTAL', formatter: formatters.currency },
+  { key: 'cpc', label: 'CPC', formatter: formatters.currency },
+
+  // CTR deve ser percentual
+  { key: 'ctr', label: 'CTR', formatter: formatters.percentage },
+
+  { key: 'ecpm', label: 'eCPM', formatter: formatters.currency },
+
+  { key: 'profit', label: 'Lucro', formatter: formatters.currency },
+  { key: 'roi', label: 'ROI', formatter: formatters.currency },
+
+  // CTR e ROI já estão convertidos, então:
+  { key: 'impressions', label: 'Impressões', formatter: formatters.number },
+];
+
+ const handleSelectFilter = (range?: any, typeSelect?: string) => {
+  if (typeSelect === "site") {
+    setSiteSelected(range);
+
+  }
+
+   if (dateRange.from && dateRange.to) {
+      setCurrentPage(1);
+      setDataLoaded(false);
+      loadCampaignData()
+    }
+};
+
 
   const handleFilterCampaigns = () => {
     setCurrentPage(1); 
@@ -258,12 +266,12 @@ const itemsPerPage = 10;
       }
       setError(null);
       if (siteSelected.trim() !== "") {
-        const data = await apiService.getCampaignMetrics(siteSelected);
+        const data = await apiService.getCampaignMetrics(siteSelected, dateRange);
         setApiData(data);
+        setSiteSelected(siteSelected);
       }
       setDataLoaded(true);
     } catch (err) {
-      console.error('Error loading campaign data:', err);
       setError('Erro ao carregar dados das campanhas');
     } finally {
       if (isRefresh) {
@@ -277,12 +285,18 @@ const itemsPerPage = 10;
 
   useEffect(() => {
     if (isAuthenticated && !dataLoaded) {
-      loadCampaignData();
+      setLoading(false)
     }
   }, [isAuthenticated, dataLoaded]);
 
-  useEffect(() => {
-  if (siteSelected !== "") {
+// useEffect(() => {
+//   if (siteSelected !== "") {
+//     loadCampaignData();
+//   }
+// }, [siteSelected]);
+
+useEffect(() => {
+  if (siteSelected && dateRange.from && dateRange.to) {
     loadCampaignData();
   }
 }, [siteSelected]);
@@ -304,14 +318,20 @@ const goToPage = (page: number) => {
   };
 
   // Handle export button click
-  const handleExport = () => {
-    // Export filtered data (what user sees in the table)
-    exportToCSV(sortedData, exportColumns, {
-      filename: 'relatorios-campanhas.csv',
-      includeTimestamp: true,
-      useBrazilianFormat: true,
-    });
-  };
+const handleExport = () => {
+  if (!sortedData || sortedData.length === 0) {
+    console.warn("Nenhum dado para exportar");
+    return;
+  }
+
+  exportToCSV(sortedData, exportColumns, {
+    filename: 'relatorios-campanhas.csv',
+    includeTimestamp: true,
+    useBrazilianFormat: true,
+  });
+};
+
+
 
   // Convert API data to ReportData format
   const convertApiDataToReportData = (
@@ -327,6 +347,7 @@ const goToPage = (page: number) => {
       ecpm: campaign.ecpm,
       impressions: campaign.impressions,
       cpc: campaign.cpc,
+      countriesTotals: campaign.countriesTotals,
       countries: campaign.countries, // Empty countries array as requested
     }));
   };
@@ -434,15 +455,22 @@ const generateChartData = (
     return data;
   };
 
-  const filteredData = reportData.filter((item) => {
-    if (hideZeros && (item.totalRevenue === 0 || item.totalInvestment <= 0)) return false;
-    if (
-      projectFilter !== 'all' &&
-      !item.segment.toLowerCase().includes(projectFilter.toLowerCase())
-    )
-      return false;
-    return true;
-  });
+const filteredData = reportData.filter((item) => {
+  if (hideZeros && (item.totalRevenue === 0 || item.totalInvestment <= 0)) return false;
+
+  if (
+    projectFilter !== 'all' &&
+    !item.segment.toLowerCase().includes(projectFilter.toLowerCase())
+  )
+    return false;
+
+  // 🔥 Filtro por postId
+  if (postIdSelected.trim() !== "" && !String(item.id).includes(postIdSelected))
+    return false;
+
+  return true;
+});
+
 
   const sortedData = [...filteredData].sort((a, b) => {
     const aValue = a[sortColumn];
@@ -484,8 +512,9 @@ const generateChartData = (
   const endIndex = startIndex + itemsPerPage;
   // const currentData = sortedData.slice(startIndex, endIndex);
 
-  const totalPages = Math.ceil(apiData.length / itemsPerPage);
-const currentData = apiData.slice(
+  // const totalPages = Math.ceil(apiData.length / itemsPerPage);
+  const totalPages = Math.ceil(sortedData.length / itemsPerPage);
+const currentData = sortedData.slice(
   (currentPage - 1) * itemsPerPage,
   currentPage * itemsPerPage
 );
@@ -899,106 +928,107 @@ response = await apiService.getListSitesForUser() as Site[];
       <Card>
         <CardContent className="p-6">
           <div className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 items-end">
-              <div className="space-y-2">
-                <Label>Projeto</Label>
-                 <Select onValueChange={(v) => handleSelectSite(v)}>
-                    <SelectTrigger className="w-[220px]">
-                      <SelectValue placeholder="Selecione um site" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeViewSites.map((s) => (
-                        <SelectItem key={s.id} value={s.site}>{s.site}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-              </div>
-              {/* Date Range */}
-              <div className="space-y-2">
-                <Label>Período</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        'w-full justify-start text-left font-normal',
-                        !dateRange.from && 'text-muted-foreground'
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateRange.from ? (
-                        dateRange.to ? (
-                          <>
-                            {format(dateRange.from, 'dd/MM/yyyy', {
-                              locale: ptBR,
-                            })}{' '}
-                            -{' '}
-                            {format(dateRange.to, 'dd/MM/yyyy', {
-                              locale: ptBR,
-                            })}
-                          </>
-                        ) : (
-                          format(dateRange.from, 'dd/MM/yyyy', { locale: ptBR })
-                        )
-                      ) : (
-                        'Selecionar período'
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      initialFocus
-                      mode="range"
-                      defaultMonth={dateRange.from}
-                      selected={dateRange}
-                      onSelect={(range) => {
-                        const safeRange = range ?? { from: undefined, to: undefined }
-                        setDateRange(() => safeRange)
-                      }}
-                      numberOfMonths={2}
-                      locale={ptBR}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 items-end">
 
-              {/* <div className="space-y-2">
-                <Label>Tipo</Label>
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Todos os tipos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos os tipos</SelectItem>
-                    <SelectItem value="conversion">Conversão</SelectItem>
-                    <SelectItem value="traffic">Tráfego</SelectItem>
-                    <SelectItem value="awareness">Awareness</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div> */}
-               <div className="space-y-2">
-                <Label>PostId</Label>
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Todos os tipos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos os tipos</SelectItem>
-                    <SelectItem value="conversion">Conversão</SelectItem>
-                    <SelectItem value="traffic">Tráfego</SelectItem>
-                    <SelectItem value="awareness">Awareness</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-               <div className="space-y-2">
-              <button
-              onClick={() => handleFilterCampaigns()}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
-              >
-                Filtrar
-              </button>
-              </div>
-            </div>
+  {/* Projeto */}
+  <div className="space-y-2">
+    <Label>Projeto</Label>
+    <Select
+      value={siteSelected}
+      onValueChange={(v) => handleSelectFilter(v, "site")}
+    >
+      <SelectTrigger className="w-[220px]">
+        <SelectValue placeholder="Selecione um site" />
+      </SelectTrigger>
+      <SelectContent>
+        {activeViewSites.map((s) => (
+          <SelectItem key={s.id} value={s.site}>
+            {s.site}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </div>
+
+  {/* Período + Botão lado a lado */}
+
+  {/* PostId */}
+  <div className="space-y-2">
+    <Label>PostId</Label>
+    <Input
+      id="postid-filter"
+      type="text"
+      disabled={apiData.length === 0}
+      value={postIdSelected}
+      placeholder="Filtrar por PostID"
+      onChange={(e) => {
+        setPostIdSelected(e.target.value);
+        setCurrentPage(1);
+      }}
+    />
+  </div>
+    <div className="space-y-2">
+    <Label>Período</Label>
+
+    <div className="flex items-center gap-2">
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className={cn(
+              "w-[220px] justify-start text-left font-normal",
+              !dateRange.from && "text-muted-foreground"
+            )}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {dateRange.from ? (
+              dateRange.to ? (
+                <>
+                  {format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })} -{" "}
+                  {format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })}
+                </>
+              ) : (
+                format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
+              )
+            ) : (
+              "Selecionar período"
+            )}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent className="w-auto p-0" align="start">
+          <Calendar
+  initialFocus
+  mode="range"
+  defaultMonth={dateRange.from}
+  selected={{
+    from: dateRange.from ?? undefined,
+    to: dateRange.to ?? undefined,
+  }}
+  onSelect={(range) => {
+    if (!range?.from || !range?.to) return;
+    setDateRange(range);
+  }}
+  numberOfMonths={2}
+  disabled={apiData.length === 0}
+  locale={ptBR}
+/>
+
+        </PopoverContent>
+      </Popover>
+
+      {/* Botão Filtrar ao lado */}
+      <button
+        onClick={() => handleSelectFilter()}
+        className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+      >
+        Filtrar
+      </button>
+    </div>
+  </div>
+
+</div>
+
 
             {/* Hide Zeros Switch */}
             {/* <div className="flex items-center space-x-2">
@@ -1161,7 +1191,7 @@ response = await apiService.getListSitesForUser() as Site[];
                       <TableCell className="font-medium"><a href={row.url} target='_blank'>{row.url}</a></TableCell>
                         <TableCell className="font-medium">{row.segment}</TableCell>
                         <TableCell className="font-mono text-sm font-medium">
-                          {row.countries.length}
+                          {row.countriesTotals}
                         </TableCell>
                         <TableCell className={`${getValueColor(row.totalInvestment)}`}>
                           {formatCurrency(row.totalInvestment)}
