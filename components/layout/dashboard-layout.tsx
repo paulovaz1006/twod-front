@@ -25,6 +25,9 @@ import { useAuth } from '@/lib/auth-context';
 import CompliancePage from '@/components/dashboard/compliance-page';
 import UserRegister from '@/app/register/page';
 import MetaPage from '../dashboard/meta-page';
+import DashboardInvestidorPage from '../dashboard/investor/dashboard-investidor-page';
+import InvestorWithdrawPage from '../dashboard/investor-withdraw-page';
+import InvestorExtractPage from '../dashboard/investor-extract-page';
 
 export type DashboardPage =
   | 'dashboard'
@@ -78,7 +81,7 @@ export default function DashboardLayout() {
       case 'dashboard':
         return <DashboardOverview />;
       case 'dashboard_investor':
-        return <DashboardOverview />;
+        return <DashboardInvestidorPage />;
       case 'network_teams':
         return <TeamsPage />;
       case 'network_users':
@@ -109,9 +112,9 @@ export default function DashboardLayout() {
       case 'finances_investment_resume':
         return <ResumoInvestimentosPage />;
       case 'finances_withdraw':
-       return <ResumoInvestimentosPage />;
+       return <InvestorWithdrawPage />;
       case 'finances_extract':
-        return <FinanceiroPage />;
+        return <InvestorExtractPage />;
       case 'manager':
         return <GestoresPage />;
       case 'projects_plugins':

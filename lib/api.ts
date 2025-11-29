@@ -389,7 +389,221 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
+  async getMainInfos() {
+     let url = `${this.baseURL}/investor/main-infos/`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true)
+    });
+    return {
+    totalInvestment: 100,
+    totalWithdraw: 20,
+    profit: 900,
+    resultMonth: 123123
+    }
+    return this.handleResponse(response);
+  }
+
+  async getAccumulatedAssets() {
+     let url = `${this.baseURL}/investor/accumulated-assets`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true)
+    });
+    return [
+      {
+        name: "2025-11-16",
+        accumulated: 100.00,
+        investment: 200.90,
+      },
+      {
+        name: "2025-10-16",
+        accumulated: 300.00,
+        investment: 400.90,
+      },
+      {
+        name: "2025-12-16",
+        accumulated: 500.00,
+        investment: 400.90,
+      },
+    ]
+    return this.handleResponse(response);
+  }
+
+  async getProfiability() {
+     let url = `${this.baseURL}/investor/month-profiability`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true)
+    });
+    return [
+      {
+        month: "2025-11-16",
+        result: 10.00,
+      },
+      {
+        month: "2025-12-16",
+        result: 100.00,
+      },
+    ]
+    return this.handleResponse(response);
+  }
   
+  async getDeposits() {
+    let url = `${this.baseURL}/investor/deposits`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    // MOCKADO (mesma estrutura do seu exemplo)
+    return [
+      {
+        id: '1',
+        mes: '2025-09',
+        valor: 100,
+        rodada: "rodada 1",
+        status: "done"
+      },
+    ];
+
+    return this.handleResponse(response);
+  }
+
+  // ========= 2. RETIRADAS ============
+  async getWithdrawals() {
+    let url = `${this.baseURL}/investor/withdrawals`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return [
+      { id: 'w1', data: '01 Mai', valor: 5000, referencia: 'REF-001', status: 'Concluído' },
+      { id: 'w2', data: '05 Mai', valor: 2500, referencia: 'REF-002', status: 'Pendente' },
+      { id: 'w3', data: '10 Mai', valor: 10000, referencia: 'REF-003', status: 'Concluído' },
+    ];
+
+    return this.handleResponse(response);
+  }
+
+  // ========= 3. RESULTADO DO MÊS ============
+  async getResultMonth() {
+    let url = `${this.baseURL}/investor/result-month`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return [
+      {
+        id: 'r1',
+        mes: 'Mai',
+        valorInicial: 100000,
+        rentabilidadePercent: 2.5,
+        lucro: 2500,
+        retiradas: 1500,
+        valorFinal: 101000,
+        referencia: 'MAY-REF-01',
+      },
+      {
+        id: 'r2',
+        mes: 'Jun',
+        valorInicial: 101000,
+        rentabilidadePercent: 1.8,
+        lucro: 1818,
+        retiradas: 2000,
+        valorFinal: 100818,
+        referencia: 'JUN-REF-01',
+      },
+    ];
+
+    return this.handleResponse(response);
+  }
+
+  // ========= 4. EVOLUÇÃO PATRIMONIAL ============
+  async getPatrimonial() {
+    let url = `${this.baseURL}/investor/patrimonial`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return [
+      { id: 'p1', mes: 'Mai', evolucaoPatrimonial: 2500, lucro: 2500, retirada: 1500, acumulado: 2500 },
+      { id: 'p2', mes: 'Jun', evolucaoPatrimonial: -182, lucro: 1818, retirada: 2000, acumulado: 2318 },
+    ];
+
+    return this.handleResponse(response);
+  }
+  
+
+  async getProfileInvestor() {
+    let url = `${this.baseURL}/investor/profile`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return { id: 'p1', name: "Nome teste", company: "company name" }
+
+    return this.handleResponse(response);
+  }
+
+    async postSendWithdraw(payload: any) {
+    let url = `${this.baseURL}/investor/withdraw`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+
+    return { id: 'p1', name: "Nome teste", company: "company name" }
+
+    return this.handleResponse(response);
+  }
+
+  async getHistoryWithdraw() {
+    let url = `${this.baseURL}/investor/history-withdraw`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return     [{
+      id: '1',
+      data: '2025-08',
+      value: 100,
+      round: "rodada 1",
+      invoice: "teste",
+      status: "done",
+    }]
+
+    return this.handleResponse(response);
+  }
+
+  async getTotalWithdraw() {
+    let url = `${this.baseURL}/investor/total-withdraw`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return { value: 100000 }
+
+    return this.handleResponse(response);
+  }
 }
 
 
