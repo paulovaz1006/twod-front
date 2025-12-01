@@ -66,7 +66,7 @@ const withdrawalsMock = [
 export default function InvestorWithdrawalsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedWithdrawal, setSelectedWithdrawal] = useState(null);
+  const [selectedWithdrawal, setSelectedWithdrawal] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // FILTERING
