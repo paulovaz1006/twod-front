@@ -44,7 +44,7 @@ import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
-import { Textarea } from '../ui/textarea';
+import { Textarea } from '../../ui/textarea';
 import { Label } from 'recharts';
 
 interface CurrencyRate {

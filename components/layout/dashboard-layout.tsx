@@ -26,8 +26,10 @@ import CompliancePage from '@/components/dashboard/compliance-page';
 import UserRegister from '@/app/register/page';
 import MetaPage from '../dashboard/meta-page';
 import DashboardInvestidorPage from '../dashboard/investor/dashboard-investidor-page';
-import InvestorWithdrawPage from '../dashboard/investor-withdraw-page';
-import InvestorExtractPage from '../dashboard/investor-extract-page';
+import InvestorWithdrawPage from '../dashboard/investor/investor-withdraw-page';
+import InvestorExtractPage from '../dashboard/investor/investor-extract-page';
+import InvestorNetworkPage from '../dashboard/investor/investor-network-page';
+import InvestorManagerWithdrawPage from '../dashboard/investor/investor-manager-withdraw';
 
 export type DashboardPage =
   | 'dashboard'
@@ -66,7 +68,9 @@ export type DashboardPage =
   | 'finances_withdraw'
   | 'manager'
   | 'projects_plugins'
-  | 'projects_sites'
+  | 'projects_sites' 
+  | 'investor_network'
+  | 'investor_withdraw'
   | 'meta'
   | 'features';
 
@@ -88,6 +92,10 @@ export default function DashboardLayout() {
         return <UsersPage />;
       case 'network_register_user':
         return <UserRegister />;
+      case 'investor_network':
+        return <InvestorNetworkPage />;
+      case 'investor_withdraw':
+        return <InvestorManagerWithdrawPage />;
       case 'campaigns':
         return <ReportsAdvancedPage />;
       case 'tickets':

@@ -147,6 +147,16 @@ export default function Sidebar({
         { id: 'projects_sites', label: 'Sites', icon: Globe, order: 2 },
       ],
     },
+    {
+      id: 'investor',
+      label: 'Investidores',
+      order: 8,
+      icon: FolderOpen,
+      children: [
+        { id: 'investor_network', label: 'Investidores', icon: Puzzle, order: 1 },
+        { id: 'investor_withdraw', label: 'Retiradas', icon: Globe, order: 2 },
+      ],
+    },
     { id: 'compliance', order: 9, label: 'Compliance', icon: Shield },
     { id: 'campaigns', order: 3, label: 'Campanhas', icon: Shield },
   ];
