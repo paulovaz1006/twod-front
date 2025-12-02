@@ -1,5 +1,5 @@
 "use client";
-
+import { apiService } from '@/lib/api';
 import {
   Card,
   CardContent,
@@ -30,7 +30,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
 // MOCK DATA – substitua pela API
 const withdrawalsMock = [
@@ -68,25 +68,96 @@ export default function InvestorWithdrawalsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedWithdrawal, setSelectedWithdrawal] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
+const [loading, setLoading] = useState(true);
+const [uploadFile, setUploadFile] = useState<File | null>(null);
 
-  // FILTERING
-  const filteredWithdrawals = useMemo(() => {
-    return withdrawalsMock
-      .filter((w) =>
-        statusFilter === "all" ? true : w.status === statusFilter
-      )
-      .filter((w) =>
-        searchTerm.length === 0
-          ? true
-          : JSON.stringify(w).toLowerCase().includes(searchTerm.toLowerCase())
-      );
-  }, [searchTerm, statusFilter]);
+
+useEffect(() => {
+  fetchWithdrawals();
+}, []);
+
+const fetchWithdrawals = async () => {
+  try {
+    setLoading(true);
+
+    // ❗ TROQUE pelo seu endpoint real
+    const response: any = await apiService.getInvestorWithdrawals();
+
+    // exemplo esperado do retorno:
+    // [
+    //   { id, investorName, value, status, description, reference, createdAt }
+    // ]
+
+    setWithdrawals(response);
+  } catch (error) {
+    console.error("Erro ao carregar retiradas:", error);
+  } finally {
+    setLoading(false);
+  }
+};
+
+const filteredWithdrawals = useMemo(() => {
+  return withdrawals
+    .filter((w) =>
+      statusFilter === "all" ? true : w.status === statusFilter
+    )
+    .filter((w) =>
+      searchTerm.length === 0
+        ? true
+        : JSON.stringify(w).toLowerCase().includes(searchTerm.toLowerCase())
+    );
+}, [searchTerm, statusFilter, withdrawals]);
 
   // METRICS
-  const totalWithdrawals = withdrawalsMock.length;
-  const totalValue = withdrawalsMock.reduce((acc, w) => acc + w.value, 0);
-  const pendingCount = withdrawalsMock.filter((w) => w.status === "pending").length;
-  const completedCount = withdrawalsMock.filter((w) => w.status === "completed").length;
+const totalWithdrawals = withdrawals.length;
+const totalValue = withdrawals.reduce((acc, w) => acc + w.value, 0);
+const pendingCount = withdrawals.filter((w) => w.status === "pending").length;
+const completedCount = withdrawals.filter((w) => w.status === "approved").length;
+
+const handleApprove = async (withdrawalId: number) => {
+  try {
+    await apiService.updateWithdrawalStatus({
+      id: withdrawalId,
+      status: "aguardando_transferencia",
+    });
+
+    setWithdrawals(prev =>
+      prev.map(w =>
+        w.id === withdrawalId ? { ...w, status: "aguardando_transferencia" } : w
+      )
+    );
+  } catch (error) {
+    console.error("Erro ao aprovar retirada:", error);
+  }
+};
+
+const handleUploadReceipt = async (withdrawalId: number) => {
+  if (!uploadFile) {
+    return alert("Selecione o comprovante antes de enviar.");
+  }
+
+  const formData = new FormData();
+  formData.append("file", uploadFile);
+  formData.append("withdrawalId", String(withdrawalId));
+
+  try {
+    await apiService.sendTransferReceipt(formData);
+
+    setWithdrawals(prev =>
+      prev.map(w =>
+        w.id === withdrawalId ? { ...w, status: "approved" } : w
+      )
+    );
+
+    alert("Comprovante enviado com sucesso!");
+    setUploadFile(null);
+  } catch (error) {
+    console.error("Erro ao enviar comprovante:", error);
+  }
+};
+
+
 
   return (
     <div className="space-y-6 fade-in">
@@ -195,6 +266,8 @@ export default function InvestorWithdrawalsPage() {
                   <TableHead>Valor</TableHead>
                   <TableHead>Referência</TableHead>
                   <TableHead>Status</TableHead>
+                  {/* <TableHead>Ações</TableHead> */}
+
                 </TableRow>
               </TableHeader>
 
@@ -236,30 +309,81 @@ export default function InvestorWithdrawalsPage() {
       </Card>
 
       {/* MODAL */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-lg">
-          {selectedWithdrawal && (
-            <>
-              <DialogHeader>
-                <DialogTitle>Detalhes da Retirada</DialogTitle>
-                <DialogDescription>
-                  <strong>Referência:</strong> {selectedWithdrawal.reference}
-                </DialogDescription>
-              </DialogHeader>
+   {/* MODAL */}
+<Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+  <DialogContent className="max-w-lg">
+    {selectedWithdrawal && (
+      <>
+        <DialogHeader>
+          <DialogTitle>Detalhes da Retirada</DialogTitle>
+          <DialogDescription>
+            <strong>Referência:</strong> {selectedWithdrawal.reference}
+          </DialogDescription>
+        </DialogHeader>
 
-              <div className="space-y-4 py-4">
-                <p><strong>Investidor:</strong> {selectedWithdrawal.investorName}</p>
-                <p><strong>Valor:</strong> R$ {selectedWithdrawal.value.toLocaleString("pt-BR")}</p>
-                <p><strong>Status:</strong> {selectedWithdrawal.status === "pending" ? "Pendente" : "Concluída"}</p>
-                <p><strong>Criado em:</strong> {new Date(selectedWithdrawal.createdAt).toLocaleDateString("pt-BR")}</p>
-                <p><strong>Descrição:</strong> {selectedWithdrawal.description}</p>
+        <div className="space-y-4 py-4">
+          <p><strong>Investidor:</strong> {selectedWithdrawal.investorName}</p>
+          <p><strong>Valor:</strong> R$ {selectedWithdrawal.value.toLocaleString("pt-BR")}</p>
+          <p><strong>Status:</strong> {selectedWithdrawal.status}</p>
+          <p><strong>Criado em:</strong> {new Date(selectedWithdrawal.createdAt).toLocaleDateString("pt-BR")}</p>
+          <p><strong>Descrição:</strong> {selectedWithdrawal.description}</p>
+
+          <Separator />
+
+          {/* 🔸 STATUS = PENDING → Botão APROVAR */}
+          {selectedWithdrawal.status === "pending" && (
+            <Button
+              className="w-full"
+              onClick={() => {
+                handleApprove(selectedWithdrawal.id);
+                // atualizar localmente dentro da modal
+                setSelectedWithdrawal({
+                  ...selectedWithdrawal,
+                  status: "aguardando_transferencia",
+                });
+              }}
+            >
+              Aprovar retirada
+            </Button>
+          )}
+
+          {/* 🔸 STATUS = AGUARDANDO TRANSFERÊNCIA → Mostrar upload */}
+          {selectedWithdrawal.status === "aguardando_transferencia" && (
+            <div className="space-y-3">
+              <div>
+                <label className="font-medium">Enviar comprovante</label>
+                <Input
+                  type="file"
+                  onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                />
               </div>
 
-              <Button onClick={() => setIsModalOpen(false)}>Fechar</Button>
-            </>
+              <Button
+                className="w-full"
+                variant="secondary"
+                onClick={() => handleUploadReceipt(selectedWithdrawal.id)}
+              >
+                Enviar comprovante
+              </Button>
+            </div>
           )}
-        </DialogContent>
-      </Dialog>
+
+          {/* 🔸 STATUS = APPROVED */}
+          {selectedWithdrawal.status === "approved" && (
+            <p className="text-green-600 font-semibold">
+              ✔ Comprovante enviado e aprovado
+            </p>
+          )}
+        </div>
+
+        <Button variant="outline" className="w-full" onClick={() => setIsModalOpen(false)}>
+          Fechar
+        </Button>
+      </>
+    )}
+  </DialogContent>
+</Dialog>
+
 
     </div>
   );

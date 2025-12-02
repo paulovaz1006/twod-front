@@ -153,7 +153,7 @@ export default function Sidebar({
       order: 8,
       icon: FolderOpen,
       children: [
-        { id: 'investor_network', label: 'Investidores', icon: Puzzle, order: 1 },
+        { id: 'investor_network', label: 'Cadastrar/Editar', icon: Puzzle, order: 1 },
         { id: 'investor_withdraw', label: 'Retiradas', icon: Globe, order: 2 },
       ],
     },
@@ -211,7 +211,10 @@ export default function Sidebar({
         item.id !== "network" && 
         item.id !== "tools" &&
         item.id !== "projects" &&
-        item.id !== "dashboard"
+        item.id !== "dashboard" && 
+        item.id !== "investor" &&
+        item.id !== "investor_withdraw" &&
+        item.id !== "investor_network"
       )
     );
   }

@@ -378,6 +378,32 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
+  async updateWithdrawalStatus(payload: any) {
+    const id = payload.indexOf;
+    let url = `${this.baseURL}/investor/update-withdraws/${id}`;
+
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(status),
+    });
+
+    return this.handleResponse(response);
+  }
+
+  async postUpdateInvestor(payload: any) {
+    const id = payload.id;
+    let url = `${this.baseURL}/meta/campaign/${id}`;
+
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+
+    return this.handleResponse(response);
+  }
+
   async deleteCampaign(id: string) {
     let url = `${this.baseURL}/meta/campaign/${id}`;
 
@@ -558,6 +584,51 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
+   async getInvestorWithdrawals() {
+    let url = `${this.baseURL}/investor/withdraws`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return [
+  {
+    id: 1,
+    investorName: "João Pedro",
+    value: 2200,
+    status: "pending",
+    description: "Retirada mensal - Janeiro",
+    reference: "REF-09231",
+    createdAt: "2025-01-05",
+  },
+  {
+    id: 2,
+    investorName: "Lucas Ribeiro",
+    value: 1500,
+    status: "completed",
+    description: "Retirada mensal - Janeiro",
+    reference: "REF-09232",
+    createdAt: "2025-01-07",
+  },
+  {
+    id: 3,
+    investorName: "Marcos Vinícius",
+    value: 3700,
+    status: "pending",
+    description: "Retirada programada",
+    reference: "REF-09233",
+    createdAt: "2025-01-09",
+  }
+];
+
+
+    return this.handleResponse(response);
+  }
+
+
+  
+
     async postSendWithdraw(payload: any) {
     let url = `${this.baseURL}/investor/withdraw`;
 
@@ -571,6 +642,37 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
     return this.handleResponse(response);
   }
+
+  async postSendInvestor(payload: any) {
+    let url = `${this.baseURL}/investor/create`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+
+    return { id: 'p1', name: "Nome teste", company: "company name" }
+
+    return this.handleResponse(response);
+  }
+
+   async sendTransferReceipt(payload: any) {
+    let url = `${this.baseURL}/investor/send-invoice`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+
+    return { id: 'p1', name: "Nome teste", company: "company name" }
+
+    return this.handleResponse(response);
+  }
+
+  
+  
 
   async getHistoryWithdraw() {
     let url = `${this.baseURL}/investor/history-withdraw`;
@@ -592,6 +694,95 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
+   async getListInvestor() {
+    let url = `${this.baseURL}/investor/list-investor`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return     [
+      {
+        id: 1,
+        name: "João da Silva",
+        cpfCnpj: "123.456.789-00",
+        company: "-",
+        monthlyReturn: 2.5,
+        initialAmount: 50000,
+        round: "Rodada 1",
+        performance: {
+          accumulatedAssets: [
+            { name: "2024-01-01", accumulated: 50000, investment: 50000 },
+            { name: "2024-02-01", accumulated: 51250, investment: 50000 },
+            { name: "2024-03-01", accumulated: 52531, investment: 50000 },
+            { name: "2024-04-01", accumulated: 53844, investment: 50000 },
+            { name: "2024-05-01", accumulated: 55200, investment: 50000 },
+          ],
+          profitability: [
+            { month: "2024-01-01", result: 2.5 },
+            { month: "2024-02-01", result: 2.4 },
+            { month: "2024-03-01", result: 2.3 },
+            { month: "2024-04-01", result: 2.5 },
+            { month: "2024-05-01", result: 2.7 },
+          ],
+        },
+      },
+      {
+        id: 2,
+        name: "Empresa XPTO Ltda",
+        cpfCnpj: "12.345.678/0001-55",
+        company: "XPTO Tecnologia",
+        monthlyReturn: 3.1,
+        initialAmount: 150000,
+        round: "Rodada 2",
+        performance: {
+          accumulatedAssets: [
+            { name: "2024-01-01", accumulated: 150000, investment: 150000 },
+            { name: "2024-02-01", accumulated: 154650, investment: 150000 },
+            { name: "2024-03-01", accumulated: 159439, investment: 150000 },
+            { name: "2024-04-01", accumulated: 164363, investment: 150000 },
+            { name: "2024-05-01", accumulated: 169436, investment: 150000 },
+          ],
+          profitability: [
+            { month: "2024-01-01", result: 3.0 },
+            { month: "2024-02-01", result: 3.1 },
+            { month: "2024-03-01", result: 3.2 },
+            { month: "2024-04-01", result: 3.1 },
+            { month: "2024-05-01", result: 3.0 },
+          ],
+        },
+      },
+      {
+        id: 3,
+        name: "Maria Oliveira",
+        cpfCnpj: "987.654.321-00",
+        company: "-",
+        monthlyReturn: 1.8,
+        initialAmount: 30000,
+        round: "Rodada 3",
+        performance: {
+          accumulatedAssets: [
+            { name: "2024-01-01", accumulated: 30000, investment: 30000 },
+            { name: "2024-02-01", accumulated: 30540, investment: 30000 },
+            { name: "2024-03-01", accumulated: 31090, investment: 30000 },
+            { name: "2024-04-01", accumulated: 31648, investment: 30000 },
+            { name: "2024-05-01", accumulated: 32216, investment: 30000 },
+          ],
+          profitability: [
+            { month: "2024-01-01", result: 1.8 },
+            { month: "2024-02-01", result: 1.7 },
+            { month: "2024-03-01", result: 1.9 },
+            { month: "2024-04-01", result: 1.8 },
+            { month: "2024-05-01", result: 1.9 },
+          ],
+        },
+      },
+    ]
+
+    return this.handleResponse(response);
+  }
+
   async getTotalWithdraw() {
     let url = `${this.baseURL}/investor/total-withdraw`;
 
@@ -604,6 +795,8 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
     return this.handleResponse(response);
   }
+
+
 }
 
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiService } from '@/lib/api';
 import {
   Card, CardHeader, CardTitle, CardContent,
 } from "@/components/ui/card";
@@ -22,83 +23,64 @@ import PerformanceChartsInvestor from "./component/performance-charts-investor";
 
 
 export default function InvestorsPage() {
-  const [investors, setInvestors] = useState<any>([
-  {
-    id: 1,
-    name: "João da Silva",
-    cpfCnpj: "123.456.789-00",
-    company: "-",
-    monthlyReturn: 2.5,
-    initialAmount: 50000,
-    round: "Rodada 1",
-    performance: {
-      accumulatedAssets: [
-        { name: "2024-01-01", accumulated: 50000, investment: 50000 },
-        { name: "2024-02-01", accumulated: 51250, investment: 50000 },
-        { name: "2024-03-01", accumulated: 52531, investment: 50000 },
-        { name: "2024-04-01", accumulated: 53844, investment: 50000 },
-        { name: "2024-05-01", accumulated: 55200, investment: 50000 },
-      ],
-      profitability: [
-        { month: "2024-01-01", result: 2.5 },
-        { month: "2024-02-01", result: 2.4 },
-        { month: "2024-03-01", result: 2.3 },
-        { month: "2024-04-01", result: 2.5 },
-        { month: "2024-05-01", result: 2.7 },
-      ],
-    },
-  },
-  {
-    id: 2,
-    name: "Empresa XPTO Ltda",
-    cpfCnpj: "12.345.678/0001-55",
-    company: "XPTO Tecnologia",
-    monthlyReturn: 3.1,
-    initialAmount: 150000,
-    round: "Rodada 2",
-    performance: {
-      accumulatedAssets: [
-        { name: "2024-01-01", accumulated: 150000, investment: 150000 },
-        { name: "2024-02-01", accumulated: 154650, investment: 150000 },
-        { name: "2024-03-01", accumulated: 159439, investment: 150000 },
-        { name: "2024-04-01", accumulated: 164363, investment: 150000 },
-        { name: "2024-05-01", accumulated: 169436, investment: 150000 },
-      ],
-      profitability: [
-        { month: "2024-01-01", result: 3.0 },
-        { month: "2024-02-01", result: 3.1 },
-        { month: "2024-03-01", result: 3.2 },
-        { month: "2024-04-01", result: 3.1 },
-        { month: "2024-05-01", result: 3.0 },
-      ],
-    },
-  },
-  {
-    id: 3,
-    name: "Maria Oliveira",
-    cpfCnpj: "987.654.321-00",
-    company: "-",
-    monthlyReturn: 1.8,
-    initialAmount: 30000,
-    round: "Rodada 3",
-    performance: {
-      accumulatedAssets: [
-        { name: "2024-01-01", accumulated: 30000, investment: 30000 },
-        { name: "2024-02-01", accumulated: 30540, investment: 30000 },
-        { name: "2024-03-01", accumulated: 31090, investment: 30000 },
-        { name: "2024-04-01", accumulated: 31648, investment: 30000 },
-        { name: "2024-05-01", accumulated: 32216, investment: 30000 },
-      ],
-      profitability: [
-        { month: "2024-01-01", result: 1.8 },
-        { month: "2024-02-01", result: 1.7 },
-        { month: "2024-03-01", result: 1.9 },
-        { month: "2024-04-01", result: 1.8 },
-        { month: "2024-05-01", result: 1.9 },
-      ],
-    },
-  },
-]);
+ const [investors, setInvestors] = useState<any>([]);
+ const [editingId, setEditingId] = useState<number | null>(null);
+
+
+  const fetchListInvestor = async () => {
+    const response = await apiService.getListInvestor();
+    setInvestors(response);
+  }
+
+useEffect(() => {
+  fetchListInvestor()
+}, [])
+
+const handleEdit = (investor: any) => {
+  setEditingId(investor.id);
+  setForm({
+    name: investor.name,
+    cpfCnpj: investor.cpfCnpj,
+    company: investor.company,
+    monthlyReturn: investor.monthlyReturn,
+    initialAmount: investor.initialAmount,
+    round: investor.round,
+  });
+};
+
+const handleUpdate = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  if (!editingId) return;
+
+  // mesmas validações do create
+  if (!form.name.trim()) return alert("O nome é obrigatório.");
+  if (!form.cpfCnpj.trim()) return alert("CPF ou CNPJ é obrigatório.");
+  if (!form.monthlyReturn) return alert("O rendimento é obrigatório.");
+  if (!form.initialAmount) return alert("O investimento inicial é obrigatório.");
+  if (!form.round.trim()) return alert("A rodada de investimento é obrigatória.");
+  if (form.cpfCnpj.length >= 14 && !form.company.trim())
+    return alert("O nome da empresa é obrigatório com CNPJ.");
+
+  const payload = { id: editingId, ...form };
+
+  console.log("Atualizando:", payload);
+
+  await apiService.postUpdateInvestor(payload);
+
+  alert("Investidor atualizado com sucesso!");
+
+  // reset
+  setEditingId(null);
+  setForm({
+    name: "",
+    cpfCnpj: "",
+    company: "",
+    monthlyReturn: "",
+    initialAmount: "",
+    round: "",
+  });
+};
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
@@ -112,26 +94,59 @@ export default function InvestorsPage() {
     round: "",
   });
 
-  const handleSubmit = (e: any) => {
-    e.preventDefault();
-    const newInvestor = {
-      id: Date.now(),
-      ...form,
-      performance: {
-        accumulatedAssets: [],
-        profitability: [],
-      },
-    };
-    setInvestors((prev: any) => [...prev, newInvestor]);
-    setForm({
-      name: "",
-      cpfCnpj: "",
-      company: "",
-      monthlyReturn: "",
-      initialAmount: "",
-      round: "",
-    });
-  };
+ // Envio do formulário de investidor
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  // Validação dos campos obrigatórios
+  if (!form.name.trim()) {
+    alert("O nome é obrigatório.");
+    return;
+  }
+
+  if (!form.cpfCnpj.trim()) {
+    alert("CPF ou CNPJ é obrigatório.");
+    return;
+  }
+
+  if (!form.monthlyReturn) {
+    alert("O rendimento mensal é obrigatório.");
+    return;
+  }
+
+  if (!form.initialAmount) {
+    alert("O investimento inicial é obrigatório.");
+    return;
+  }
+
+  if (!form.round.trim()) {
+    alert("A rodada de investimento é obrigatória.");
+    return;
+  }
+
+  // Quando for CNPJ, exigir nome da empresa:
+  if (form.cpfCnpj.length >= 14 && !form.company.trim()) {
+    alert("O nome da empresa é obrigatório para CNPJ.");
+    return;
+  }
+
+  console.log("Dados enviados:", form);
+
+  // Chamada para sua API
+  await apiService.postSendInvestor(form);
+
+  alert("Investidor salvo com sucesso!");
+
+  // Reset do formulário
+  setForm({
+    name: "",
+    cpfCnpj: "",
+    company: "",
+    monthlyReturn: "",
+    initialAmount: "",
+    round: "",
+  });
+};
 
   const filtered: any = investors.filter((i: any) =>
     i.name.toLowerCase().includes(search.toLowerCase())
@@ -158,7 +173,7 @@ export default function InvestorsPage() {
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={editingId ? handleUpdate : handleSubmit} className="space-y-4">
             {/* nome / cpf cnpj */}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
@@ -234,9 +249,39 @@ export default function InvestorsPage() {
             </div>
 
             <Button type="submit" className="w-full md:w-auto">
-              <Plus className="w-4 h-4 mr-2" />
-              Salvar
-            </Button>
+  {editingId ? (
+    <>
+      <Edit className="w-4 h-4 mr-2" />
+      Salvar alterações
+    </>
+  ) : (
+    <>
+      <Plus className="w-4 h-4 mr-2" />
+      Salvar
+    </>
+  )}
+</Button>
+
+{editingId && (
+  <Button
+    type="button"
+    variant="outline"
+    className="w-full md:w-auto ml-3"
+    onClick={() => {
+      setEditingId(null);
+      setForm({
+        name: "",
+        cpfCnpj: "",
+        company: "",
+        monthlyReturn: "",
+        initialAmount: "",
+        round: "",
+      });
+    }}
+  >
+    Cancelar edição
+  </Button>
+)}
           </form>
         </CardContent>
       </Card>
@@ -309,7 +354,7 @@ export default function InvestorsPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEdit(investor)}>
                               <Edit className="mr-2 h-4 w-4" />
                               Editar
                             </DropdownMenuItem>
