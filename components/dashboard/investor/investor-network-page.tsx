@@ -51,7 +51,9 @@ const handleEdit = (investor: any) => {
     company: investor.company,
     monthlyReturn: investor.monthlyReturn,
     initialAmount: investor.initialAmount,
-    round: investor.round,
+    round: investor.round,  
+    password: investor.password,
+    email: investor.email,  
   });
 };
 
@@ -144,6 +146,8 @@ const handleUpdate = async (e: React.FormEvent) => {
     monthlyReturn: "",
     initialAmount: "",
     round: "",
+    email: "",
+    password: ""
   });
 };
 
@@ -223,6 +227,8 @@ const payload = {
     monthlyReturn: "",
     initialAmount: "",
     round: "",
+    email: "",
+    password: ""
   });
 };
 
@@ -403,7 +409,7 @@ const payload = {
         initialAmount: "",
         round: "",
         password: "",
-        email: "",   // 👈 ADICIONADO
+        email: "",  
       });
     }}
   >
