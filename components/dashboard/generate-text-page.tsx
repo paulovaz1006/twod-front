@@ -128,21 +128,22 @@ export default function GenerateTextPage() {
     try {
       setSubmitting(true);
 
-      const response = await fetch(
-        'https://delta.searchops.io/webhook/gen-content',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(webhookData),
-        }
-      );
+      const response = await fetch('/api/webhook/gen-content', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(webhookData),
+      });
 
       if (!response.ok) {
-        throw new Error(`Erro ao enviar: ${response.statusText}`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.message || `Erro ao enviar: ${response.statusText}`
+        );
       }
 
+      const result = await response.json();
       toast.success('Formulário enviado com sucesso!');
 
       // Resetar formulário
