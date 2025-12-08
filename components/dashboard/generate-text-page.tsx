@@ -88,6 +88,19 @@ export default function GenerateTextPage() {
     return [];
   };
 
+  // Obter domínio do site (pode estar em domain ou site)
+  const getSiteDomain = (site: Site | null): string => {
+    if (!site) return '';
+    return site.domain || site.site || '';
+  };
+
+  // Formatar domínio para garantir que termine com barra
+  const formatDomain = (domain: string | undefined): string => {
+    if (!domain) return '';
+    const trimmedDomain = domain.trim();
+    return trimmedDomain.endsWith('/') ? trimmedDomain : `${trimmedDomain}/`;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -114,15 +127,25 @@ export default function GenerateTextPage() {
       return;
     }
 
-    // Preparar dados para o webhook
+    // Obter o domínio do site (pode estar em domain ou site)
+    const siteDomain = getSiteDomain(selectedSite);
+
+    // Validar se o domínio existe
+    if (!siteDomain) {
+      toast.error('Domínio do site não encontrado');
+      return;
+    }
+
+    // Preparar dados para o webhook no formato solicitado
+    // O domínio é recuperado do site selecionado no primeiro select
     const webhookData = {
-      site: formData.site,
+      Dominio: formatDomain(siteDomain),
+      Usuário: selectedSite.user_name || 'admin',
+      Key: selectedSite.wordpress_api_key || '',
+      Categoria: formData.categoria,
       tema: formData.tema,
       contexto: formData.contexto,
-      categoria: formData.categoria,
       aplicativo: formData.aplicativo,
-      usuario: selectedSite.user_name || '',
-      chaveApi: selectedSite.wordpress_api_key || '',
     };
 
     try {
