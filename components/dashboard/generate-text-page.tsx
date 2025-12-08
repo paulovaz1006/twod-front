@@ -19,24 +19,19 @@ import { toast } from 'sonner';
 import { apiService } from '@/lib/api';
 
 interface Site {
-  id: string;
+  id: number | string;
+  site?: string; // Nome do site
   domain?: string;
-  dominio?: string;
-  name?: string;
-  site?: string;
-  usuario?: string;
-  user?: string;
-  email?: string;
-  emailUsuario?: string;
-  apiKey?: string;
-  chaveApi?: string;
-  apiKeyWordPress?: string;
-  idiomaPadrao?: string;
-  idioma?: string;
-  categoria1?: string;
-  categoria2?: string;
-  categoria3?: string;
-  categoria4?: string;
+  user_name?: string;
+  user_email?: string;
+  wordpress_api_key?: string;
+  default_language?: string;
+  category?: string[]; // Array de categorias
+  site_type?: string;
+  in_active_view?: boolean;
+  user_id?: any;
+  created_at?: string;
+  updated_at?: string;
 }
 
 interface FormData {
@@ -79,19 +74,18 @@ export default function GenerateTextPage() {
   };
 
   const handleSiteChange = (siteId: string) => {
-    const site = sites.find((s) => s.id === siteId);
+    const site = sites.find((s) => String(s.id) === siteId);
     setSelectedSite(site || null);
     setFormData((prev) => ({ ...prev, site: siteId, categoria: '' }));
   };
 
   const getCategories = (): string[] => {
     if (!selectedSite) return [];
-    const categories: string[] = [];
-    if (selectedSite.categoria1) categories.push(selectedSite.categoria1);
-    if (selectedSite.categoria2) categories.push(selectedSite.categoria2);
-    if (selectedSite.categoria3) categories.push(selectedSite.categoria3);
-    if (selectedSite.categoria4) categories.push(selectedSite.categoria4);
-    return categories;
+    // category é um array de strings
+    if (selectedSite.category && Array.isArray(selectedSite.category)) {
+      return selectedSite.category.filter((cat) => cat && cat.trim() !== '');
+    }
+    return [];
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -127,12 +121,8 @@ export default function GenerateTextPage() {
       contexto: formData.contexto,
       categoria: formData.categoria,
       aplicativo: formData.aplicativo,
-      usuario: selectedSite.usuario || selectedSite.user || '',
-      chaveApi:
-        selectedSite.chaveApi ||
-        selectedSite.apiKey ||
-        selectedSite.apiKeyWordPress ||
-        '',
+      usuario: selectedSite.user_name || '',
+      chaveApi: selectedSite.wordpress_api_key || '',
     };
 
     try {
@@ -200,7 +190,7 @@ export default function GenerateTextPage() {
             <div className="space-y-2">
               <Label htmlFor="site">Site *</Label>
               <Select
-                value={formData.site}
+                value={formData.site || undefined}
                 onValueChange={handleSiteChange}
                 disabled={loading}
               >
@@ -208,15 +198,15 @@ export default function GenerateTextPage() {
                   <SelectValue placeholder="Selecione um site" />
                 </SelectTrigger>
                 <SelectContent>
-                  {sites.map((site) => (
-                    <SelectItem key={site.id} value={site.id}>
-                      {site.name ||
-                        site.site ||
-                        site.domain ||
-                        site.dominio ||
-                        site.id}
-                    </SelectItem>
-                  ))}
+                  {sites.map((site) => {
+                    const siteName =
+                      site.site || site.domain || String(site.id);
+                    return (
+                      <SelectItem key={site.id} value={String(site.id)}>
+                        {siteName}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
