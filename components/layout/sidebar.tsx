@@ -122,23 +122,16 @@ export default function Sidebar({
       order: 5,
       icon: Wrench,
       children: [
+        { id: 'tools_creative', label: 'Creative', icon: Palette, order: 1 },
         {
-          id: 'tools_creative',
-          label: 'Creative',
-          icon: Palette,
-          order: 1,
-          children: [
-            {
-              id: 'tools_creative_generate_text',
-              label: 'Gerar Textos',
-              icon: FileText,
-              order: 1,
-            },
-          ],
+          id: 'tools_creative_generate_text',
+          label: 'Gerar Textos',
+          icon: FileText,
+          order: 2,
         },
-        { id: 'tools_shorter', label: 'Encurtador', icon: Link, order: 2 },
-        { id: 'tools_elevenlabs', label: 'Elevenlabs', icon: Mic, order: 3 },
-        { id: 'tools_monitor', label: 'Monitor', icon: Monitor, order: 4 },
+        { id: 'tools_shorter', label: 'Encurtador', icon: Link, order: 3 },
+        { id: 'tools_elevenlabs', label: 'Elevenlabs', icon: Mic, order: 4 },
+        { id: 'tools_monitor', label: 'Monitor', icon: Monitor, order: 5 },
       ],
     },
     {
@@ -214,84 +207,38 @@ export default function Sidebar({
     const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
     const profileName = userInfo['profile']['profile']['name'] || null;
 
-    // Debug: log permissions to help identify missing permissions
-    if (process.env.NODE_ENV === 'development') {
-      console.log('Permissions modules:', permissions?.modules);
-      console.log(
-        'Looking for tools_creative:',
-        permissions?.modules?.tools_creative
-      );
-      console.log(
-        'Looking for tools_creative_generate_text:',
-        permissions?.modules?.tools_creative_generate_text
-      );
-    }
-
     if (permissions?.modules) {
-      // First pass: process all menu items and their nested children
-      for (let i = 0; i < mainMenuItems.length; i++) {
-        const curr = mainMenuItems[i];
+      for (const [key] of Object.entries(permissions.modules)) {
+        for (let i = 0; i < mainMenuItems.length; i++) {
+          const curr = mainMenuItems[i];
+          const splitCurrId = key.split('_');
+          const existPermission = splitCurrId[0] === key;
 
-        // Check if parent has permission OR if user is admin
-        const hasParentPermission = permissions.modules[curr.id];
-        const isAdmin = profileName === 'admin';
-
-        if (hasParentPermission || isAdmin) {
-          if (curr.children?.length) {
-            const newChildren = [];
-            for (let j = 0; j < curr.children.length; j++) {
-              // Check if child has permission OR if user is admin
-              const hasChildPermission =
-                permissions.modules[curr.children[j].id];
-              const isAdmin = profileName === 'admin';
-
-              if (hasChildPermission || isAdmin) {
-                const childrenCurr = { ...curr.children[j] };
-                if (profileName != 'admin') {
-                  childrenCurr['comingSoon'] = getFeatureFlag(childrenCurr.id);
-                }
-                // Process nested children (submenus)
-                if (childrenCurr.children?.length) {
-                  const newNestedChildren = [];
-                  for (let k = 0; k < childrenCurr.children.length; k++) {
-                    // Check if nested child has permission OR if user is admin
-                    const hasPermission =
-                      permissions.modules[childrenCurr.children[k].id];
-                    const isAdmin = profileName === 'admin';
-
-                    if (hasPermission || isAdmin) {
-                      const nestedChild = { ...childrenCurr.children[k] };
-                      if (profileName != 'admin') {
-                        nestedChild['comingSoon'] = getFeatureFlag(
-                          nestedChild.id
-                        );
-                      }
-                      newNestedChildren.push(nestedChild);
-                    }
+          if (existPermission) {
+            if (curr.children?.length) {
+              const newChildren = [];
+              for (let j = 0; j < curr.children.length; j++) {
+                if (permissions.modules[curr.children[j].id]) {
+                  const childrenCurr = curr.children[j];
+                  if (profileName != 'admin') {
+                    childrenCurr['comingSoon'] = getFeatureFlag(
+                      childrenCurr.id
+                    );
                   }
-                  childrenCurr.children =
-                    newNestedChildren.length > 0
-                      ? newNestedChildren
-                      : undefined;
+                  newChildren.push(childrenCurr);
                 }
-                newChildren.push(childrenCurr);
+              }
+              curr.children = newChildren;
+
+              mainMenu.add(curr);
+            } else {
+              if (permissions.modules[curr.id]) {
+                if (profileName != 'admin') {
+                  curr['comingSoon'] = getFeatureFlag(curr.id);
+                }
+                mainMenu.add(curr);
               }
             }
-            // Add parent if it has valid children
-            if (newChildren.length > 0) {
-              curr.children = newChildren;
-              mainMenu.add(curr);
-            } else if (permissions.modules[curr.id]) {
-              // Add parent even without children if it has permission
-              curr.children = undefined;
-              mainMenu.add(curr);
-            }
-          } else {
-            // No children, just add if has permission
-            if (profileName != 'admin') {
-              curr['comingSoon'] = getFeatureFlag(curr.id);
-            }
-            mainMenu.add(curr);
           }
         }
       }
