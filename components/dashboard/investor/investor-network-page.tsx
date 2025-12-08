@@ -20,7 +20,14 @@ import {
 
 import { ChevronDown, ChevronRight, Edit, Search, Plus, MoreHorizontal } from "lucide-react";
 import PerformanceChartsInvestor from "./component/performance-charts-investor";
-
+// import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@radix-ui/react-select";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem
+} from "@/components/ui/select";
 
 export default function InvestorsPage() {
  const [investors, setInvestors] = useState<any>([]);
@@ -48,6 +55,58 @@ const handleEdit = (investor: any) => {
   });
 };
 
+// Máscara CPF: 000.000.000-00
+const maskCPF = (v: string) => {
+  return v
+    .replace(/\D/g, '')
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d{1,2})$/, "$1-$2")
+    .substring(0, 14);
+};
+
+// Máscara CNPJ: 00.000.000/0000-00
+const maskCNPJ = (v: string) => {
+  return v
+    .replace(/\D/g, '')
+    .replace(/(\d{2})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d)/, "$1/$2")
+    .replace(/(\d{4})(\d{1,2})$/, "$1-$2")
+    .substring(0, 18);
+};
+
+// Detecta se é CPF ou CNPJ
+const handleCpfCnpj = (v: string) => {
+  const clean = v.replace(/\D/g, "");
+  if (clean.length <= 11) return maskCPF(v);
+  return maskCNPJ(v);
+};
+
+// Formatar para porcentagem
+const formatPercentage = (v: string) => {
+  let clean = v.replace(/\D/g, "");
+  if (!clean) return "";
+  return clean + "%";
+};
+
+// Formatar para dólar
+const formatDollar = (value: string) => {
+  const clean = value.replace(/\D/g, "");
+  if (!clean) return "";
+  return (Number(clean) / 100)
+    .toLocaleString("en-US", { style: "currency", currency: "USD" });
+};
+const parseDollar = (value: string) => {
+  if (!value) return 0;
+
+  return Number(
+    value
+      .replace(/[^0-9.-]+/g, "") // remove $, vírgulas etc
+  );
+};
+
+
 const handleUpdate = async (e: React.FormEvent) => {
   e.preventDefault();
 
@@ -59,10 +118,16 @@ const handleUpdate = async (e: React.FormEvent) => {
   if (!form.monthlyReturn) return alert("O rendimento é obrigatório.");
   if (!form.initialAmount) return alert("O investimento inicial é obrigatório.");
   if (!form.round.trim()) return alert("A rodada de investimento é obrigatória.");
+  if (!form.email.trim()) return alert("O email é obrigatório.");
+
   if (form.cpfCnpj.length >= 14 && !form.company.trim())
     return alert("O nome da empresa é obrigatório com CNPJ.");
 
-  const payload = { id: editingId, ...form };
+  const payload = {
+  ...form,
+  id: editingId,
+  initialAmount: parseDollar(form.initialAmount)
+};
 
   console.log("Atualizando:", payload);
 
@@ -85,14 +150,18 @@ const handleUpdate = async (e: React.FormEvent) => {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
 
-  const [form, setForm] = useState({
-    name: "",
-    cpfCnpj: "",
-    company: "",
-    monthlyReturn: "",
-    initialAmount: "",
-    round: "",
-  });
+const [form, setForm] = useState({
+  name: "",
+  cpfCnpj: "",
+  company: "",
+  monthlyReturn: "",
+  initialAmount: "",
+  round: "",
+  password: "",
+  email: "",   // 👈 ADICIONADO
+});
+
+
 
  // Envio do formulário de investidor
 const handleSubmit = async (e: React.FormEvent) => {
@@ -103,6 +172,12 @@ const handleSubmit = async (e: React.FormEvent) => {
     alert("O nome é obrigatório.");
     return;
   }
+
+  if (!form.email.trim()) {
+  alert("O email é obrigatório.");
+  return;
+}
+
 
   if (!form.cpfCnpj.trim()) {
     alert("CPF ou CNPJ é obrigatório.");
@@ -131,9 +206,12 @@ const handleSubmit = async (e: React.FormEvent) => {
   }
 
   console.log("Dados enviados:", form);
-
+const payload = {
+  ...form,
+  initialAmount: parseDollar(form.initialAmount).toString()
+};
   // Chamada para sua API
-  await apiService.postSendInvestor(form);
+  await apiService.postSendInvestor(payload);
 
   alert("Investidor salvo com sucesso!");
 
@@ -189,15 +267,48 @@ const handleSubmit = async (e: React.FormEvent) => {
 
               <div className="space-y-2">
                 <Label>CPF ou CNPJ *</Label>
-                <Input
+                {/* <Input
                   value={form.cpfCnpj}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, cpfCnpj: e.target.value }))
                   }
                   placeholder="CPF ou CNPJ"
+                /> */}
+                <Input
+                  value={form.cpfCnpj}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, cpfCnpj: handleCpfCnpj(e.target.value) }))
+                  }
+                  placeholder="CPF ou CNPJ"
                 />
+
               </div>
             </div>
+            
+            <div className="space-y-2">
+              <Label>Email *</Label>
+              <Input
+                type="email"
+                value={form.email}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, email: e.target.value }))
+                }
+                placeholder="email@exemplo.com"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Senha *</Label>
+              <Input
+                type="password"
+                value={form.password || ""}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, password: e.target.value }))
+                }
+                placeholder="Senha do investidor"
+              />
+            </div>
+
 
             {/* Empresa */}
             {form.cpfCnpj.length >= 14 && (
@@ -216,37 +327,52 @@ const handleSubmit = async (e: React.FormEvent) => {
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-2">
                 <Label>Rendimento mensal (%)</Label>
-                <Input
-                  type="number"
-                  value={form.monthlyReturn}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, monthlyReturn: e.target.value }))
-                  }
-                />
+              <Input
+                type="text"
+                value={form.monthlyReturn}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, monthlyReturn: formatPercentage(e.target.value) }))
+                }
+                placeholder="Ex: 5%"
+              />
+
               </div>
 
               <div className="space-y-2">
                 <Label>Investimento inicial</Label>
                 <Input
-                  type="number"
+                  type="text"
                   value={form.initialAmount}
                   onChange={(e) =>
-                    setForm((p) => ({ ...p, initialAmount: e.target.value }))
+                    setForm((p) => ({
+                      ...p,
+                      initialAmount: formatDollar(e.target.value),
+                    }))
                   }
                 />
+
               </div>
 
-              <div className="space-y-2">
-                <Label>Rodada de investimento</Label>
-                <Input
-                  value={form.round}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, round: e.target.value }))
-                  }
-                  placeholder="Ex: Pré-Seed, Seed, Series A..."
-                />
-              </div>
-            </div>
+               <div className="space-y-2">
+          <Label>Rodada de investimento</Label>
+
+          <Select
+            value={form.round}
+            onValueChange={(v) => setForm((p) => ({ ...p, round: v }))}
+          >
+            <SelectTrigger className="w-full">   {/* 👈 resolver alinhamento */}
+              <SelectValue placeholder="Selecione a rodada" />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectItem value="rodada1">Rodada 1</SelectItem>
+              <SelectItem value="rodada2">Rodada 2</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      
+          </div>
+
 
             <Button type="submit" className="w-full md:w-auto">
   {editingId ? (
@@ -276,6 +402,8 @@ const handleSubmit = async (e: React.FormEvent) => {
         monthlyReturn: "",
         initialAmount: "",
         round: "",
+        password: "",
+        email: "",   // 👈 ADICIONADO
       });
     }}
   >
