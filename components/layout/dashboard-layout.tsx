@@ -13,6 +13,7 @@ import TeamsPage from '@/components/dashboard/teams-page';
 import UsersPage from '@/components/dashboard/users-page';
 import TicketsPage from '@/components/dashboard/tickets-page';
 import CreativePage from '@/components/dashboard/creative-page';
+import GenerateTextPage from '@/components/dashboard/generate-text-page';
 import EncurtadorPage from '@/components/dashboard/encurtador-page';
 import ElevenlabsPage from '@/components/dashboard/elevenlabs-page';
 import FinanceiroPage from '@/components/dashboard/financeiro-page';
@@ -57,7 +58,8 @@ export type DashboardPage =
   | 'network_teams'
   | 'network_users'
   | 'network_register_user'
-  | "tools_creative"
+  | 'tools_creative'
+  | 'tools_creative_generate_text'
   | 'tools_shorter'
   | 'tools_elevenlabs'
   | 'tools_monitor'
@@ -68,7 +70,7 @@ export type DashboardPage =
   | 'finances_withdraw'
   | 'manager'
   | 'projects_plugins'
-  | 'projects_sites' 
+  | 'projects_sites'
   | 'investor_network'
   | 'investor_withdraw'
   | 'meta'
@@ -100,8 +102,10 @@ export default function DashboardLayout() {
         return <ReportsAdvancedPage />;
       case 'tickets':
         return <TicketsPage />;
-      case "tools_creative":
+      case 'tools_creative':
         return <CreativePage />;
+      case 'tools_creative_generate_text':
+        return <GenerateTextPage />;
       case 'tools_shorter':
         return <EncurtadorPage />;
       case 'tools_elevenlabs':
@@ -120,7 +124,7 @@ export default function DashboardLayout() {
       case 'finances_investment_resume':
         return <ResumoInvestimentosPage />;
       case 'finances_withdraw':
-       return <InvestorWithdrawPage />;
+        return <InvestorWithdrawPage />;
       case 'finances_extract':
         return <InvestorExtractPage />;
       case 'manager':
@@ -136,26 +140,26 @@ export default function DashboardLayout() {
       case 'reports':
         return <ReportsPage />;
       case 'admin':
-        return <AdminPanel />
+        return <AdminPanel />;
       case 'features':
-        return <AdminPanel />
+        return <AdminPanel />;
       case 'profile':
         return <UserProfile />;
       case 'meta':
         return <MetaPage />;
       default:
-        return <UserProfile/>
+        return <UserProfile />;
     }
   };
 
   useEffect(() => {
     const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
-    const profileName = userInfo["profile"]["profile"]["name"] || null;
+    const profileName = userInfo['profile']['profile']['name'] || null;
 
     if (profileName === 'investor') {
-      setCurrentPage("dashboard_investor")
+      setCurrentPage('dashboard_investor');
     }
-  }, [])
+  }, []);
 
   return (
     <div className="min-h-screen bg-background flex">
