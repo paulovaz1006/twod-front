@@ -38,6 +38,7 @@ import {
   FolderOpen,
   Puzzle,
   Globe,
+  FileText,
 } from 'lucide-react';
 import { DashboardPage } from './dashboard-layout';
 import { useEffect, useState } from 'react';
@@ -81,7 +82,6 @@ export default function Sidebar({
   const [menuPanel, setMenuPanel] = useState<MenuItem[]>([]);
   const [featureFlags, setFeatureFlags] = useState({});
 
-
   const toggleExpanded = (itemId: string) => {
     setExpandedItems((prev) =>
       prev.includes(itemId)
@@ -92,8 +92,13 @@ export default function Sidebar({
 
   const mainMenuItems: MenuItem[] = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, order: 1 },
-    { id: 'dashboard_investor', label: 'Dashboard investidor', icon: Home, order: 1 },
-    { id: 'meta', label: 'Meta', icon: Home, order: 12},
+    {
+      id: 'dashboard_investor',
+      label: 'Dashboard investidor',
+      icon: Home,
+      order: 1,
+    },
+    { id: 'meta', label: 'Meta', icon: Home, order: 12 },
     {
       id: 'network',
       label: 'Network',
@@ -102,7 +107,12 @@ export default function Sidebar({
       children: [
         { id: 'network_teams', label: 'Teams', icon: Users, order: 1 },
         { id: 'network_users', label: 'Usuários', icon: UserCheck, order: 2 },
-        { id: 'network_register_user', label: 'Cadastrar usuários', icon: UserCheck, order: 3 },
+        {
+          id: 'network_register_user',
+          label: 'Cadastrar usuários',
+          icon: UserCheck,
+          order: 3,
+        },
       ],
     },
     { id: 'tickets', label: 'Tickets', icon: Ticket, order: 4 },
@@ -112,7 +122,20 @@ export default function Sidebar({
       order: 5,
       icon: Wrench,
       children: [
-        { id: 'tools_creative', label: 'Creative', icon: Palette, order: 1 },
+        {
+          id: 'tools_creative',
+          label: 'Creative',
+          icon: Palette,
+          order: 1,
+          children: [
+            {
+              id: 'tools_creative_generate_text',
+              label: 'Gerar Textos',
+              icon: FileText,
+              order: 1,
+            },
+          ],
+        },
         { id: 'tools_shorter', label: 'Encurtador', icon: Link, order: 2 },
         { id: 'tools_elevenlabs', label: 'Elevenlabs', icon: Mic, order: 3 },
         { id: 'tools_monitor', label: 'Monitor', icon: Monitor, order: 4 },
@@ -124,15 +147,30 @@ export default function Sidebar({
       icon: DollarSign,
       order: 6,
       children: [
-        { id: 'finances_finance', label: 'Financeiro', icon: DollarSign, order: 1 },
-        { id: 'finances_operation_resume', label: 'Resumo da Operação', icon: PieChart, order: 2 },
+        {
+          id: 'finances_finance',
+          label: 'Financeiro',
+          icon: DollarSign,
+          order: 1,
+        },
+        {
+          id: 'finances_operation_resume',
+          label: 'Resumo da Operação',
+          icon: PieChart,
+          order: 2,
+        },
         {
           id: 'finances_investment_resume',
           label: 'Resumo de Investimentos',
           icon: TrendingUp,
           order: 3,
         },
-        { id: 'finances_withdraw', label: 'Retirada', icon: PieChart, order: 4 },
+        {
+          id: 'finances_withdraw',
+          label: 'Retirada',
+          icon: PieChart,
+          order: 4,
+        },
         { id: 'finances_extract', label: 'Extrato', icon: PieChart, order: 5 },
       ],
     },
@@ -153,7 +191,12 @@ export default function Sidebar({
       order: 8,
       icon: FolderOpen,
       children: [
-        { id: 'investor_network', label: 'Cadastrar/Editar', icon: Puzzle, order: 1 },
+        {
+          id: 'investor_network',
+          label: 'Cadastrar/Editar',
+          icon: Puzzle,
+          order: 1,
+        },
         { id: 'investor_withdraw', label: 'Retiradas', icon: Globe, order: 2 },
       ],
     },
@@ -169,73 +212,138 @@ export default function Sidebar({
     let mainMenu = new Set<MenuItem>();
     const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
     const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
-    const profileName = userInfo["profile"]["profile"]["name"] || null;
- 
-    if (permissions?.modules) {
-      for (const [key] of Object.entries(permissions.modules)) {
-        for (let i = 0; i < mainMenuItems.length; i++) {
-          const curr = mainMenuItems[i];
-          const splitCurrId = key.split('_');
-          const existPermission = splitCurrId[0] === key;
+    const profileName = userInfo['profile']['profile']['name'] || null;
 
-          if (existPermission) {
-            if (curr.children?.length) {
-              const newChildren = [];
-              for (let j = 0; j < curr.children.length; j++) {
-                if (permissions.modules[curr.children[j].id]) {
-                  const childrenCurr = curr.children[j];
-                  if (profileName != "admin") {
-                    childrenCurr['comingSoon'] = getFeatureFlag(childrenCurr.id);
-                  }
-                  newChildren.push(childrenCurr);
+    // Debug: log permissions to help identify missing permissions
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Permissions modules:', permissions?.modules);
+      console.log(
+        'Looking for tools_creative:',
+        permissions?.modules?.tools_creative
+      );
+      console.log(
+        'Looking for tools_creative_generate_text:',
+        permissions?.modules?.tools_creative_generate_text
+      );
+    }
+
+    if (permissions?.modules) {
+      // First pass: process all menu items and their nested children
+      for (let i = 0; i < mainMenuItems.length; i++) {
+        const curr = mainMenuItems[i];
+
+        // Check if parent has permission OR if user is admin
+        const hasParentPermission = permissions.modules[curr.id];
+        const isAdmin = profileName === 'admin';
+
+        if (hasParentPermission || isAdmin) {
+          if (curr.children?.length) {
+            const newChildren = [];
+            for (let j = 0; j < curr.children.length; j++) {
+              // Check if child has permission OR if user is admin
+              const hasChildPermission =
+                permissions.modules[curr.children[j].id];
+              const isAdmin = profileName === 'admin';
+
+              if (hasChildPermission || isAdmin) {
+                const childrenCurr = { ...curr.children[j] };
+                if (profileName != 'admin') {
+                  childrenCurr['comingSoon'] = getFeatureFlag(childrenCurr.id);
                 }
-              }
-              curr.children = newChildren;
-              
-              mainMenu.add(curr);
-            } else {
-              if (permissions.modules[curr.id]) {
-                if (profileName != "admin") {
-                    curr['comingSoon'] = getFeatureFlag(curr.id);
+                // Process nested children (submenus)
+                if (childrenCurr.children?.length) {
+                  const newNestedChildren = [];
+                  for (let k = 0; k < childrenCurr.children.length; k++) {
+                    // Check if nested child has permission OR if user is admin
+                    const hasPermission =
+                      permissions.modules[childrenCurr.children[k].id];
+                    const isAdmin = profileName === 'admin';
+
+                    if (hasPermission || isAdmin) {
+                      const nestedChild = { ...childrenCurr.children[k] };
+                      if (profileName != 'admin') {
+                        nestedChild['comingSoon'] = getFeatureFlag(
+                          nestedChild.id
+                        );
+                      }
+                      newNestedChildren.push(nestedChild);
+                    }
                   }
-                mainMenu.add(curr);
+                  childrenCurr.children =
+                    newNestedChildren.length > 0
+                      ? newNestedChildren
+                      : undefined;
+                }
+                newChildren.push(childrenCurr);
               }
             }
+            // Add parent if it has valid children
+            if (newChildren.length > 0) {
+              curr.children = newChildren;
+              mainMenu.add(curr);
+            } else if (permissions.modules[curr.id]) {
+              // Add parent even without children if it has permission
+              curr.children = undefined;
+              mainMenu.add(curr);
+            }
+          } else {
+            // No children, just add if has permission
+            if (profileName != 'admin') {
+              curr['comingSoon'] = getFeatureFlag(curr.id);
+            }
+            mainMenu.add(curr);
           }
         }
       }
     }
-  if (userInfo.profile.profile.name === "investor") {
-    mainMenu = new Set(
-      [...mainMenu].filter(item => 
-        item.id !== "network" && 
-        item.id !== "tools" &&
-        item.id !== "projects" &&
-        item.id !== "dashboard" && 
-        item.id !== "investor" &&
-        item.id !== "investor_withdraw" &&
-        item.id !== "investor_network"
-      )
-    );
-  }
+    if (userInfo.profile.profile.name === 'investor') {
+      mainMenu = new Set(
+        [...mainMenu].filter(
+          (item) =>
+            item.id !== 'network' &&
+            item.id !== 'tools' &&
+            item.id !== 'projects' &&
+            item.id !== 'dashboard' &&
+            item.id !== 'investor' &&
+            item.id !== 'investor_withdraw' &&
+            item.id !== 'investor_network'
+        )
+      );
+    }
 
-    if (userInfo["profile"]["profile"]["name"]) {}
+    if (userInfo['profile']['profile']['name']) {
+    }
     const mainMenuSort = [...mainMenu].sort((a, b) => a.order - b.order);
     setMenuPanel(mainMenuSort);
-   
   };
 
   const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
-  const profileName = userInfo["profile"]["profile"]["name"] || null;
+  const profileName = userInfo['profile']['profile']['name'] || null;
 
   const { hasPermission } = usePermissions();
   const isAdmin = hasPermission('network_users', 'create', 'admin');
-  const legacyMenuItems: MenuItem[] = userInfo.profile.profile.name != "investor" ? [
-    { id: 'reports', label: 'Relatórios', icon: Table, order: 12, comingSoon: profileName !== 'admin' && true },
-    ...(isAdmin
-      ? [{ id: 'admin', label: 'Administração', icon: Settings, order: 13 }]
-      : []),
-  ] : [];
+  const legacyMenuItems: MenuItem[] =
+    userInfo.profile.profile.name != 'investor'
+      ? [
+          {
+            id: 'reports',
+            label: 'Relatórios',
+            icon: Table,
+            order: 12,
+            comingSoon: profileName !== 'admin' && true,
+          },
+          ...(isAdmin
+            ? [
+                {
+                  id: 'admin',
+                  label: 'Administração',
+                  icon: Settings,
+                  order: 13,
+                },
+              ]
+            : []),
+        ]
+      : [];
 
   const MenuItemComponent = ({
     item,
@@ -264,12 +372,7 @@ export default function Sidebar({
     const buttonContent = (
       <div className="flex items-center justify-between w-full">
         <div className="flex items-center">
-          <item.icon
-            className={cn(
-              'h-4 w-4',
-              !collapsed && 'mr-2'
-            )}
-          />
+          <item.icon className={cn('h-4 w-4', !collapsed && 'mr-2')} />
           {!collapsed && (
             <span className="flex items-center gap-2">
               {item.label}
@@ -365,8 +468,8 @@ export default function Sidebar({
 
   const fetchFeatureFlags = async () => {
     const response = await apiService.listFeatureFlags();
-    setFeatureFlags(response)
-  }
+    setFeatureFlags(response);
+  };
 
   useEffect(() => {
     fetchFeatureFlags();
