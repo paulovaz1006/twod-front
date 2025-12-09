@@ -53,7 +53,8 @@ const handleEdit = (investor: any) => {
     initialAmount: investor.initialAmount,
     round: investor.round,  
     password: investor.password,
-    email: investor.email,  
+    email: investor.email,
+    roundStatus: investor.roundStatus
   });
 };
 
@@ -146,6 +147,7 @@ const handleUpdate = async (e: React.FormEvent) => {
     monthlyReturn: "",
     initialAmount: "",
     round: "",
+    roundStatus: "",
     email: "",
     password: ""
   });
@@ -161,6 +163,7 @@ const [form, setForm] = useState({
   monthlyReturn: "",
   initialAmount: "",
   round: "",
+  roundStatus: "",
   password: "",
   email: "",   // 👈 ADICIONADO
 });
@@ -228,7 +231,8 @@ const payload = {
     initialAmount: "",
     round: "",
     email: "",
-    password: ""
+    password: "",
+    roundStatus: "",
   });
 };
 
@@ -359,23 +363,41 @@ const payload = {
 
               </div>
 
-               <div className="space-y-2">
-          <Label>Rodada de investimento</Label>
+            <div className="space-y-2">
+              <Label>Rodada de investimento</Label>
 
-          <Select
-            value={form.round}
-            onValueChange={(v) => setForm((p) => ({ ...p, round: v }))}
-          >
-            <SelectTrigger className="w-full">   {/* 👈 resolver alinhamento */}
-              <SelectValue placeholder="Selecione a rodada" />
-            </SelectTrigger>
+              <Select
+                value={form.round}
+                onValueChange={(v) => setForm((p) => ({ ...p, round: v }))}
+              >
+                <SelectTrigger className="w-full">   {/* 👈 resolver alinhamento */}
+                  <SelectValue placeholder="Selecione a rodada" />
+                </SelectTrigger>
 
-            <SelectContent>
-              <SelectItem value="rodada1">Rodada 1</SelectItem>
-              <SelectItem value="rodada2">Rodada 2</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+                <SelectContent>
+                  <SelectItem value="1">Rodada 1</SelectItem>
+                  <SelectItem value="2">Rodada 2</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Status do investimento</Label>
+
+              <Select
+                value={form.roundStatus}
+                onValueChange={(v) => setForm((p) => ({ ...p, roundStatus: v }))}
+              >
+                <SelectTrigger className="w-full">   {/* 👈 resolver alinhamento */}
+                  <SelectValue placeholder="Selecione a rodada" />
+                </SelectTrigger>
+
+                <SelectContent>
+                  <SelectItem value="1">Investido</SelectItem>
+                  <SelectItem value="2">Aguardando</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
       
           </div>
 
@@ -410,6 +432,7 @@ const payload = {
         round: "",
         password: "",
         email: "",  
+        roundStatus: "",
       });
     }}
   >
