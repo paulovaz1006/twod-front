@@ -27,7 +27,6 @@ interface PerformanceChartsProps {
 }
 
 export default function PerformanceChartsInvestor({accumulatedAssets, profitability }: any) {
-  console.log(profitability)
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (

@@ -97,7 +97,7 @@ import {
   RefreshCw,
   Activity,
 } from 'lucide-react';
-import { format, addDays, subDays } from 'date-fns';
+import { format, addDays, subDays, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
@@ -164,12 +164,8 @@ export default function ReportsAdvancedPage() {
 
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  // const [currentPage, setCurrentPage] = useState(1);
-const itemsPerPage = 10;
-  // const [dateRange, setDateRange] = useState({
-  //   from: subDays(new Date(), 30),
-  //   to: new Date(),
-  // })
+
+  const itemsPerPage = 10;
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({
     from: subDays(new Date(), 30),
     to: new Date(),
@@ -177,6 +173,7 @@ const itemsPerPage = 10;
 
   const [apiData, setApiData] = useState<CampaignMetric[]>([]);
   const [error, setError] = useState<string | null>(null);
+   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
   const loadingRef = useRef(false);
   const [siteSelected, setSiteSelected] = useState("");
@@ -193,6 +190,19 @@ const itemsPerPage = 10;
   const [expandedCountryId, setExpandedCountryId] = useState<string | null>(
     null
   );
+
+const createRange = (days: number) => {
+  const end = new Date();
+  const start = new Date();
+  start.setDate(start.getDate() - days);
+  return { from: start, to: end };
+}
+
+// Hoje
+const getTodayRange = () => {
+  const today = new Date();
+  return { from: today, to: today };
+}
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -226,16 +236,18 @@ const exportColumns = [
   { key: 'impressions', label: 'Impressões', formatter: formatters.number },
 ];
 
- const handleSelectFilter = (range?: any, typeSelect?: string) => {
+ const handleSelectFilter = async (range?: any, typeSelect?: string) => {
   if (typeSelect === "site") {
     setSiteSelected(range);
-
   }
 
    if (dateRange.from && dateRange.to) {
+    setIsLoading(true);
+
       setCurrentPage(1);
       setDataLoaded(false);
-      loadCampaignData()
+      await loadCampaignData();
+      setIsLoading(false);
     }
 };
 
@@ -552,6 +564,27 @@ response = await apiService.getListSitesForUser() as Site[];
   //     setExpandedCountryId(null);
   //   }
   // };
+
+  const [isLoading, setIsLoading] = useState(false);
+
+  const MAX_DAYS = 30;
+
+  const handleSelectRange = (range: any) => {
+     if (!range?.from || !range?.to) return;
+
+    const diff =
+      (range.to.getTime() - range.from.getTime()) / (1000 * 60 * 60 * 24);
+    if (diff > 30) {
+      setErrorMessage("O intervalo máximo permitido é de 30 dias.");
+      return;
+    }
+
+    setErrorMessage("");
+   
+    setDateRange(range);
+
+    handleSelectFilter()
+  };
 
   const handleCountryRowClick = (
     row: ReportData,
@@ -927,136 +960,163 @@ response = await apiService.getListSitesForUser() as Site[];
       {/* Filters */}
       <Card>
         <CardContent className="p-6">
-          <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 items-end">
+            <div className="space-y-4">
+             
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 items-end">
+                <div className="space-y-2">
+                  <Label>Projeto</Label>
+                  <Select
+                    value={siteSelected}
+                    onValueChange={(v) => handleSelectFilter(v, "site")}
+                  >
+                    <SelectTrigger className="w-[220px]">
+                      <SelectValue placeholder="Selecione um site" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {activeViewSites.map((s) => (
+                        <SelectItem key={s.id} value={s.site}>
+                          {s.site}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>PostId</Label>
+                  <Input
+                    id="postid-filter"
+                    type="text"
+                    disabled={apiData.length === 0}
+                    value={postIdSelected}
+                    placeholder="Filtrar por PostID"
+                    onChange={(e) => {
+                      setPostIdSelected(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                <Label>Período</Label>
 
-  {/* Projeto */}
-  <div className="space-y-2">
-    <Label>Projeto</Label>
-    <Select
-      value={siteSelected}
-      onValueChange={(v) => handleSelectFilter(v, "site")}
-    >
-      <SelectTrigger className="w-[220px]">
-        <SelectValue placeholder="Selecione um site" />
-      </SelectTrigger>
-      <SelectContent>
-        {activeViewSites.map((s) => (
-          <SelectItem key={s.id} value={s.site}>
-            {s.site}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  </div>
+              <div className="flex items-center gap-2">
 
-  {/* Período + Botão lado a lado */}
+                  {/* Date Picker */}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-[220px] justify-start text-left font-normal",
+                          !dateRange.from && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
 
-  {/* PostId */}
-  <div className="space-y-2">
-    <Label>PostId</Label>
-    <Input
-      id="postid-filter"
-      type="text"
-      disabled={apiData.length === 0}
-      value={postIdSelected}
-      placeholder="Filtrar por PostID"
-      onChange={(e) => {
-        setPostIdSelected(e.target.value);
-        setCurrentPage(1);
-      }}
-    />
-  </div>
-    <div className="space-y-2">
-    <Label>Período</Label>
+                        {dateRange.from ? (
+                          dateRange.to ? (
+                            <>
+                              {format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })} -{" "}
+                              {format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })}
+                            </>
+                          ) : (
+                            format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
+                          )
+                        ) : (
+                          "Selecionar período"
+                        )}
+                      </Button>
+                    </PopoverTrigger>
 
-    <div className="flex items-center gap-2">
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            className={cn(
-              "w-[220px] justify-start text-left font-normal",
-              !dateRange.from && "text-muted-foreground"
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {dateRange.from ? (
-              dateRange.to ? (
-                <>
-                  {format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })} -{" "}
-                  {format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })}
-                </>
-              ) : (
-                format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
-              )
-            ) : (
-              "Selecionar período"
-            )}
-          </Button>
-        </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={dateRange.from}
+                        selected={{
+                          from: dateRange.from ?? undefined,
+                          to: dateRange.to ?? undefined,
+                        }}
+                        onSelect={handleSelectRange}
+                        numberOfMonths={2}
+                        locale={ptBR}
+                      />
+                    </PopoverContent>
+                  </Popover>
 
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-  initialFocus
-  mode="range"
-  defaultMonth={dateRange.from}
-  selected={{
-    from: dateRange.from ?? undefined,
-    to: dateRange.to ?? undefined,
-  }}
-  onSelect={(range) => {
-    if (!range?.from || !range?.to) return;
-    setDateRange(range);
-  }}
-  numberOfMonths={2}
-  disabled={apiData.length === 0}
-  locale={ptBR}
-/>
+                  {/* Botão Filtrar */}
+                  <button
+                    onClick={handleSelectFilter}
+                    disabled={!!error || isLoading}
+                    className={cn(
+                      "px-4 py-2 bg-primary text-primary-foreground rounded-md",
+                      (error || isLoading)
+                        ? "opacity-50 cursor-not-allowed"
+                        : "hover:bg-primary/90"
+                    )}
+                  >
+                    {isLoading ? "Buscando..." : "Filtrar"}
+                  </button>
+                </div>
+                {errorMessage?.length && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errorMessage}
+                  </p>
+                )}
+              </div>
+            </div>
 
-        </PopoverContent>
-      </Popover>
+             <div>
+                <div className="flex items-center gap-2">
+                  <label>Periodos padrão</label>
+  <button
+    disabled={siteSelected.length === 0}
+    onClick={() => handleSelectRange(createRange(7))}
+    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
+  >
+    Últimos 7 dias
+  </button>
 
-      {/* Botão Filtrar ao lado */}
-      <button
-        onClick={() => handleSelectFilter()}
-        className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
-      >
-        Filtrar
-      </button>
-    </div>
-  </div>
+  <button
+   disabled={siteSelected.length === 0}
+    onClick={() => handleSelectRange(createRange(30))}
+    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
+  >
+    Últimos 30 dias
+  </button>
 
+  <button
+   disabled={siteSelected.length === 0}
+    onClick={() => handleSelectRange(getTodayRange())}
+    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
+  >
+    Hoje
+  </button>
 </div>
 
-
-            {/* Hide Zeros Switch */}
-            {/* <div className="flex items-center space-x-2">
-              <Switch
-                id="hide-zeros"
-                checked={hideZeros}
-                onCheckedChange={setHideZeros}
-              />
-              <Label htmlFor="hide-zeros">Ocultar zerados</Label>
-            </div> */}
+              </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Reports Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Relatório de Performance</CardTitle>
-        </CardHeader>
-        <CardContent>
-        <div className="w-full overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400" style={{maxWidth: '980px'}}>
-            <div className="min-w-max">
-              {apiData.length === 0 ? (
-                <p>Selecione uma conta</p>
-              ): (
-              <>
-              <Table>
-                <TableHeader>
+   <Card>
+  <CardHeader>
+    <CardTitle>Relatório de Performance</CardTitle>
+  </CardHeader>
+
+  <CardContent>
+
+    {/* CONTAINER RESPONSÁVEL PELA SCROLLBAR */}
+  <div className="w-full overflow-x-auto border rounded-md">
+    <div className="relative w-full overflow-x-auto">
+
+            
+        {apiData.length === 0 ? (
+          <p>Selecione uma conta</p>
+        ) : (
+          <>
+            <Table className="min-w-max">
+                    <TableHeader>
                   <TableRow>
                     <TableHead
                       className="cursor-pointer hover:bg-muted/50"
@@ -1483,15 +1543,18 @@ response = await apiService.getListSitesForUser() as Site[];
                     </>
                   ))}
                 </TableBody>
-              </Table>
-              </>
-            )}
-            </div>
-          </div>
-          {/* Pagination */}
-          {renderPagination()}
-        </CardContent>
-      </Card>
+            </Table>
+          </>
+        )}
+
+      </div>
+
+    </div>
+
+    {renderPagination()}
+  </CardContent>
+</Card>
+
     </div>
   );
 }

@@ -30,8 +30,10 @@ import {
 } from "@/components/ui/select";
 
 export default function InvestorsPage() {
- const [investors, setInvestors] = useState<any>([]);
- const [editingId, setEditingId] = useState<number | null>(null);
+  const [investors, setInvestors] = useState<any>([]);
+  const [roundsList, setRoundsList] = useState<any>([]);
+  const [statusList, setStatusList] = useState<any>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
 
   const fetchListInvestor = async () => {
@@ -39,9 +41,23 @@ export default function InvestorsPage() {
     setInvestors(response);
   }
 
-useEffect(() => {
-  fetchListInvestor()
-}, [])
+  const fetchRoundsInvestor = async () => {
+    const response = await apiService.getRoundsInvestor();
+    setRoundsList(response);
+  }
+
+  const fetchStatusInvestor = async () => {
+    const response = await apiService.geStatusInvestor();
+    setStatusList(response);
+  }
+
+  
+
+  useEffect(() => {
+    fetchRoundsInvestor();
+    fetchStatusInvestor();
+    fetchListInvestor();
+  }, [])
 
 const handleEdit = (investor: any) => {
   setEditingId(investor.id);
@@ -132,8 +148,6 @@ const handleUpdate = async (e: React.FormEvent) => {
   initialAmount: parseDollar(form.initialAmount)
 };
 
-  console.log("Atualizando:", payload);
-
   await apiService.postUpdateInvestor(payload);
 
   alert("Investidor atualizado com sucesso!");
@@ -212,8 +226,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     return;
   }
 
-  console.log("Dados enviados:", form);
-const payload = {
+ const payload = {
   ...form,
   initialAmount: parseDollar(form.initialAmount).toString()
 };
@@ -236,8 +249,10 @@ const payload = {
   });
 };
 
-  const filtered: any = investors.filter((i: any) =>
-    i.name.toLowerCase().includes(search.toLowerCase())
+
+  const filtered: any = investors.filter((i: any) => {
+    return i.name.toLowerCase().includes(search.toLowerCase())
+  }
   );
 
   return (
@@ -368,6 +383,7 @@ const payload = {
 
               <Select
                 value={form.round}
+                disabled={roundsList.length === 0}
                 onValueChange={(v) => setForm((p) => ({ ...p, round: v }))}
               >
                 <SelectTrigger className="w-full">   {/* 👈 resolver alinhamento */}
@@ -375,8 +391,11 @@ const payload = {
                 </SelectTrigger>
 
                 <SelectContent>
-                  <SelectItem value="1">Rodada 1</SelectItem>
-                  <SelectItem value="2">Rodada 2</SelectItem>
+                  {roundsList.map((item: any) => {
+                    return (
+                     <SelectItem value={item.id}>{item.round}</SelectItem>
+                    )
+                  })}
                 </SelectContent>
               </Select>
             </div>
@@ -386,15 +405,19 @@ const payload = {
 
               <Select
                 value={form.roundStatus}
+                disabled={statusList.length === 0}
                 onValueChange={(v) => setForm((p) => ({ ...p, roundStatus: v }))}
               >
                 <SelectTrigger className="w-full">   {/* 👈 resolver alinhamento */}
-                  <SelectValue placeholder="Selecione a rodada" />
+                  <SelectValue placeholder="Selecione o status" />
                 </SelectTrigger>
-
                 <SelectContent>
-                  <SelectItem value="1">Investido</SelectItem>
-                  <SelectItem value="2">Aguardando</SelectItem>
+                  {statusList.map((item: any) => {
+                  
+                    return (
+                    <SelectItem value={item.id}>{item.status}</SelectItem>
+                    )
+                  })}
                 </SelectContent>
               </Select>
             </div>
@@ -470,15 +493,16 @@ const payload = {
                 <TableHead>Nome</TableHead>
                 <TableHead>CPF/CNPJ</TableHead>
                 <TableHead>Empresa</TableHead>
-                <TableHead>Rendimento mensal</TableHead>
+                {/* <TableHead>Rendimento mensal</TableHead>
                 <TableHead>Investimento inicial</TableHead>
-                <TableHead>Rodada</TableHead>
+                <TableHead>Rodada</TableHead> */}
                 <TableHead>Ações</TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
               {filtered.map((investor: any) => {
+                console.log(investor)
                 const isOpen = expandedId === investor.id;
 
                 return (
@@ -497,11 +521,11 @@ const payload = {
                       </TableCell>
 
                       <TableCell>{investor.name}</TableCell>
-                      <TableCell>{investor.cpfCnpj}</TableCell>
-                      <TableCell>{investor.company || "-"}</TableCell>
-                      <TableCell>{investor.monthlyReturn}%</TableCell>
-                      <TableCell>R$ {investor.initialAmount}</TableCell>
-                      <TableCell>{investor.round}</TableCell>
+                      <TableCell>{investor.cpf || investor.company.cnpj}</TableCell>
+                      <TableCell>{investor.company.name || "-"}</TableCell>
+                      {/* <TableCell>{investor.investment[0].monthly_return}%</TableCell>
+                      <TableCell>R$ {investor.investment[0].value}</TableCell>
+                      <TableCell>{investor.investment[0].round}</TableCell> */}
 
                       <TableCell>
                         <DropdownMenu>
@@ -524,17 +548,18 @@ const payload = {
                     {isOpen && (
                       <TableRow>
                         <TableCell colSpan={8}>
-                          <div className="p-4 bg-muted rounded-lg">
+                          {/* <div className="p-4 bg-muted rounded-lg">
                             <PerformanceChartsInvestor
                               accumulatedAssets={
-                                investor.performance.accumulatedAssets
+                                []
                               }
                               profitability={
-                                investor.performance.profitability
+                                []
                               }
                             />
-                          </div>
+                          </div> */}
                         </TableCell>
+                      <TableCell>otijeoiwtns</TableCell>
                       </TableRow>
                     )}
                   </>

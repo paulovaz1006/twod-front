@@ -156,8 +156,6 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
     return;
   }
 
-  console.log('Dados enviados:', retiradaForm);
-
   await apiService.postSendWithdraw(retiradaForm)
   // Aqui você envia para sua API:
   // await fetch('/api/retirada', {

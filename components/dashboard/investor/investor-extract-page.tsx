@@ -155,7 +155,6 @@ const handleRetiradaSubmit = (e: React.FormEvent) => {
     return;
   }
 
-  console.log('Dados enviados:', retiradaForm);
 
   // Aqui você envia para sua API:
   // await fetch('/api/retirada', {

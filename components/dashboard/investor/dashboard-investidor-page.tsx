@@ -126,13 +126,11 @@ export default function DashboardInvestidorPage() {
 
    const fetchProfiability = async () => {
     const dataMainInfos: any = await apiService.getProfiability();
-    console.log(dataMainInfos)
     setProfitability(dataMainInfos);
   }
 
   const fetchProfileInvestor = async () => {
     const dataMainInfos: any = await apiService.getProfileInvestor();
-    console.log(dataMainInfos)
     setProfileInvestor(dataMainInfos);
   }
 
