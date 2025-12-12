@@ -410,7 +410,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
   }
 
   async getMainInfos() {
-     let url = `${this.baseURL}/investor/main-infos/`;
+     let url = `${this.baseURL}/investor/main-infos`;
 
     const response = await fetch(url, {
       method: 'GET',

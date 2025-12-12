@@ -128,6 +128,8 @@ interface ReportData {
   cpc: number;
   countries: CountryData[];
   countriesTotals: number;
+  roi: number;
+  profit: number;
 }
 
 interface Site {
@@ -204,9 +206,11 @@ const getTodayRange = () => {
   return { from: today, to: today };
 }
 
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  // const [itemsPerPage] = useState(1000);
+  // Infinite scroll state
+  const [displayedItems, setDisplayedItems] = useState(3);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const observerTarget = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [activeViewSites, setActiveViewSites] = useState<Site[]>([]);
 
   // Export columns configuration
@@ -244,7 +248,7 @@ const exportColumns = [
    if (dateRange.from && dateRange.to) {
     setIsLoading(true);
 
-      setCurrentPage(1);
+      setDisplayedItems(3);
       setDataLoaded(false);
       await loadCampaignData();
       setIsLoading(false);
@@ -253,7 +257,7 @@ const exportColumns = [
 
 
   const handleFilterCampaigns = () => {
-    setCurrentPage(1); 
+    setDisplayedItems(3); 
     setDataLoaded(false); 
   };
 
@@ -313,22 +317,13 @@ useEffect(() => {
   }
 }, [siteSelected]);
 
-// const goToPage = (page: number) => {
-//   setCurrentPage(() => {
-//     const safePage = Math.max(1, Math.min(page, totalPages));
-//     return safePage;
-//   });
-// };
-
-const goToPage = (page: number) => {
-  if (page < 1 || page > totalPages) return;
-  setCurrentPage(page);
-};
   // Handle refresh button click
   const handleRefresh = () => {
+    setDisplayedItems(3);
     loadCampaignData(true);
   };
 
+ 
   // Handle export button click
 const handleExport = () => {
   if (!sortedData || sortedData.length === 0) {
@@ -360,7 +355,9 @@ const handleExport = () => {
       impressions: campaign.impressions,
       cpc: campaign.cpc,
       countriesTotals: campaign.countriesTotals,
-      countries: campaign.countries, // Empty countries array as requested
+      countries: campaign.countries,
+      roi: campaign.roi,
+      profit: campaign.profit,
     }));
   };
 
@@ -517,19 +514,8 @@ const filteredData = reportData.filter((item) => {
     return sortOrder === 'asc' ? aNum - bNum : bNum - aNum;
   });
 
-  // Pagination calculations
-  const totalItems = sortedData.length;
-  // const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  // const currentData = sortedData.slice(startIndex, endIndex);
-
-  // const totalPages = Math.ceil(apiData.length / itemsPerPage);
-  const totalPages = Math.ceil(sortedData.length / itemsPerPage);
-const currentData = sortedData.slice(
-  (currentPage - 1) * itemsPerPage,
-  currentPage * itemsPerPage
-);
+  // Current data for display (infinite scroll)
+  const currentData = sortedData.slice(0, displayedItems);
   const { hasPermission } = usePermissions();
  const isAdmin = hasPermission("dashboard", "create", "admin");
   const fetchListSitesActiveView = async () => {
@@ -540,17 +526,50 @@ response = await apiService.getListSitesActiveView() as Site[];
     } else {
 response = await apiService.getListSitesForUser() as Site[];
     }
+    
 
     setActiveViewSites(response)
   }
+
+   // Infinite scroll observer
+  useEffect(() => {
+    if (!observerTarget.current || !scrollContainerRef.current) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && displayedItems < sortedData.length && !isLoadingMore) {
+          setIsLoadingMore(true);
+          setTimeout(() => {
+            setDisplayedItems(prev => Math.min(prev + 3, sortedData.length));
+            setIsLoadingMore(false);
+          }, 300);
+        }
+      },
+      { 
+        root: scrollContainerRef.current,
+        threshold: 0.1,
+        rootMargin: '100px'
+      }
+    );
+
+    const currentTarget = observerTarget.current;
+    observer.observe(currentTarget);
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [displayedItems, sortedData.length, isLoadingMore]);
+
 
   useEffect(() => {
     fetchListSitesActiveView();
   }, []);
 
-  // Reset to first page when filters change
+  // Reset displayed items when filters change
   useEffect(() => {
-    setCurrentPage(1);
+    setDisplayedItems(3);
   }, [projectFilter, typeFilter, hideZeros, sortOrder]);
 
   // const handleMainRowClick = (row: ReportData) => {
@@ -692,110 +711,6 @@ response = await apiService.getListSitesForUser() as Site[];
       );
     }
     return null;
-  };
-
-  // Pagination component
-  const renderPagination = () => {
-    const getVisiblePages = () => {
-      const delta = 4; // Number of pages to show on each side of current page
-      const range = [];
-      const rangeWithDots = [];
-
-      for (
-        let i = Math.max(2, currentPage - delta);
-        i <= Math.min(totalPages - 1, currentPage + delta);
-        i++
-      ) {
-        range.push(i);
-      }
-
-      if (currentPage - delta > 2) {
-        rangeWithDots.push(1, '...');
-      } else {
-        rangeWithDots.push(1);
-      }
-
-      rangeWithDots.push(...range);
-
-      if (currentPage + delta < totalPages - 1) {
-        rangeWithDots.push('...', totalPages);
-      } else if (totalPages > 1) {
-        rangeWithDots.push(totalPages);
-      }
-
-      return rangeWithDots;
-    };
-
-    return (
-      <div className="flex items-center justify-between space-x-2 py-4">
-        <div className="text-sm text-muted-foreground">
-          Mostrando {itemsPerPage} resultados. Página atual {currentPage} de{' '}
-          {totalPages}
-        </div>
-
-        <div className="flex items-center space-x-2">
-          {/* First Page */}
-         <Button
-          variant="outline"
-          size="sm"
-          onClick={() => goToPage(1)}
-          disabled={currentPage === 1}
-        >
-          <ChevronsLeft className="h-4 w-4" />
-        </Button>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => goToPage(currentPage - 1)}
-          disabled={currentPage === 1}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-
-          {/* Page Numbers */}
-          <div className="flex items-center space-x-1">
-            {getVisiblePages().map((page, index) => (
-              <div key={index}>
-                {page === '...' ? (
-                  <span className="px-3 py-2 text-sm text-muted-foreground">
-                    ...
-                  </span>
-                ) : (
-                  <Button
-                    variant={currentPage === page ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => goToPage(Number(page))}
-                    className="min-w-[40px]"
-                  >
-                    {page}
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Next Page */}
-         <Button
-            variant="outline"
-            size="sm"
-            onClick={() => goToPage(currentPage + 1)}
-            disabled={currentPage === totalPages}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => goToPage(totalPages)}
-            disabled={currentPage === totalPages}
-          >
-            <ChevronsRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-    );
   };
 
   if (loading) {
@@ -995,7 +910,7 @@ response = await apiService.getListSitesForUser() as Site[];
           placeholder="Filtrar por PostID"
           onChange={(e) => {
             setPostIdSelected(e.target.value);
-            setCurrentPage(1);
+            setDisplayedItems(3);
           }}
         />
       </div>
@@ -1076,26 +991,38 @@ response = await apiService.getListSitesForUser() as Site[];
       <Label className="text-sm">Períodos padrão</Label>
 
       <button
-        disabled={siteSelected.length === 0}
+        disabled={siteSelected.length === 0 || isLoading}
         onClick={() => handleSelectRange(createRange(7))}
-        className="px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40"
+        className={cn(
+          "px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2",
+          isLoading && "cursor-not-allowed"
+        )}
       >
+        {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
         Últimos 7 dias
       </button>
 
       <button
-        disabled={siteSelected.length === 0}
+        disabled={siteSelected.length === 0 || isLoading}
         onClick={() => handleSelectRange(createRange(30))}
-        className="px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40"
+        className={cn(
+          "px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2",
+          isLoading && "cursor-not-allowed"
+        )}
       >
+        {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
         Últimos 30 dias
       </button>
 
       <button
-        disabled={siteSelected.length === 0}
+        disabled={siteSelected.length === 0 || isLoading}
         onClick={() => handleSelectRange(getTodayRange())}
-        className="px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40"
+        className={cn(
+          "px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2",
+          isLoading && "cursor-not-allowed"
+        )}
       >
+        {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
         Hoje
       </button>
     </div>
@@ -1113,11 +1040,18 @@ response = await apiService.getListSitesForUser() as Site[];
   <CardContent>
 
     {/* CONTAINER RESPONSÁVEL PELA SCROLLBAR */}
-  <div className="w-full overflow-x-auto border rounded-md">
-    <div className="relative w-full overflow-x-auto">
+  <div className="w-full border rounded-md">
+    <div ref={scrollContainerRef} className="relative w-full max-h-[600px] overflow-auto">
 
             
-        {apiData.length === 0 ? (
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="flex items-center space-x-2">
+              <RefreshCw className="w-6 h-6 animate-spin text-muted-foreground" />
+              <span className="text-muted-foreground">Carregando dados...</span>
+            </div>
+          </div>
+        ) : apiData.length === 0 ? (
           <p>Selecione uma conta</p>
         ) : (
           <>
@@ -1232,11 +1166,31 @@ response = await apiService.getListSitesForUser() as Site[];
                         {getSortIcon('ctr')}
                       </div>
                     </TableHead>
+                    <TableHead
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => handleSort('ctr')}
+                    >
+                      <div className="flex items-center space-x-1">
+                        <span>Lucro total</span>
+                        {getSortIcon('ctr')}
+                      </div>
+                    </TableHead>
+                    <TableHead
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => handleSort('ctr')}
+                    >
+                      <div className="flex items-center space-x-1">
+                        <span>ROI</span>
+                        {getSortIcon('ctr')}
+                      </div>
+                    </TableHead>
                     <TableHead>Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {currentData.map((row) => (
+                  {currentData.map((row) => {
+                    console.log('Rendering row:', row);
+                    return (
                     <>
                       <TableRow
                         key={row.id}
@@ -1279,15 +1233,16 @@ response = await apiService.getListSitesForUser() as Site[];
                         <TableCell>
                           {formatCurrency(row.ecpm)}
                         </TableCell>
-                        {/* <TableCell>
-                        {row.profit}
-                        </TableCell>
-                        <TableCell>
-                        {row.roi}
-                        </TableCell> */}
                         <TableCell>
                         {row.impressions}
                         </TableCell>
+                        <TableCell>
+                        {formatCurrency(row.profit)}
+                        </TableCell>
+                        <TableCell>
+                        {Number(row.roi.toFixed(2))}%
+                        </TableCell> 
+                        
                         {/* <TableCell>
                           <Button
                             variant="ghost"
@@ -1377,7 +1332,7 @@ response = await apiService.getListSitesForUser() as Site[];
                                                 : 'text-gray-600'
                                             } bg-blue-50 dark:bg-blue-900/20`}
                                           >
-                                            {data.profit.toFixed(2)}%
+                                            {formatCurrency(data.profit)}
                                           </TableCell>
                                           <TableCell
                                             className={`text-center font-bold ${
@@ -1547,17 +1502,36 @@ response = await apiService.getListSitesForUser() as Site[];
                         // </TableRow>
                       )}
                     </>
-                  ))}
+                  )})}
                 </TableBody>
             </Table>
+
+            {/* Infinite scroll indicator and trigger */}
+            {displayedItems < sortedData.length && (
+              <div ref={observerTarget} className="flex items-center justify-center py-4 bg-muted/20">
+                {isLoadingMore ? (
+                  <div className="flex items-center space-x-2 text-muted-foreground">
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Carregando mais resultados...</span>
+                  </div>
+                ) : (
+                  <div className="text-sm text-muted-foreground">
+                    Mostrando {displayedItems} de {sortedData.length} resultados
+                  </div>
+                )}
+              </div>
+            )}
+            {displayedItems >= sortedData.length && sortedData.length > 0 && (
+              <div className="text-center text-sm text-muted-foreground py-4 bg-muted/20">
+                Todos os {sortedData.length} resultados foram carregados
+              </div>
+            )}
           </>
         )}
 
       </div>
 
     </div>
-
-    {renderPagination()}
   </CardContent>
 </Card>
 

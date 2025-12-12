@@ -29,7 +29,7 @@ export default function MetricsCardsInvestor({ data }: any) {
       // description: 'vs. período anterior',
     },
     {
-      title: 'Total para retirada',
+      title: 'Total disponivel',
       value: formatCurrency(data.totalWithdraw),
       icon: MousePointer,
       trend: '+8.2%',
