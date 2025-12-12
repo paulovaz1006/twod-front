@@ -131,12 +131,12 @@ interface ReportData {
 }
 
 interface Site {
-  id: string,
-  user_id: string,
-  site: string,
-  in_active_view: boolean,
-  created_at: string,
-  updated_at: string
+  id: string;
+  user_id: string;
+  site: string;
+  in_active_view: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 interface ChartData {
@@ -160,7 +160,7 @@ export default function ReportsAdvancedPage() {
   const { exportToCSV, formatters } = useExport();
   const { rates: currencyRates, loading: currencyLoading } = useCurrency();
   const [loading, setLoading] = useState(true);
-  const [postIdSelected, setPostIdSelected] = useState("");
+  const [postIdSelected, setPostIdSelected] = useState('');
 
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -173,10 +173,10 @@ export default function ReportsAdvancedPage() {
 
   const [apiData, setApiData] = useState<CampaignMetric[]>([]);
   const [error, setError] = useState<string | null>(null);
-   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
   const loadingRef = useRef(false);
-  const [siteSelected, setSiteSelected] = useState("");
+  const [siteSelected, setSiteSelected] = useState('');
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -191,18 +191,18 @@ export default function ReportsAdvancedPage() {
     null
   );
 
-const createRange = (days: number) => {
-  const end = new Date();
-  const start = new Date();
-  start.setDate(start.getDate() - days);
-  return { from: start, to: end };
-}
+  const createRange = (days: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - days);
+    return { from: start, to: end };
+  };
 
-// Hoje
-const getTodayRange = () => {
-  const today = new Date();
-  return { from: today, to: today };
-}
+  // Hoje
+  const getTodayRange = () => {
+    const today = new Date();
+    return { from: today, to: today };
+  };
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -210,53 +210,59 @@ const getTodayRange = () => {
   const [activeViewSites, setActiveViewSites] = useState<Site[]>([]);
 
   // Export columns configuration
-const exportColumns = [
-  { key: 'id', label: 'PostId' },
-  { key: 'url', label: 'URL', formatter: formatters.text },
-  { key: 'segment', label: 'Nicho', formatter: formatters.text },
+  const exportColumns = [
+    { key: 'id', label: 'PostId' },
+    { key: 'url', label: 'URL', formatter: formatters.text },
+    { key: 'segment', label: 'Nicho', formatter: formatters.text },
 
-  // Corrigido — era formatter: 10 (erro)
-  { key: 'countriesTotals', label: 'Países', formatter: formatters.number },
+    // Corrigido — era formatter: 10 (erro)
+    { key: 'countriesTotals', label: 'Países', formatter: formatters.number },
 
-  // Corrigido — seu dado real chama "totalRevenue"
-  { key: 'totalRevenue', label: 'Receita TOTAL', formatter: formatters.currency },
+    // Corrigido — seu dado real chama "totalRevenue"
+    {
+      key: 'totalRevenue',
+      label: 'Receita TOTAL',
+      formatter: formatters.currency,
+    },
 
-  { key: 'totalInvestment', label: 'Investimento TOTAL', formatter: formatters.currency },
-  { key: 'cpc', label: 'CPC', formatter: formatters.currency },
+    {
+      key: 'totalInvestment',
+      label: 'Investimento TOTAL',
+      formatter: formatters.currency,
+    },
+    { key: 'cpc', label: 'CPC', formatter: formatters.currency },
 
-  // CTR deve ser percentual
-  { key: 'ctr', label: 'CTR', formatter: formatters.percentage },
+    // CTR deve ser percentual
+    { key: 'ctr', label: 'CTR', formatter: formatters.percentage },
 
-  { key: 'ecpm', label: 'eCPM', formatter: formatters.currency },
+    { key: 'ecpm', label: 'eCPM', formatter: formatters.currency },
 
-  { key: 'profit', label: 'Lucro', formatter: formatters.currency },
-  { key: 'roi', label: 'ROI', formatter: formatters.currency },
+    { key: 'profit', label: 'Lucro', formatter: formatters.currency },
+    { key: 'roi', label: 'ROI', formatter: formatters.currency },
 
-  // CTR e ROI já estão convertidos, então:
-  { key: 'impressions', label: 'Impressões', formatter: formatters.number },
-];
+    // CTR e ROI já estão convertidos, então:
+    { key: 'impressions', label: 'Impressões', formatter: formatters.number },
+  ];
 
- const handleSelectFilter = async (range?: any, typeSelect?: string) => {
-  if (typeSelect === "site") {
-    setSiteSelected(range);
-  }
+  const handleSelectFilter = async (range?: any, typeSelect?: string) => {
+    if (typeSelect === 'site') {
+      setSiteSelected(range);
+    }
 
-   if (dateRange.from && dateRange.to) {
-    setIsLoading(true);
+    if (dateRange.from && dateRange.to) {
+      setIsLoading(true);
 
       setCurrentPage(1);
       setDataLoaded(false);
       await loadCampaignData();
       setIsLoading(false);
     }
-};
-
-
-  const handleFilterCampaigns = () => {
-    setCurrentPage(1); 
-    setDataLoaded(false); 
   };
 
+  const handleFilterCampaigns = () => {
+    setCurrentPage(1);
+    setDataLoaded(false);
+  };
 
   const loadCampaignData = async (isRefresh = false) => {
     if (!isAuthenticated) {
@@ -277,8 +283,11 @@ const exportColumns = [
         loadingRef.current = true;
       }
       setError(null);
-      if (siteSelected.trim() !== "") {
-        const data = await apiService.getCampaignMetrics(siteSelected, dateRange);
+      if (siteSelected.trim() !== '') {
+        const data = await apiService.getCampaignMetrics(
+          siteSelected,
+          dateRange
+        );
         setApiData(data);
         setSiteSelected(siteSelected);
       }
@@ -297,53 +306,51 @@ const exportColumns = [
 
   useEffect(() => {
     if (isAuthenticated && !dataLoaded) {
-      setLoading(false)
+      setLoading(false);
     }
   }, [isAuthenticated, dataLoaded]);
 
-// useEffect(() => {
-//   if (siteSelected !== "") {
-//     loadCampaignData();
-//   }
-// }, [siteSelected]);
+  // useEffect(() => {
+  //   if (siteSelected !== "") {
+  //     loadCampaignData();
+  //   }
+  // }, [siteSelected]);
 
-useEffect(() => {
-  if (siteSelected && dateRange.from && dateRange.to) {
-    loadCampaignData();
-  }
-}, [siteSelected]);
+  useEffect(() => {
+    if (siteSelected && dateRange.from && dateRange.to) {
+      loadCampaignData();
+    }
+  }, [siteSelected]);
 
-// const goToPage = (page: number) => {
-//   setCurrentPage(() => {
-//     const safePage = Math.max(1, Math.min(page, totalPages));
-//     return safePage;
-//   });
-// };
+  // const goToPage = (page: number) => {
+  //   setCurrentPage(() => {
+  //     const safePage = Math.max(1, Math.min(page, totalPages));
+  //     return safePage;
+  //   });
+  // };
 
-const goToPage = (page: number) => {
-  if (page < 1 || page > totalPages) return;
-  setCurrentPage(page);
-};
+  const goToPage = (page: number) => {
+    if (page < 1 || page > totalPages) return;
+    setCurrentPage(page);
+  };
   // Handle refresh button click
   const handleRefresh = () => {
     loadCampaignData(true);
   };
 
   // Handle export button click
-const handleExport = () => {
-  if (!sortedData || sortedData.length === 0) {
-    console.warn("Nenhum dado para exportar");
-    return;
-  }
+  const handleExport = () => {
+    if (!sortedData || sortedData.length === 0) {
+      console.warn('Nenhum dado para exportar');
+      return;
+    }
 
-  exportToCSV(sortedData, exportColumns, {
-    filename: 'relatorios-campanhas.csv',
-    includeTimestamp: true,
-    useBrazilianFormat: true,
-  });
-};
-
-
+    exportToCSV(sortedData, exportColumns, {
+      filename: 'relatorios-campanhas.csv',
+      includeTimestamp: true,
+      useBrazilianFormat: true,
+    });
+  };
 
   // Convert API data to ReportData format
   const convertApiDataToReportData = (
@@ -372,14 +379,14 @@ const handleExport = () => {
   ).sort();
 
   const mockCountries = [
-  { id: 1, name: "Brasil", value: 1200 },
-  { id: 2, name: "México", value: 850 },
-  { id: 3, name: "Argentina", value: 420 },
-];
+    { id: 1, name: 'Brasil', value: 1200 },
+    { id: 2, name: 'México', value: 850 },
+    { id: 3, name: 'Argentina', value: 420 },
+  ];
 
   const handleMainRowClick = (rowId: number) => {
-    setExpandedRowId(prev => (prev === rowId ? null : rowId));
-  }
+    setExpandedRowId((prev) => (prev === rowId ? null : rowId));
+  };
 
   // const generateChartData = (
   //   metric: string,
@@ -405,35 +412,35 @@ const handleExport = () => {
   //   return data;
   // };
 
-const generateChartData = (
-  metric: string,
-  value: number,
-  countryName?: string
-): ChartData[] => {
-  const mockDates = [
-    "01/01",
-    "02/01",
-    "03/01",
-    "04/01",
-    "05/01",
-    "06/01",
-    "07/01",
-    "08/01",
-    "09/01",
-    "10/01",
-    "11/01",
-    "12/01",
-    "13/01",
-    "14/01",
-    "15/01",
-  ];
+  const generateChartData = (
+    metric: string,
+    value: number,
+    countryName?: string
+  ): ChartData[] => {
+    const mockDates = [
+      '01/01',
+      '02/01',
+      '03/01',
+      '04/01',
+      '05/01',
+      '06/01',
+      '07/01',
+      '08/01',
+      '09/01',
+      '10/01',
+      '11/01',
+      '12/01',
+      '13/01',
+      '14/01',
+      '15/01',
+    ];
 
-  return mockDates.map((date, index) => ({
-    date,
-    value: 10 + index * 5, // crescimento previsível
-    label: countryName ? `${metric} (${countryName})` : "Brazil",
-  }));
-};
+    return mockDates.map((date, index) => ({
+      date,
+      value: 10 + index * 5, // crescimento previsível
+      label: countryName ? `${metric} (${countryName})` : 'Brazil',
+    }));
+  };
 
   const generateDetailedTableData = (
     selectedRow: ReportData | CountryData
@@ -467,22 +474,25 @@ const generateChartData = (
     return data;
   };
 
-const filteredData = reportData.filter((item) => {
-  if (hideZeros && (item.totalRevenue === 0 || item.totalInvestment <= 0)) return false;
+  const filteredData = reportData.filter((item) => {
+    if (hideZeros && (item.totalRevenue === 0 || item.totalInvestment <= 0))
+      return false;
 
-  if (
-    projectFilter !== 'all' &&
-    !item.segment.toLowerCase().includes(projectFilter.toLowerCase())
-  )
-    return false;
+    if (
+      projectFilter !== 'all' &&
+      !item.segment.toLowerCase().includes(projectFilter.toLowerCase())
+    )
+      return false;
 
-  // 🔥 Filtro por postId
-  if (postIdSelected.trim() !== "" && !String(item.id).includes(postIdSelected))
-    return false;
+    // 🔥 Filtro por postId
+    if (
+      postIdSelected.trim() !== '' &&
+      !String(item.id).includes(postIdSelected)
+    )
+      return false;
 
-  return true;
-});
-
+    return true;
+  });
 
   const sortedData = [...filteredData].sort((a, b) => {
     const aValue = a[sortColumn];
@@ -526,23 +536,23 @@ const filteredData = reportData.filter((item) => {
 
   // const totalPages = Math.ceil(apiData.length / itemsPerPage);
   const totalPages = Math.ceil(sortedData.length / itemsPerPage);
-const currentData = sortedData.slice(
-  (currentPage - 1) * itemsPerPage,
-  currentPage * itemsPerPage
-);
+  const currentData = sortedData.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
   const { hasPermission } = usePermissions();
- const isAdmin = hasPermission("dashboard", "create", "admin");
+  const isAdmin = hasPermission('dashboard', 'create', 'admin');
   const fetchListSitesActiveView = async () => {
-    let response = await apiService.getListSitesForUser() as Site[];
+    let response = (await apiService.getListSitesForUser()) as Site[];
 
     if (isAdmin) {
-response = await apiService.getListSitesActiveView() as Site[];
+      response = (await apiService.getListSitesActiveView()) as Site[];
     } else {
-response = await apiService.getListSitesForUser() as Site[];
+      response = (await apiService.getListSitesForUser()) as Site[];
     }
 
-    setActiveViewSites(response)
-  }
+    setActiveViewSites(response);
+  };
 
   useEffect(() => {
     fetchListSitesActiveView();
@@ -570,20 +580,20 @@ response = await apiService.getListSitesForUser() as Site[];
   const MAX_DAYS = 30;
 
   const handleSelectRange = (range: any) => {
-     if (!range?.from || !range?.to) return;
+    if (!range?.from || !range?.to) return;
 
     const diff =
       (range.to.getTime() - range.from.getTime()) / (1000 * 60 * 60 * 24);
     if (diff > 30) {
-      setErrorMessage("O intervalo máximo permitido é de 30 dias.");
+      setErrorMessage('O intervalo máximo permitido é de 30 dias.');
       return;
     }
 
-    setErrorMessage("");
-   
+    setErrorMessage('');
+
     setDateRange(range);
 
-    handleSelectFilter()
+    handleSelectFilter();
   };
 
   const handleCountryRowClick = (
@@ -727,31 +737,31 @@ response = await apiService.getListSitesForUser() as Site[];
     };
 
     return (
-      <div className="flex items-center justify-between space-x-2 py-4">
-        <div className="text-sm text-muted-foreground">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-4 max-w-full overflow-hidden">
+        <div className="text-sm text-muted-foreground whitespace-nowrap">
           Mostrando {itemsPerPage} resultados. Página atual {currentPage} de{' '}
           {totalPages}
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
           {/* First Page */}
-         <Button
-          variant="outline"
-          size="sm"
-          onClick={() => goToPage(1)}
-          disabled={currentPage === 1}
-        >
-          <ChevronsLeft className="h-4 w-4" />
-        </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => goToPage(1)}
+            disabled={currentPage === 1}
+          >
+            <ChevronsLeft className="h-4 w-4" />
+          </Button>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => goToPage(currentPage - 1)}
-          disabled={currentPage === 1}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage === 1}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
 
           {/* Page Numbers */}
           <div className="flex items-center space-x-1">
@@ -776,7 +786,7 @@ response = await apiService.getListSitesForUser() as Site[];
           </div>
 
           {/* Next Page */}
-         <Button
+          <Button
             variant="outline"
             size="sm"
             onClick={() => goToPage(currentPage + 1)}
@@ -851,24 +861,22 @@ response = await apiService.getListSitesForUser() as Site[];
     );
   }
 
-
   const handleOnChangeProject = async (id: string) => {
     setSiteSelected(id);
-    loadCampaignData(true)
-    
+    loadCampaignData(true);
   };
 
   return (
-    <div className="space-y-6 fade-in">
+    <div className="space-y-6 fade-in max-w-full overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Campanhas</h1>
           <p className="text-muted-foreground">
             Análise detalhada de performance e resultados
           </p>
         </div>
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center gap-2 md:gap-4">
           <Button
             variant="outline"
             onClick={handleRefresh}
@@ -889,9 +897,9 @@ response = await apiService.getListSitesForUser() as Site[];
           </Button>
 
           {/* Currency Rates - Real data */}
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* USD Rate */}
-            <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
+            <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors whitespace-nowrap">
               <DollarSign className="h-4 w-4 text-green-600" />
               <span className="text-sm font-medium">USD</span>
               {currencyLoading ? (
@@ -923,7 +931,7 @@ response = await apiService.getListSitesForUser() as Site[];
             </div>
 
             {/* EUR Rate */}
-            <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
+            <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors whitespace-nowrap">
               <Euro className="h-4 w-4 text-blue-600" />
               <span className="text-sm font-medium">EUR</span>
               {currencyLoading ? (
@@ -960,54 +968,52 @@ response = await apiService.getListSitesForUser() as Site[];
       {/* Filters */}
       <Card>
         <CardContent className="p-6">
-            <div className="space-y-4">
-             
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 items-end">
-                <div className="space-y-2">
-                  <Label>Projeto</Label>
-                  <Select
-                    value={siteSelected}
-                    onValueChange={(v) => handleSelectFilter(v, "site")}
-                  >
-                    <SelectTrigger className="w-[220px]">
-                      <SelectValue placeholder="Selecione um site" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeViewSites.map((s) => (
-                        <SelectItem key={s.id} value={s.site}>
-                          {s.site}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>PostId</Label>
-                  <Input
-                    id="postid-filter"
-                    type="text"
-                    disabled={apiData.length === 0}
-                    value={postIdSelected}
-                    placeholder="Filtrar por PostID"
-                    onChange={(e) => {
-                      setPostIdSelected(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                  />
-                </div>
-                <div className="space-y-2">
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 items-end">
+              <div className="space-y-2">
+                <Label>Projeto</Label>
+                <Select
+                  value={siteSelected}
+                  onValueChange={(v) => handleSelectFilter(v, 'site')}
+                >
+                  <SelectTrigger className="w-[220px]">
+                    <SelectValue placeholder="Selecione um site" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {activeViewSites.map((s) => (
+                      <SelectItem key={s.id} value={s.site}>
+                        {s.site}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>PostId</Label>
+                <Input
+                  id="postid-filter"
+                  type="text"
+                  disabled={apiData.length === 0}
+                  value={postIdSelected}
+                  placeholder="Filtrar por PostID"
+                  onChange={(e) => {
+                    setPostIdSelected(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
                 <Label>Período</Label>
 
-              <div className="flex items-center gap-2">
-
+                <div className="flex items-center gap-2">
                   {/* Date Picker */}
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
                         className={cn(
-                          "w-[220px] justify-start text-left font-normal",
-                          !dateRange.from && "text-muted-foreground"
+                          'w-[220px] justify-start text-left font-normal',
+                          !dateRange.from && 'text-muted-foreground'
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
@@ -1015,14 +1021,21 @@ response = await apiService.getListSitesForUser() as Site[];
                         {dateRange.from ? (
                           dateRange.to ? (
                             <>
-                              {format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })} -{" "}
-                              {format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })}
+                              {format(dateRange.from, 'dd/MM/yyyy', {
+                                locale: ptBR,
+                              })}{' '}
+                              -{' '}
+                              {format(dateRange.to, 'dd/MM/yyyy', {
+                                locale: ptBR,
+                              })}
                             </>
                           ) : (
-                            format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
+                            format(dateRange.from, 'dd/MM/yyyy', {
+                              locale: ptBR,
+                            })
                           )
                         ) : (
-                          "Selecionar período"
+                          'Selecionar período'
                         )}
                       </Button>
                     </PopoverTrigger>
@@ -1048,158 +1061,152 @@ response = await apiService.getListSitesForUser() as Site[];
                     onClick={handleSelectFilter}
                     disabled={!!error || isLoading}
                     className={cn(
-                      "px-4 py-2 bg-primary text-primary-foreground rounded-md",
-                      (error || isLoading)
-                        ? "opacity-50 cursor-not-allowed"
-                        : "hover:bg-primary/90"
+                      'px-4 py-2 bg-primary text-primary-foreground rounded-md',
+                      error || isLoading
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:bg-primary/90'
                     )}
                   >
-                    {isLoading ? "Buscando..." : "Filtrar"}
+                    {isLoading ? 'Buscando...' : 'Filtrar'}
                   </button>
                 </div>
                 {errorMessage?.length && (
-                  <p className="text-red-500 text-sm mt-1">
-                    {errorMessage}
-                  </p>
+                  <p className="text-red-500 text-sm mt-1">{errorMessage}</p>
                 )}
               </div>
             </div>
 
-             <div>
-                <div className="flex items-center gap-2">
-                  <label>Periodos padrão</label>
-  <button
-    disabled={siteSelected.length === 0}
-    onClick={() => handleSelectRange(createRange(7))}
-    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
-  >
-    Últimos 7 dias
-  </button>
+            <div className="max-w-full overflow-hidden">
+              <div className="flex items-center gap-2 flex-wrap">
+                <label className="whitespace-nowrap">Periodos padrão</label>
+                <button
+                  disabled={siteSelected.length === 0}
+                  onClick={() => handleSelectRange(createRange(7))}
+                  className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 whitespace-nowrap"
+                >
+                  Últimos 7 dias
+                </button>
 
-  <button
-   disabled={siteSelected.length === 0}
-    onClick={() => handleSelectRange(createRange(30))}
-    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
-  >
-    Últimos 30 dias
-  </button>
+                <button
+                  disabled={siteSelected.length === 0}
+                  onClick={() => handleSelectRange(createRange(30))}
+                  className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 whitespace-nowrap"
+                >
+                  Últimos 30 dias
+                </button>
 
-  <button
-   disabled={siteSelected.length === 0}
-    onClick={() => handleSelectRange(getTodayRange())}
-    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
-  >
-    Hoje
-  </button>
-</div>
-
+                <button
+                  disabled={siteSelected.length === 0}
+                  onClick={() => handleSelectRange(getTodayRange())}
+                  className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 whitespace-nowrap"
+                >
+                  Hoje
+                </button>
               </div>
+            </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Reports Table */}
-   <Card>
-  <CardHeader>
-    <CardTitle>Relatório de Performance</CardTitle>
-  </CardHeader>
+      <Card className="max-w-full overflow-hidden">
+        <CardHeader>
+          <CardTitle>Relatório de Performance</CardTitle>
+        </CardHeader>
 
-  <CardContent>
-
-    {/* CONTAINER RESPONSÁVEL PELA SCROLLBAR */}
-  <div className="w-full overflow-x-auto border rounded-md">
-    <div className="relative w-full overflow-x-auto">
-
-            
-        {apiData.length === 0 ? (
-          <p>Selecione uma conta</p>
-        ) : (
-          <>
-            <Table className="min-w-max">
+        <CardContent className="max-w-full overflow-hidden">
+          {/* CONTAINER RESPONSÁVEL PELA SCROLLBAR */}
+          <div className="w-full max-w-full overflow-x-auto border rounded-md">
+            <div className="relative w-full max-w-full">
+              {apiData.length === 0 ? (
+                <p>Selecione uma conta</p>
+              ) : (
+                <>
+                  <Table className="w-full table-auto">
                     <TableHeader>
-                  <TableRow>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('id')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>PostID</span>
-                        {getSortIcon('id')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('url')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>URL</span>
-                        {getSortIcon('url')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('segment')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Nicho</span>
-                        {getSortIcon('segment')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('countries')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Paises</span>
-                        {getSortIcon('countries')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('totalRevenue')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Receita TOTAL</span>
-                        {getSortIcon('totalRevenue')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('totalInvestment')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Investimento TOTAL</span>
-                        {getSortIcon('totalInvestment')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('cpc')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>CPC</span>
-                        {getSortIcon('cpc')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ctr')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>CTR</span>
-                        {getSortIcon('ctr')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ecpm')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>eCPM</span>
-                        {getSortIcon('ecpm')}
-                      </div>
-                    </TableHead>
-                    {/* <TableHead
+                      <TableRow>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('id')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>PostID</span>
+                            {getSortIcon('id')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50 max-w-[200px]"
+                          onClick={() => handleSort('url')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>URL</span>
+                            {getSortIcon('url')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50 max-w-[150px]"
+                          onClick={() => handleSort('segment')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Nicho</span>
+                            {getSortIcon('segment')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('countries')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Paises</span>
+                            {getSortIcon('countries')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('totalRevenue')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Receita TOTAL</span>
+                            {getSortIcon('totalRevenue')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('totalInvestment')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Investimento TOTAL</span>
+                            {getSortIcon('totalInvestment')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('cpc')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>CPC</span>
+                            {getSortIcon('cpc')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('ctr')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>CTR</span>
+                            {getSortIcon('ctr')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('ecpm')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>eCPM</span>
+                            {getSortIcon('ecpm')}
+                          </div>
+                        </TableHead>
+                        {/* <TableHead
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() => handleSort('ecpm')}
                     >
@@ -1217,72 +1224,85 @@ response = await apiService.getListSitesForUser() as Site[];
                         {getSortIcon('ecpm')}
                       </div>
                     </TableHead> */}
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ctr')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Impressões</span>
-                        {getSortIcon('ctr')}
-                      </div>
-                    </TableHead>
-                    <TableHead>Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {currentData.map((row) => (
-                    <>
-                      <TableRow
-                        key={row.id}
-                        className={cn(
-                          "hover:bg-muted/50 cursor-pointer transition-colors border-b"
-                        )}
-                        onClick={() => handleMainRowClick(Number(row.id)
-                        )}
-                      >
-                      <TableCell className="font-medium flex items-center gap-2">
-                          {Number(expandedRowId) === Number(row.id) ? (
-                          <ChevronUp className="w-4 h-4 text-gray-500" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-gray-500" />
-                        )}
-                        <span>{row.id}</span>
-                      </TableCell>
-                      <TableCell className="font-medium"><a href={row.url} target='_blank'>{row.url}</a></TableCell>
-                        <TableCell className="font-medium">{row.segment}</TableCell>
-                        <TableCell className="font-mono text-sm font-medium">
-                          {row.countriesTotals}
-                        </TableCell>
-                        <TableCell className={`${getValueColor(row.totalInvestment)}`}>
-                          {formatCurrency(row.totalInvestment)}
-                        </TableCell>                    
-                        {/* <TableCell className={`${getValueColor(row.countries)}`}>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('ctr')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Impressões</span>
+                            {getSortIcon('ctr')}
+                          </div>
+                        </TableHead>
+                        <TableHead>Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {currentData.map((row) => (
+                        <>
+                          <TableRow
+                            key={row.id}
+                            className={cn(
+                              'hover:bg-muted/50 cursor-pointer transition-colors border-b'
+                            )}
+                            onClick={() => handleMainRowClick(Number(row.id))}
+                          >
+                            <TableCell className="font-medium flex items-center gap-2 min-w-0">
+                              {Number(expandedRowId) === Number(row.id) ? (
+                                <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                              )}
+                              <span className="truncate">{row.id}</span>
+                            </TableCell>
+                            <TableCell className="font-medium max-w-[200px] min-w-0">
+                              <a
+                                href={row.url}
+                                target="_blank"
+                                className="block truncate"
+                                title={row.url}
+                              >
+                                {row.url}
+                              </a>
+                            </TableCell>
+                            <TableCell className="font-medium max-w-[150px] min-w-0">
+                              <span
+                                className="block truncate"
+                                title={row.segment}
+                              >
+                                {row.segment}
+                              </span>
+                            </TableCell>
+                            <TableCell className="font-mono text-sm font-medium">
+                              {row.countriesTotals}
+                            </TableCell>
+                            <TableCell
+                              className={`${getValueColor(
+                                row.totalInvestment
+                              )}`}
+                            >
+                              {formatCurrency(row.totalInvestment)}
+                            </TableCell>
+                            {/* <TableCell className={`${getValueColor(row.countries)}`}>
                           {formatNumber(row.impressoes)}
                         </TableCell> */}
-                        <TableCell
-                          className={`${getValueColor(row.totalInvestment)}`}
-                        >
-                          {formatCurrency(row.totalInvestment)}
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(row.cpc)}
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(row.ctr)}
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(row.ecpm)}
-                        </TableCell>
-                        {/* <TableCell>
+                            <TableCell
+                              className={`${getValueColor(
+                                row.totalInvestment
+                              )}`}
+                            >
+                              {formatCurrency(row.totalInvestment)}
+                            </TableCell>
+                            <TableCell>{formatCurrency(row.cpc)}</TableCell>
+                            <TableCell>{formatCurrency(row.ctr)}</TableCell>
+                            <TableCell>{formatCurrency(row.ecpm)}</TableCell>
+                            {/* <TableCell>
                         {row.profit}
                         </TableCell>
                         <TableCell>
                         {row.roi}
                         </TableCell> */}
-                        <TableCell>
-                        {row.impressions}
-                        </TableCell>
-                        {/* <TableCell>
+                            <TableCell>{row.impressions}</TableCell>
+                            {/* <TableCell>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -1294,267 +1314,266 @@ response = await apiService.getListSitesForUser() as Site[];
                             <ExternalLink className="w-4 h-4" />
                           </Button>
                         </TableCell> */}
-                      </TableRow>
-                      {Number(expandedRowId) === Number(row.id) && (
-                        <TableRow>
-                          <TableCell colSpan={14} className="p-0">
-                            <div className="border-t bg-muted/20 p-6">
-                              <div className="mt-6">
-                                <div className="w-full overflow-x-auto">
-                                  <Table>
-                                    <TableHeader>
-                                      <TableRow className="bg-muted/50">
-                                        <TableHead className="text-center font-semibold">
-                                          País
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          Receita
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          Investimento
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          CPC
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          CTR
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          ECPM
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          Impressões
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          Lucro
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          ROI
-                                        </TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                      {row.countries.map((data, index) => (
-                                        <TableRow
-                                          key={index}
-                                          className="hover:bg-muted/30"
-                                        >
-                                          <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
-                                            {data.country}
-                                          </TableCell>
-                                          <TableCell className="text-center text-green-600 font-medium">
-                                            {formatCurrency(data.revenue)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-blue-600 font-medium">
-                                            {formatCurrency(data.investment)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-green-600 font-medium">
-                                            {formatCurrency(data.cpc)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-orange-600 font-medium">
-                                            {formatCurrency(data.ctr)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-orange-600 font-medium">
-                                            {formatCurrency(data.ecpm)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-purple-600 font-medium">
-                                            {data.impressions}
-                                          </TableCell>
-                                           <TableCell
-                                            className={`text-center font-bold ${
-                                              data.profit > 50
-                                                ? 'text-blue-600'
-                                                : data.profit > 30
-                                                ? 'text-orange-600'
-                                                : data.profit > 20
-                                                ? 'text-red-600'
-                                                : 'text-gray-600'
-                                            } bg-blue-50 dark:bg-blue-900/20`}
-                                          >
-                                            {data.profit.toFixed(2)}%
-                                          </TableCell>
-                                          <TableCell
-                                            className={`text-center font-bold ${
-                                              data.roi > 50
-                                                ? 'text-blue-600'
-                                                : data.roi > 30
-                                                ? 'text-orange-600'
-                                                : data.roi > 20
-                                                ? 'text-red-600'
-                                                : 'text-gray-600'
-                                            } bg-blue-50 dark:bg-blue-900/20`}
-                                          >
-                                            {data.roi.toFixed(2)}%
-                                          </TableCell>
-                                        </TableRow>
-                                      ))}
-                                    </TableBody>
-                                  </Table>
+                          </TableRow>
+                          {Number(expandedRowId) === Number(row.id) && (
+                            <TableRow>
+                              <TableCell colSpan={14} className="p-0">
+                                <div className="border-t bg-muted/20 p-6 max-w-full overflow-hidden">
+                                  <div className="mt-6 max-w-full overflow-hidden">
+                                    <div className="w-full max-w-full overflow-x-auto">
+                                      <Table className="w-full table-auto">
+                                        <TableHeader>
+                                          <TableRow className="bg-muted/50">
+                                            <TableHead className="text-center font-semibold">
+                                              País
+                                            </TableHead>
+                                            <TableHead className="text-center font-semibold">
+                                              Receita
+                                            </TableHead>
+                                            <TableHead className="text-center font-semibold">
+                                              Investimento
+                                            </TableHead>
+                                            <TableHead className="text-center font-semibold">
+                                              CPC
+                                            </TableHead>
+                                            <TableHead className="text-center font-semibold">
+                                              CTR
+                                            </TableHead>
+                                            <TableHead className="text-center font-semibold">
+                                              ECPM
+                                            </TableHead>
+                                            <TableHead className="text-center font-semibold">
+                                              Impressões
+                                            </TableHead>
+                                            <TableHead className="text-center font-semibold">
+                                              Lucro
+                                            </TableHead>
+                                            <TableHead className="text-center font-semibold">
+                                              ROI
+                                            </TableHead>
+                                          </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                          {row.countries.map((data, index) => (
+                                            <TableRow
+                                              key={index}
+                                              className="hover:bg-muted/30"
+                                            >
+                                              <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
+                                                {data.country}
+                                              </TableCell>
+                                              <TableCell className="text-center text-green-600 font-medium">
+                                                {formatCurrency(data.revenue)}
+                                              </TableCell>
+                                              <TableCell className="text-center text-blue-600 font-medium">
+                                                {formatCurrency(
+                                                  data.investment
+                                                )}
+                                              </TableCell>
+                                              <TableCell className="text-center text-green-600 font-medium">
+                                                {formatCurrency(data.cpc)}
+                                              </TableCell>
+                                              <TableCell className="text-center text-orange-600 font-medium">
+                                                {formatCurrency(data.ctr)}
+                                              </TableCell>
+                                              <TableCell className="text-center text-orange-600 font-medium">
+                                                {formatCurrency(data.ecpm)}
+                                              </TableCell>
+                                              <TableCell className="text-center text-purple-600 font-medium">
+                                                {data.impressions}
+                                              </TableCell>
+                                              <TableCell
+                                                className={`text-center font-bold ${
+                                                  data.profit > 50
+                                                    ? 'text-blue-600'
+                                                    : data.profit > 30
+                                                    ? 'text-orange-600'
+                                                    : data.profit > 20
+                                                    ? 'text-red-600'
+                                                    : 'text-gray-600'
+                                                } bg-blue-50 dark:bg-blue-900/20`}
+                                              >
+                                                {data.profit.toFixed(2)}%
+                                              </TableCell>
+                                              <TableCell
+                                                className={`text-center font-bold ${
+                                                  data.roi > 50
+                                                    ? 'text-blue-600'
+                                                    : data.roi > 30
+                                                    ? 'text-orange-600'
+                                                    : data.roi > 20
+                                                    ? 'text-red-600'
+                                                    : 'text-gray-600'
+                                                } bg-blue-50 dark:bg-blue-900/20`}
+                                              >
+                                                {data.roi.toFixed(2)}%
+                                              </TableCell>
+                                            </TableRow>
+                                          ))}
+                                        </TableBody>
+                                      </Table>
+                                    </div>
+                                  </div>
                                 </div>
-                              </div>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                        // tabela para histórico
-                        // <TableRow>
-                        //   <TableCell colSpan={14} className="p-0">
-                        //     <div className="border-t bg-muted/20 p-6">
-                        //       <div className="flex items-center justify-between mb-4">
-                        //         <h4 className="text-lg font-semibold">
-                        //           Performance de {'Paises'}
-                        //           {selectedMetric.charAt(0).toUpperCase() +
-                        //             selectedMetric.slice(1)}{' '}
-                        //           {/* - {selectedRow?.ecpm} (
-                        //           {
-                        //             row.countries.find(
-                        //               (c) => c.id === expandedCountryId
-                        //             )?.country
-                        //           }
-                        //           ) */}
-                        //         </h4>
-                        //         <Button
-                        //           variant="ghost"
-                        //           size="sm"
-                        //           onClick={() => setExpandedCountryId(null)}
-                        //         >
-                        //           <ChevronUp className="w-4 h-4" />
-                        //         </Button>
-                        //       </div>
+                              </TableCell>
+                            </TableRow>
+                            // tabela para histórico
+                            // <TableRow>
+                            //   <TableCell colSpan={14} className="p-0">
+                            //     <div className="border-t bg-muted/20 p-6">
+                            //       <div className="flex items-center justify-between mb-4">
+                            //         <h4 className="text-lg font-semibold">
+                            //           Performance de {'Paises'}
+                            //           {selectedMetric.charAt(0).toUpperCase() +
+                            //             selectedMetric.slice(1)}{' '}
+                            //           {/* - {selectedRow?.ecpm} (
+                            //           {
+                            //             row.countries.find(
+                            //               (c) => c.id === expandedCountryId
+                            //             )?.country
+                            //           }
+                            //           ) */}
+                            //         </h4>
+                            //         <Button
+                            //           variant="ghost"
+                            //           size="sm"
+                            //           onClick={() => setExpandedCountryId(null)}
+                            //         >
+                            //           <ChevronUp className="w-4 h-4" />
+                            //         </Button>
+                            //       </div>
 
-                        //       <ResponsiveContainer width="100%" height={300}>
-                        //         <AreaChart
-                        //           data={generateChartData(
-                        //             selectedMetric,
-                        //             row.countries.find((c) => c.id === expandedCountryId)?.[
-                        //               selectedMetric as keyof CountryData
-                        //             ] as number,
-                        //             row.countries.find((c) => c.id === expandedCountryId)?.ecpm?.toString()
-                        //           )}
-                        //         >
-                        //           <CartesianGrid strokeDasharray="3 3" />
-                        //           <XAxis
-                        //             dataKey="date"
-                        //             tick={{ fontSize: 12 }}
-                        //           />
-                        //           <YAxis tick={{ fontSize: 12 }} />
-                        //           <Tooltip content={<CustomTooltip />} />
-                        //           <Legend />
-                        //           <Area
-                        //             type="monotone"
-                        //             dataKey="value"
-                        //             stroke="#3b82f6"
-                        //             fill="#3b82f6"
-                        //             fillOpacity={0.6}
-                        //             name={
-                        //               selectedMetric.charAt(0).toUpperCase() +
-                        //               selectedMetric.slice(1)
-                        //             }
-                        //           />
-                        //         </AreaChart>
-                        //       </ResponsiveContainer>
+                            //       <ResponsiveContainer width="100%" height={300}>
+                            //         <AreaChart
+                            //           data={generateChartData(
+                            //             selectedMetric,
+                            //             row.countries.find((c) => c.id === expandedCountryId)?.[
+                            //               selectedMetric as keyof CountryData
+                            //             ] as number,
+                            //             row.countries.find((c) => c.id === expandedCountryId)?.ecpm?.toString()
+                            //           )}
+                            //         >
+                            //           <CartesianGrid strokeDasharray="3 3" />
+                            //           <XAxis
+                            //             dataKey="date"
+                            //             tick={{ fontSize: 12 }}
+                            //           />
+                            //           <YAxis tick={{ fontSize: 12 }} />
+                            //           <Tooltip content={<CustomTooltip />} />
+                            //           <Legend />
+                            //           <Area
+                            //             type="monotone"
+                            //             dataKey="value"
+                            //             stroke="#3b82f6"
+                            //             fill="#3b82f6"
+                            //             fillOpacity={0.6}
+                            //             name={
+                            //               selectedMetric.charAt(0).toUpperCase() +
+                            //               selectedMetric.slice(1)
+                            //             }
+                            //           />
+                            //         </AreaChart>
+                            //       </ResponsiveContainer>
 
-                        //       <div className="mt-6">
-                        //         <div className="w-full overflow-x-auto">
-                        //           <Table>
-                        //             <TableHeader>
-                        //               <TableRow className="bg-muted/50">
-                        //                 <TableHead className="text-center font-semibold">
-                        //                   Data
-                        //                 </TableHead>
-                        //                 {generateDetailedTableData(
-                        //                   row.countries.find(
-                        //                     (c) => c.id === expandedCountryId
-                        //                   ) || selectedRow!
-                        //                 ).length > 0 && (
-                        //                   <>
-                        //                     <TableHead className="text-center font-semibold bg-blue-50 dark:bg-blue-900/20">
-                        //                       ROI
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       Receita
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       Investimento
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       Lucro
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       CPR
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       eCPM
-                        //                     </TableHead>
-                        //                   </>
-                        //                 )}
-                        //               </TableRow>
-                        //             </TableHeader>
-                        //             <TableBody>
-                        //               {generateDetailedTableData(
-                        //                 row.countries.find(
-                        //                   (c) => c.id === expandedCountryId
-                        //                 ) || selectedRow!
-                        //               ).map((data, index) => (
-                        //                 <TableRow
-                        //                   key={index}
-                        //                   className="hover:bg-muted/30"
-                        //                 >
-                        //                   <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
-                        //                     {data.date}
-                        //                   </TableCell>
-                        //                   <TableCell
-                        //                     className={`text-center font-bold ${
-                        //                       data.roi > 50
-                        //                         ? 'text-blue-600'
-                        //                         : data.roi > 30
-                        //                         ? 'text-orange-600'
-                        //                         : data.roi > 20
-                        //                         ? 'text-red-600'
-                        //                         : 'text-gray-600'
-                        //                     } bg-blue-50 dark:bg-blue-900/20`}
-                        //                   >
-                        //                     {data.roi.toFixed(2)}%
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-green-600 font-medium">
-                        //                     {formatCurrency(data.receita)}
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-blue-600 font-medium">
-                        //                     {formatCurrency(data.investimento)}
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-green-600 font-medium">
-                        //                     {formatCurrency(data.lucro)}
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-orange-600 font-medium">
-                        //                     $ {data.cpr.toFixed(2)}
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-purple-600 font-medium">
-                        //                     $ {data.ecpm.toFixed(2)}
-                        //                   </TableCell>
-                        //                 </TableRow>
-                        //               ))}
-                        //             </TableBody>
-                        //           </Table>
-                        //         </div>
-                        //       </div>
-                        //     </div>
-                        //   </TableCell>
-                        // </TableRow>
-                      )}
-                    </>
-                  ))}
-                </TableBody>
-            </Table>
-          </>
-        )}
+                            //       <div className="mt-6">
+                            //         <div className="w-full overflow-x-auto">
+                            //           <Table>
+                            //             <TableHeader>
+                            //               <TableRow className="bg-muted/50">
+                            //                 <TableHead className="text-center font-semibold">
+                            //                   Data
+                            //                 </TableHead>
+                            //                 {generateDetailedTableData(
+                            //                   row.countries.find(
+                            //                     (c) => c.id === expandedCountryId
+                            //                   ) || selectedRow!
+                            //                 ).length > 0 && (
+                            //                   <>
+                            //                     <TableHead className="text-center font-semibold bg-blue-50 dark:bg-blue-900/20">
+                            //                       ROI
+                            //                     </TableHead>
+                            //                     <TableHead className="text-center font-semibold">
+                            //                       Receita
+                            //                     </TableHead>
+                            //                     <TableHead className="text-center font-semibold">
+                            //                       Investimento
+                            //                     </TableHead>
+                            //                     <TableHead className="text-center font-semibold">
+                            //                       Lucro
+                            //                     </TableHead>
+                            //                     <TableHead className="text-center font-semibold">
+                            //                       CPR
+                            //                     </TableHead>
+                            //                     <TableHead className="text-center font-semibold">
+                            //                       eCPM
+                            //                     </TableHead>
+                            //                   </>
+                            //                 )}
+                            //               </TableRow>
+                            //             </TableHeader>
+                            //             <TableBody>
+                            //               {generateDetailedTableData(
+                            //                 row.countries.find(
+                            //                   (c) => c.id === expandedCountryId
+                            //                 ) || selectedRow!
+                            //               ).map((data, index) => (
+                            //                 <TableRow
+                            //                   key={index}
+                            //                   className="hover:bg-muted/30"
+                            //                 >
+                            //                   <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
+                            //                     {data.date}
+                            //                   </TableCell>
+                            //                   <TableCell
+                            //                     className={`text-center font-bold ${
+                            //                       data.roi > 50
+                            //                         ? 'text-blue-600'
+                            //                         : data.roi > 30
+                            //                         ? 'text-orange-600'
+                            //                         : data.roi > 20
+                            //                         ? 'text-red-600'
+                            //                         : 'text-gray-600'
+                            //                     } bg-blue-50 dark:bg-blue-900/20`}
+                            //                   >
+                            //                     {data.roi.toFixed(2)}%
+                            //                   </TableCell>
+                            //                   <TableCell className="text-center text-green-600 font-medium">
+                            //                     {formatCurrency(data.receita)}
+                            //                   </TableCell>
+                            //                   <TableCell className="text-center text-blue-600 font-medium">
+                            //                     {formatCurrency(data.investimento)}
+                            //                   </TableCell>
+                            //                   <TableCell className="text-center text-green-600 font-medium">
+                            //                     {formatCurrency(data.lucro)}
+                            //                   </TableCell>
+                            //                   <TableCell className="text-center text-orange-600 font-medium">
+                            //                     $ {data.cpr.toFixed(2)}
+                            //                   </TableCell>
+                            //                   <TableCell className="text-center text-purple-600 font-medium">
+                            //                     $ {data.ecpm.toFixed(2)}
+                            //                   </TableCell>
+                            //                 </TableRow>
+                            //               ))}
+                            //             </TableBody>
+                            //           </Table>
+                            //         </div>
+                            //       </div>
+                            //     </div>
+                            //   </TableCell>
+                            // </TableRow>
+                          )}
+                        </>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </>
+              )}
+            </div>
+          </div>
 
-      </div>
-
-    </div>
-
-    {renderPagination()}
-  </CardContent>
-</Card>
-
+          {renderPagination()}
+        </CardContent>
+      </Card>
     </div>
   );
 }

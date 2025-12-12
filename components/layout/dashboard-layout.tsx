@@ -185,7 +185,9 @@ export default function DashboardLayout() {
           onNavigateToProfile={() => setCurrentPage('profile')}
         />
 
-        <main className="flex-1 p-6 overflow-auto">{renderPage()}</main>
+        <main className="flex-1 p-6 overflow-auto max-w-full">
+          {renderPage()}
+        </main>
       </div>
     </div>
   );
