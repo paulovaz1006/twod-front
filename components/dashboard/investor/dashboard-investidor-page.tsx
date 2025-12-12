@@ -131,14 +131,18 @@ export default function DashboardInvestidorPage() {
 
   const fetchProfileInvestor = async () => {
     const dataMainInfos: any = await apiService.getProfileInvestor();
-    setProfileInvestor(dataMainInfos);
+    setProfileInvestor(dataMainInfos[0]);
   }
+
+    useEffect(() => {
+     fetchProfileInvestor();
+  }, []);
 
   useEffect(() => {
     fetchMainInfos();
     fetchAccumulatedAssets();
     fetchProfiability();
-    fetchProfileInvestor();
+   
     setLoading(false);
   }, []);
 
@@ -176,7 +180,7 @@ export default function DashboardInvestidorPage() {
             </AvatarFallback>
           </Avatar>
           <div className="text-center">
-            <h2 className="text-xl font-bold">{profileInvestor.company || profileInvestor.name}</h2>
+            <h2 className="text-xl font-bold">{profileInvestor?.company?.name || profileInvestor?.name}</h2>
             <p className="text-muted-foreground">Resumo de Investimentos</p>
           </div>
         </div>

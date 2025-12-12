@@ -28,6 +28,7 @@ import {
   SelectContent,
   SelectItem
 } from "@/components/ui/select";
+import { formatCurrency, formatDate, formatMonth } from "@/lib/utils";
 
 export default function InvestorsPage() {
   const [investors, setInvestors] = useState<any>([]);
@@ -393,7 +394,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 <SelectContent>
                   {roundsList.map((item: any) => {
                     return (
-                     <SelectItem value={item.id}>{item.round}</SelectItem>
+                     <SelectItem key={item.id} value={item.id}>{item.round}</SelectItem>
                     )
                   })}
                 </SelectContent>
@@ -415,7 +416,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                   {statusList.map((item: any) => {
                   
                     return (
-                    <SelectItem value={item.id}>{item.status}</SelectItem>
+                    <SelectItem key={item.id} value={item.id}>{item.status}</SelectItem>
                     )
                   })}
                 </SelectContent>
@@ -502,12 +503,10 @@ const handleSubmit = async (e: React.FormEvent) => {
 
             <TableBody>
               {filtered.map((investor: any) => {
-                console.log(investor)
                 const isOpen = expandedId === investor.id;
-
                 return (
                   <>
-                    <TableRow key={investor.id}>
+                    <TableRow key={investor.investment.id}>
                       <TableCell className="cursor-pointer w-5"
                         onClick={() =>
                           setExpandedId(isOpen ? null : investor.id)
@@ -547,20 +546,54 @@ const handleSubmit = async (e: React.FormEvent) => {
                     {/* LINHA EXPANDIDA COM GRÁFICOS */}
                     {isOpen && (
                       <TableRow>
-                        <TableCell colSpan={8}>
-                          {/* <div className="p-4 bg-muted rounded-lg">
-                            <PerformanceChartsInvestor
-                              accumulatedAssets={
-                                []
-                              }
-                              profitability={
-                                []
-                              }
-                            />
-                          </div> */}
-                        </TableCell>
-                      <TableCell>otijeoiwtns</TableCell>
-                      </TableRow>
+                        <TableCell colSpan={14} className="p-0">
+                          <div className="border-t bg-muted/20 p-6">
+                            <div className="mt-6">
+                              <div className="w-full overflow-x-auto">
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow className="bg-muted/50">
+                                      <TableHead className="text-center font-semibold">
+                                        Retorno mensal
+                                      </TableHead>
+                                      <TableHead className="text-center font-semibold">
+                                        Valor depositado
+                                      </TableHead>
+                                       <TableHead className="text-center font-semibold">
+                                        Data do deposito
+                                      </TableHead>
+                                      <TableHead className="text-center font-semibold">
+                                        Rodada
+                                      </TableHead>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    {investor.investment.map((data: any, index: any) => (
+                                      <TableRow
+                                        key={index}
+                                        className="hover:bg-muted/30"
+                                      >
+                                        <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
+                                          {data.monthly_return}%
+                                        </TableCell>
+                                        <TableCell className="text-center text-green-600 font-medium">
+                                          {formatCurrency(data.value)}
+                                        </TableCell>
+                                        <TableCell className="text-center text-green-600 font-medium">
+                                          {formatMonth(data.created_at)}
+                                        </TableCell>
+                                        <TableCell className="text-center text-green-600 font-medium">
+                                          {data.round}
+                                        </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
                     )}
                   </>
                 );

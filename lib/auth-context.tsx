@@ -74,12 +74,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Faz login
       const loginResponse: LoginResponse = await apiService.login({
         login: email,
-        password,
-        profile: 'user',
+        password
       });
 
       // Busca perfil
-      const getUserProfile = await apiService.getUserProfile(loginResponse.id);   
+      let getUserProfile: any;
+      if (loginResponse.type === 'investor') {
+        getUserProfile = await apiService.getProfileInvestor();        
+      } else {
+        getUserProfile = await apiService.getUserProfile(loginResponse.id);   
+      }
+
       const userProfile = getUserProfile[0]
       const permissions = userProfile?.permissions || {};
 

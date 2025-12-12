@@ -958,145 +958,151 @@ response = await apiService.getListSitesForUser() as Site[];
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-6">
-            <div className="space-y-4">
-             
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 items-end">
-                <div className="space-y-2">
-                  <Label>Projeto</Label>
-                  <Select
-                    value={siteSelected}
-                    onValueChange={(v) => handleSelectFilter(v, "site")}
-                  >
-                    <SelectTrigger className="w-[220px]">
-                      <SelectValue placeholder="Selecione um site" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeViewSites.map((s) => (
-                        <SelectItem key={s.id} value={s.site}>
-                          {s.site}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>PostId</Label>
-                  <Input
-                    id="postid-filter"
-                    type="text"
-                    disabled={apiData.length === 0}
-                    value={postIdSelected}
-                    placeholder="Filtrar por PostID"
-                    onChange={(e) => {
-                      setPostIdSelected(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                  />
-                </div>
-                <div className="space-y-2">
-                <Label>Período</Label>
+     <Card>
+  <CardContent className="p-6 space-y-6">
 
-              <div className="flex items-center gap-2">
+    {/* Linha principal de filtros */}
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 items-end">
 
-                  {/* Date Picker */}
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-[220px] justify-start text-left font-normal",
-                          !dateRange.from && "text-muted-foreground"
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
+      {/* Projeto */}
+      <div className="space-y-2">
+        <Label>Projeto</Label>
+        <Select
+          value={siteSelected}
+          onValueChange={(v) => handleSelectFilter(v, "site")}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Selecione um site" />
+          </SelectTrigger>
+          <SelectContent>
+            {activeViewSites.map((s) => (
+              <SelectItem key={s.id} value={s.site}>
+                {s.site}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-                        {dateRange.from ? (
-                          dateRange.to ? (
-                            <>
-                              {format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })} -{" "}
-                              {format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })}
-                            </>
-                          ) : (
-                            format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
-                          )
-                        ) : (
-                          "Selecionar período"
-                        )}
-                      </Button>
-                    </PopoverTrigger>
+      {/* PostId */}
+      <div className="space-y-2">
+        <Label>PostId</Label>
+        <Input
+          id="postid-filter"
+          type="text"
+          disabled={apiData.length === 0}
+          value={postIdSelected}
+          placeholder="Filtrar por PostID"
+          onChange={(e) => {
+            setPostIdSelected(e.target.value);
+            setCurrentPage(1);
+          }}
+        />
+      </div>
 
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        initialFocus
-                        mode="range"
-                        defaultMonth={dateRange.from}
-                        selected={{
-                          from: dateRange.from ?? undefined,
-                          to: dateRange.to ?? undefined,
-                        }}
-                        onSelect={handleSelectRange}
-                        numberOfMonths={2}
-                        locale={ptBR}
-                      />
-                    </PopoverContent>
-                  </Popover>
+      {/* Período */}
+      <div className="space-y-2">
+        <Label>Período</Label>
 
-                  {/* Botão Filtrar */}
-                  <button
-                    onClick={handleSelectFilter}
-                    disabled={!!error || isLoading}
-                    className={cn(
-                      "px-4 py-2 bg-primary text-primary-foreground rounded-md",
-                      (error || isLoading)
-                        ? "opacity-50 cursor-not-allowed"
-                        : "hover:bg-primary/90"
-                    )}
-                  >
-                    {isLoading ? "Buscando..." : "Filtrar"}
-                  </button>
-                </div>
-                {errorMessage?.length && (
-                  <p className="text-red-500 text-sm mt-1">
-                    {errorMessage}
-                  </p>
-                )}
-              </div>
-            </div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              disabled={siteSelected.length === 0}
+              variant="outline"
+              className={cn(
+                "w-full justify-start text-left font-normal",
+                !dateRange.from && "text-muted-foreground"
+              )}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
 
-             <div>
-                <div className="flex items-center gap-2">
-                  <label>Periodos padrão</label>
-  <button
-    disabled={siteSelected.length === 0}
-    onClick={() => handleSelectRange(createRange(7))}
-    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
-  >
-    Últimos 7 dias
-  </button>
+              {dateRange.from ? (
+                dateRange.to ? (
+                  <>
+                    {format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })} -{" "}
+                    {format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })}
+                  </>
+                ) : (
+                  format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
+                )
+              ) : (
+                "Selecionar período"
+              )}
+            </Button>
+          </PopoverTrigger>
 
-  <button
-   disabled={siteSelected.length === 0}
-    onClick={() => handleSelectRange(createRange(30))}
-    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
-  >
-    Últimos 30 dias
-  </button>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              initialFocus
+              mode="range"
+              defaultMonth={dateRange.from}
+              selected={{
+                from: dateRange.from ?? undefined,
+                to: dateRange.to ?? undefined,
+              }}
+              onSelect={handleSelectRange}
+              numberOfMonths={2}
+              locale={ptBR}
+            />
+          </PopoverContent>
+        </Popover>
 
-  <button
-   disabled={siteSelected.length === 0}
-    onClick={() => handleSelectRange(getTodayRange())}
-    className="px-2 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80"
-  >
-    Hoje
-  </button>
-</div>
+        {errorMessage?.length ? (
+          <p className="text-red-500 text-sm">{errorMessage}</p>
+        ) : null}
+      </div>
 
-              </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Botão Filtrar */}
+      <div className="space-y-2">
+        <Label className="invisible select-none">Filtrar</Label>
+        <button
+          onClick={handleSelectFilter}
+          disabled={!!error || isLoading}
+          className={cn(
+            "w-full px-4 py-2 bg-primary text-primary-foreground rounded-md",
+            (error || isLoading)
+              ? "opacity-50 cursor-not-allowed"
+              : "hover:bg-primary/90"
+          )}
+        >
+          {isLoading ? "Buscando..." : "Filtrar"}
+        </button>
+      </div>
+
+    </div>
+
+    {/* Linha dos períodos padrão */}
+    <div className="flex items-center gap-3">
+      <Label className="text-sm">Períodos padrão</Label>
+
+      <button
+        disabled={siteSelected.length === 0}
+        onClick={() => handleSelectRange(createRange(7))}
+        className="px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40"
+      >
+        Últimos 7 dias
+      </button>
+
+      <button
+        disabled={siteSelected.length === 0}
+        onClick={() => handleSelectRange(createRange(30))}
+        className="px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40"
+      >
+        Últimos 30 dias
+      </button>
+
+      <button
+        disabled={siteSelected.length === 0}
+        onClick={() => handleSelectRange(getTodayRange())}
+        className="px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40"
+      >
+        Hoje
+      </button>
+    </div>
+
+  </CardContent>
+</Card>
+
 
       {/* Reports Table */}
    <Card>

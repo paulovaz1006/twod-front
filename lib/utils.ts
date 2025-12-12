@@ -14,6 +14,43 @@ export function formatCurrency(value: number): string {
   }).format(value);
 }
 
+export function formatDate(input) {
+  const date = input ? new Date(input) : new Date();
+
+  if (isNaN(date.getTime())) {
+    throw new Error("Data inválida");
+  }
+
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+
+  const HH = String(date.getHours()).padStart(2, "0");
+  const MM = String(date.getMinutes()).padStart(2, "0");
+  const SS = String(date.getSeconds()).padStart(2, "0");
+
+  return `${dd}-${mm}-${yyyy} ${HH}:${MM}:${SS}`;
+}
+
+export function formatMonth(input) {
+  const date = input ? new Date(input) : new Date();
+
+  if (isNaN(date.getTime())) {
+    throw new Error("Data inválida");
+  }
+
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+
+  const HH = String(date.getHours()).padStart(2, "0");
+  const MM = String(date.getMinutes()).padStart(2, "0");
+  const SS = String(date.getSeconds()).padStart(2, "0");
+
+  return `${mm}-${yyyy}`;
+}
+
+
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat('pt-BR').format(value);
 }

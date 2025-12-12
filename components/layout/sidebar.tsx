@@ -206,9 +206,9 @@ export default function Sidebar({
     const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
     const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
     const profileName = userInfo['profile']['profile']['name'] || null;
-
-    if (permissions?.modules) {
-      for (const [key] of Object.entries(permissions.modules)) {
+    const existModules = permissions?.modules || permissions?.permissions.modules;
+    if (existModules) {
+      for (const [key] of Object.entries(existModules)) {
         for (let i = 0; i < mainMenuItems.length; i++) {
           const curr = mainMenuItems[i];
           const splitCurrId = key.split('_');
@@ -218,7 +218,7 @@ export default function Sidebar({
             if (curr.children?.length) {
               const newChildren = [];
               for (let j = 0; j < curr.children.length; j++) {
-                if (permissions.modules[curr.children[j].id]) {
+                if (existModules[curr.children[j].id]) {
                   const childrenCurr = curr.children[j];
                   if (profileName != 'admin') {
                     childrenCurr['comingSoon'] = getFeatureFlag(
@@ -232,7 +232,7 @@ export default function Sidebar({
 
               mainMenu.add(curr);
             } else {
-              if (permissions.modules[curr.id]) {
+              if (existModules[curr.id]) {
                 if (profileName != 'admin') {
                   curr['comingSoon'] = getFeatureFlag(curr.id);
                 }

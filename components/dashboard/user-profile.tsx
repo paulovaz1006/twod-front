@@ -182,6 +182,9 @@ export default function UserProfile() {
       try {
         setIsLoading(true);
         const profiles = await apiService.getUserProfile(parseInt(user.id));
+         if (profiles[0].permissions) {
+            localStorage.setItem('permissions', JSON.stringify(profiles[0].permissions));
+          }
         if (profiles.length) {
           const profile = profiles[0] || null;
           setProfileData((prev) => ({

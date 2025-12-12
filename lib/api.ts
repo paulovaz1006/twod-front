@@ -5,7 +5,6 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "";
 export interface LoginRequest {
   login: string;
   password: string;
-  profile: string;
 }
 
 export interface MetaAccounts {
@@ -178,11 +177,6 @@ class ApiService {
     });
 
     const result = await this.handleResponse<any[]>(response);
-
-    // salva permissões no localStorage, se existirem
-    if (result[0].permissions) {
-      localStorage.setItem('permissions', JSON.stringify(result[0].permissions));
-    }
 
     return result;
   }
@@ -578,8 +572,6 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       method: 'GET',
       headers: this.getHeaders(true),
     });
-
-    return { id: 'p1', name: "Nome teste", company: "company name" }
 
     return this.handleResponse(response);
   }
