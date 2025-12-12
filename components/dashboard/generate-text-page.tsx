@@ -25,6 +25,16 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   FileText,
   Clock,
   History,
@@ -78,6 +88,14 @@ interface FormData {
   tipoPost?: string;
 }
 
+interface SiteFormData {
+  tema: string;
+  contexto: string;
+  categoria: string;
+  aplicativo: boolean;
+  tipoPost?: string;
+}
+
 const POST_TYPES = [
   { value: 'top10', label: 'TOP 10' },
   { value: 'review', label: 'Review' },
@@ -112,6 +130,11 @@ export default function GenerateTextPage() {
   const [queue, setQueue] = useState<GeneratedPost[]>([]);
   const [history, setHistory] = useState<GeneratedPost[]>([]);
   const [activeTab, setActiveTab] = useState('generate');
+  const [useSameTexts, setUseSameTexts] = useState<boolean | null>(null);
+  const [showTextModeDialog, setShowTextModeDialog] = useState(false);
+  const [siteFormsData, setSiteFormsData] = useState<
+    Record<string, SiteFormData>
+  >({});
 
   useEffect(() => {
     fetchSites();
@@ -190,7 +213,26 @@ export default function GenerateTextPage() {
   useEffect(() => {
     const selected = sites.filter((s) => formData.sites.includes(String(s.id)));
     setSelectedSites(selected);
-  }, [formData.sites, sites]);
+
+    // Se está no modo de textos diferentes, inicializar dados para novos sites
+    if (useSameTexts === false && formData.sites.length >= 2) {
+      setSiteFormsData((prev) => {
+        const updated = { ...prev };
+        formData.sites.forEach((siteId) => {
+          if (!updated[siteId]) {
+            updated[siteId] = initializeSiteFormData(siteId);
+          }
+        });
+        // Remover dados de sites que não estão mais selecionados
+        Object.keys(updated).forEach((siteId) => {
+          if (!formData.sites.includes(siteId)) {
+            delete updated[siteId];
+          }
+        });
+        return updated;
+      });
+    }
+  }, [formData.sites, sites, useSameTexts]);
 
   // Obter categorias dos sites selecionados (usar categorias do primeiro site)
   const getCategories = (): string[] => {
@@ -198,6 +240,15 @@ export default function GenerateTextPage() {
     const firstSite = selectedSites[0];
     if (firstSite.category && Array.isArray(firstSite.category)) {
       return firstSite.category.filter((cat) => cat && cat.trim() !== '');
+    }
+    return [];
+  };
+
+  // Obter categorias de um site específico
+  const getSiteCategories = (site: Site): string[] => {
+    if (!site) return [];
+    if (site.category && Array.isArray(site.category)) {
+      return site.category.filter((cat) => cat && cat.trim() !== '');
     }
     return [];
   };
@@ -269,11 +320,145 @@ export default function GenerateTextPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validação
+    // Validação básica
     if (formData.sites.length === 0) {
       toast.error('Selecione pelo menos um site');
       return;
     }
+
+    // Validar sites selecionados
+    const sitesToProcess = selectedSites.filter((site) =>
+      formData.sites.includes(String(site.id))
+    );
+
+    if (sitesToProcess.length === 0) {
+      toast.error('Nenhum site válido selecionado');
+      return;
+    }
+
+    // Modo: Textos diferentes (múltiplos formulários)
+    if (useSameTexts === false && formData.sites.length >= 2) {
+      // Validar todos os formulários individuais
+      const validationErrors: string[] = [];
+
+      for (const site of sitesToProcess) {
+        const siteId = String(site.id);
+        const siteFormData =
+          siteFormsData[siteId] || initializeSiteFormData(siteId);
+        const siteName = site.site || site.domain || String(site.id);
+
+        if (!siteFormData.tema.trim()) {
+          validationErrors.push(`${siteName}: Preencha o campo Tema`);
+        }
+        if (!siteFormData.contexto.trim()) {
+          validationErrors.push(`${siteName}: Preencha o campo Contexto`);
+        }
+        if (!siteFormData.categoria) {
+          validationErrors.push(`${siteName}: Selecione uma categoria`);
+        }
+        if (siteFormData.aplicativo && !siteFormData.tipoPost) {
+          validationErrors.push(
+            `${siteName}: Selecione o tipo de post para aplicativo`
+          );
+        }
+      }
+
+      if (validationErrors.length > 0) {
+        toast.error(validationErrors[0]);
+        return;
+      }
+
+      try {
+        setSubmitting(true);
+
+        // Criar posts na fila para cada site com seus respectivos dados
+        const newPosts: GeneratedPost[] = [];
+
+        for (const site of sitesToProcess) {
+          const siteId = String(site.id);
+          const siteFormData =
+            siteFormsData[siteId] || initializeSiteFormData(siteId);
+          const siteDomain = getSiteDomain(site);
+
+          if (!siteDomain) {
+            toast.warning(
+              `Domínio não encontrado para o site ${site.site || site.domain}`
+            );
+            continue;
+          }
+
+          // Criar FormData temporário para criar o post
+          const tempFormData: FormData = {
+            sites: [siteId],
+            tema: siteFormData.tema,
+            contexto: siteFormData.contexto,
+            categoria: siteFormData.categoria,
+            aplicativo: siteFormData.aplicativo,
+            tipoPost: siteFormData.tipoPost,
+          };
+
+          // Criar post na fila
+          const post = createPostInQueue(site, tempFormData);
+          newPosts.push(post);
+
+          // Preparar dados para o webhook
+          const webhookData = {
+            Dominio: formatDomain(siteDomain),
+            Usuário: site.user_name || 'admin',
+            Key: site.wordpress_api_key || '',
+            Categoria: siteFormData.categoria,
+            tema: siteFormData.tema,
+            contexto: siteFormData.contexto,
+            aplicativo: siteFormData.aplicativo,
+            tipoPost: siteFormData.tipoPost,
+          };
+
+          // Enviar para webhook (não aguardar resposta)
+          fetch('/api/webhook/gen-content', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(webhookData),
+          }).catch((error) => {
+            console.error('Erro ao enviar webhook:', error);
+          });
+        }
+
+        // Adicionar posts à fila
+        const updatedQueue = [...queue, ...newPosts];
+        saveQueue(updatedQueue);
+
+        toast.success(
+          `${newPosts.length} post(s) adicionado(s) à fila de processamento!`
+        );
+
+        // Resetar formulários
+        setFormData({
+          sites: [],
+          tema: '',
+          contexto: '',
+          categoria: '',
+          aplicativo: false,
+          tipoPost: undefined,
+        });
+        setSiteFormsData({});
+        setUseSameTexts(null);
+        setSelectedSites([]);
+
+        // Mudar para aba de fila
+        setActiveTab('queue');
+      } catch (error) {
+        console.error('Erro ao processar formulário:', error);
+        toast.error('Erro ao processar formulário. Tente novamente.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    // Modo: Mesmos textos (formulário único) ou apenas 1 site
+    // Validação do formulário único
     if (!formData.tema.trim()) {
       toast.error('Preencha o campo Tema');
       return;
@@ -288,16 +473,6 @@ export default function GenerateTextPage() {
     }
     if (formData.aplicativo && !formData.tipoPost) {
       toast.error('Selecione o tipo de post para aplicativo');
-      return;
-    }
-
-    // Validar sites selecionados
-    const sitesToProcess = selectedSites.filter((site) =>
-      formData.sites.includes(String(site.id))
-    );
-
-    if (sitesToProcess.length === 0) {
-      toast.error('Nenhum site válido selecionado');
       return;
     }
 
@@ -362,6 +537,8 @@ export default function GenerateTextPage() {
         aplicativo: false,
         tipoPost: undefined,
       });
+      setSiteFormsData({});
+      setUseSameTexts(null);
       setSelectedSites([]);
 
       // Mudar para aba de fila
@@ -378,22 +555,206 @@ export default function GenerateTextPage() {
   const toggleSiteSelection = (siteId: string) => {
     setFormData((prev) => {
       const isSelected = prev.sites.includes(siteId);
+      const currentCount = prev.sites.length;
+
       if (isSelected) {
+        const newSites = prev.sites.filter((id) => id !== siteId);
+        const newCount = newSites.length;
+
+        // Resetar estados quando voltar para 0 ou 1 site
+        if (newCount <= 1) {
+          setUseSameTexts(null);
+          setSiteFormsData({});
+        }
+
         return {
           ...prev,
-          sites: prev.sites.filter((id) => id !== siteId),
-          categoria: '', // Resetar categoria quando desmarcar todos
+          sites: newSites,
+          categoria: newCount === 0 ? '' : prev.categoria, // Resetar categoria quando desmarcar todos
         };
       } else {
+        const newSites = [...prev.sites, siteId];
+        const newCount = newSites.length;
+
+        // Se está selecionando o segundo site e ainda não escolheu o modo
+        if (newCount === 2 && useSameTexts === null) {
+          setShowTextModeDialog(true);
+        }
+
         return {
           ...prev,
-          sites: [...prev.sites, siteId],
+          sites: newSites,
         };
       }
     });
   };
 
+  // Função para inicializar dados do formulário de um site
+  const initializeSiteFormData = (siteId: string): SiteFormData => {
+    return {
+      tema: '',
+      contexto: '',
+      categoria: '',
+      aplicativo: false,
+      tipoPost: undefined,
+    };
+  };
+
+  // Função para atualizar dados do formulário de um site específico
+  const updateSiteFormData = (siteId: string, data: Partial<SiteFormData>) => {
+    setSiteFormsData((prev) => ({
+      ...prev,
+      [siteId]: {
+        ...(prev[siteId] || initializeSiteFormData(siteId)),
+        ...data,
+      },
+    }));
+  };
+
+  // Handler para escolha do modo de texto
+  const handleTextModeChoice = (useSame: boolean) => {
+    setUseSameTexts(useSame);
+    setShowTextModeDialog(false);
+
+    // Se escolheu textos diferentes, inicializar dados para cada site
+    if (!useSame) {
+      const initialData: Record<string, SiteFormData> = {};
+      formData.sites.forEach((siteId) => {
+        initialData[siteId] = initializeSiteFormData(siteId);
+      });
+      setSiteFormsData(initialData);
+    } else {
+      // Se escolheu mesmos textos, limpar dados individuais
+      setSiteFormsData({});
+    }
+  };
+
+  // Reset completo quando não há sites selecionados
+  useEffect(() => {
+    if (formData.sites.length === 0) {
+      setUseSameTexts(null);
+      setSiteFormsData({});
+    }
+  }, [formData.sites.length]);
+
   const categories = getCategories();
+
+  // Componente de Formulário Individual por Site
+  interface SiteFormProps {
+    site: Site;
+    formData: SiteFormData;
+    onFormDataChange: (data: Partial<SiteFormData>) => void;
+  }
+
+  const SiteForm = ({ site, formData, onFormDataChange }: SiteFormProps) => {
+    const siteId = String(site.id);
+    const siteCategories = getSiteCategories(site);
+    const siteName = site.site || site.domain || String(site.id);
+
+    return (
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="text-lg">{siteName}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Tema */}
+          <div className="space-y-2">
+            <Label htmlFor={`tema-${siteId}`}>Tema *</Label>
+            <Input
+              id={`tema-${siteId}`}
+              type="text"
+              value={formData.tema}
+              onChange={(e) => onFormDataChange({ tema: e.target.value })}
+              placeholder="Digite o tema do texto"
+            />
+          </div>
+
+          {/* Contexto */}
+          <div className="space-y-2">
+            <Label htmlFor={`contexto-${siteId}`}>Contexto *</Label>
+            <Textarea
+              id={`contexto-${siteId}`}
+              value={formData.contexto}
+              onChange={(e) => onFormDataChange({ contexto: e.target.value })}
+              placeholder="Descreva o contexto do texto a ser gerado"
+              rows={5}
+            />
+          </div>
+
+          {/* Categoria */}
+          <div className="space-y-2">
+            <Label htmlFor={`categoria-${siteId}`}>Categoria *</Label>
+            <Select
+              value={formData.categoria}
+              onValueChange={(value) => onFormDataChange({ categoria: value })}
+              disabled={siteCategories.length === 0}
+            >
+              <SelectTrigger id={`categoria-select-${siteId}`}>
+                <SelectValue placeholder="Selecione uma categoria" />
+              </SelectTrigger>
+              <SelectContent>
+                {siteCategories.map((category, index) => (
+                  <SelectItem key={`${siteId}-cat-${index}`} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {siteCategories.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Nenhuma categoria disponível para este site
+              </p>
+            )}
+          </div>
+
+          {/* Aplicativo */}
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id={`aplicativo-${siteId}`}
+              checked={formData.aplicativo}
+              onCheckedChange={(checked) =>
+                onFormDataChange({
+                  aplicativo: checked === true,
+                  tipoPost: checked === false ? undefined : formData.tipoPost,
+                })
+              }
+            />
+            <Label
+              htmlFor={`aplicativo-${siteId}`}
+              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            >
+              Aplicativo
+            </Label>
+          </div>
+
+          {/* Tipo de Post (quando aplicativo está marcado) */}
+          {formData.aplicativo && (
+            <div className="space-y-2">
+              <Label htmlFor={`tipoPost-${siteId}`}>Tipo de Post *</Label>
+              <Select
+                value={formData.tipoPost || ''}
+                onValueChange={(value) => onFormDataChange({ tipoPost: value })}
+              >
+                <SelectTrigger id={`tipoPost-select-${siteId}`}>
+                  <SelectValue placeholder="Selecione o tipo de post" />
+                </SelectTrigger>
+                <SelectContent>
+                  {POST_TYPES.map((type) => (
+                    <SelectItem
+                      key={`${siteId}-type-${type.value}`}
+                      value={type.value}
+                    >
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  };
 
   // Componente de Fila
   const PostsQueue = () => {
@@ -563,6 +924,44 @@ export default function GenerateTextPage() {
 
   return (
     <div className="space-y-6 fade-in">
+      {/* AlertDialog para escolha do modo de texto */}
+      <AlertDialog
+        open={showTextModeDialog}
+        onOpenChange={(open) => {
+          if (!open) {
+            // Se fechar sem escolher, desmarcar o último site selecionado
+            const lastSite = formData.sites[formData.sites.length - 1];
+            setFormData((prev) => ({
+              ...prev,
+              sites: prev.sites.filter((id) => id !== lastSite),
+            }));
+          }
+          setShowTextModeDialog(open);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Múltiplos Sites Selecionados</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você selecionou {formData.sites.length} site(s). Deseja utilizar
+              os mesmos textos para todos os sites selecionados?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => handleTextModeChoice(false)}
+              className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
+            >
+              Não, textos diferentes
+            </AlertDialogAction>
+            <AlertDialogAction onClick={() => handleTextModeChoice(true)}>
+              Sim, mesmos textos
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -663,117 +1062,158 @@ export default function GenerateTextPage() {
                   {formData.sites.length > 0 && (
                     <p className="text-sm text-muted-foreground">
                       {formData.sites.length} site(s) selecionado(s)
+                      {formData.sites.length >= 2 && useSameTexts !== null && (
+                        <span className="ml-2">
+                          (
+                          {useSameTexts ? 'Mesmos textos' : 'Textos diferentes'}
+                          )
+                        </span>
+                      )}
                     </p>
                   )}
                 </div>
 
-                {/* Tema */}
-                <div className="space-y-2">
-                  <Label htmlFor="tema">Tema *</Label>
-                  <Input
-                    id="tema"
-                    type="text"
-                    value={formData.tema}
-                    onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, tema: e.target.value }))
-                    }
-                    placeholder="Digite o tema do texto"
-                  />
-                </div>
-
-                {/* Contexto */}
-                <div className="space-y-2">
-                  <Label htmlFor="contexto">Contexto *</Label>
-                  <Textarea
-                    id="contexto"
-                    value={formData.contexto}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        contexto: e.target.value,
-                      }))
-                    }
-                    placeholder="Descreva o contexto do texto a ser gerado"
-                    rows={5}
-                  />
-                </div>
-
-                {/* Categoria */}
-                <div className="space-y-2">
-                  <Label htmlFor="categoria">Categoria *</Label>
-                  <Select
-                    value={formData.categoria}
-                    onValueChange={(value) =>
-                      setFormData((prev) => ({ ...prev, categoria: value }))
-                    }
-                    disabled={
-                      selectedSites.length === 0 || categories.length === 0
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione uma categoria" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((category, index) => (
-                        <SelectItem key={index} value={category}>
-                          {category}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {selectedSites.length > 0 && categories.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      Nenhuma categoria disponível para os sites selecionados
-                    </p>
-                  )}
-                </div>
-
-                {/* Aplicativo */}
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="aplicativo"
-                    checked={formData.aplicativo}
-                    onCheckedChange={(checked) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        aplicativo: checked === true,
-                        tipoPost: checked === false ? undefined : prev.tipoPost,
-                      }))
-                    }
-                  />
-                  <Label
-                    htmlFor="aplicativo"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
-                    Aplicativo
-                  </Label>
-                </div>
-
-                {/* Tipo de Post (quando aplicativo está marcado) */}
-                {formData.aplicativo && (
-                  <div className="space-y-2">
-                    <Label htmlFor="tipoPost">Tipo de Post *</Label>
-                    <Select
-                      value={formData.tipoPost || ''}
-                      onValueChange={(value) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          tipoPost: value,
-                        }))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione o tipo de post" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {POST_TYPES.map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                {/* Renderização Condicional: Formulário Único ou Múltiplos Formulários */}
+                {formData.sites.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">
+                    Selecione pelo menos um site para continuar
+                  </p>
+                ) : useSameTexts === false && formData.sites.length >= 2 ? (
+                  // Múltiplos formulários individuais
+                  <div className="space-y-6">
+                    {selectedSites.map((site) => {
+                      const siteId = String(site.id);
+                      const siteFormData =
+                        siteFormsData[siteId] || initializeSiteFormData(siteId);
+                      return (
+                        <SiteForm
+                          key={siteId}
+                          site={site}
+                          formData={siteFormData}
+                          onFormDataChange={(data) =>
+                            updateSiteFormData(siteId, data)
+                          }
+                        />
+                      );
+                    })}
                   </div>
+                ) : (
+                  // Formulário único (comportamento padrão)
+                  <>
+                    {/* Tema */}
+                    <div className="space-y-2">
+                      <Label htmlFor="tema">Tema *</Label>
+                      <Input
+                        id="tema"
+                        type="text"
+                        value={formData.tema}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            tema: e.target.value,
+                          }))
+                        }
+                        placeholder="Digite o tema do texto"
+                      />
+                    </div>
+
+                    {/* Contexto */}
+                    <div className="space-y-2">
+                      <Label htmlFor="contexto">Contexto *</Label>
+                      <Textarea
+                        id="contexto"
+                        value={formData.contexto}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            contexto: e.target.value,
+                          }))
+                        }
+                        placeholder="Descreva o contexto do texto a ser gerado"
+                        rows={5}
+                      />
+                    </div>
+
+                    {/* Categoria */}
+                    <div className="space-y-2">
+                      <Label htmlFor="categoria">Categoria *</Label>
+                      <Select
+                        value={formData.categoria}
+                        onValueChange={(value) =>
+                          setFormData((prev) => ({ ...prev, categoria: value }))
+                        }
+                        disabled={
+                          selectedSites.length === 0 || categories.length === 0
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione uma categoria" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((category, index) => (
+                            <SelectItem key={index} value={category}>
+                              {category}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {selectedSites.length > 0 && categories.length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                          Nenhuma categoria disponível para os sites
+                          selecionados
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Aplicativo */}
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="aplicativo"
+                        checked={formData.aplicativo}
+                        onCheckedChange={(checked) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            aplicativo: checked === true,
+                            tipoPost:
+                              checked === false ? undefined : prev.tipoPost,
+                          }))
+                        }
+                      />
+                      <Label
+                        htmlFor="aplicativo"
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      >
+                        Aplicativo
+                      </Label>
+                    </div>
+
+                    {/* Tipo de Post (quando aplicativo está marcado) */}
+                    {formData.aplicativo && (
+                      <div className="space-y-2">
+                        <Label htmlFor="tipoPost">Tipo de Post *</Label>
+                        <Select
+                          value={formData.tipoPost || ''}
+                          onValueChange={(value) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              tipoPost: value,
+                            }))
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o tipo de post" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {POST_TYPES.map((type) => (
+                              <SelectItem key={type.value} value={type.value}>
+                                {type.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {/* Submit Button */}
