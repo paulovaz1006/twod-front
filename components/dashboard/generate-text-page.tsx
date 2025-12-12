@@ -414,7 +414,7 @@ export default function GenerateTextPage() {
           };
 
           // Enviar para webhook (não aguardar resposta)
-          fetch('/api/webhook/gen-content', {
+          fetch('https://delta.searchops.io/webhook/gen-content', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -509,7 +509,7 @@ export default function GenerateTextPage() {
         };
 
         // Enviar para webhook (não aguardar resposta)
-        fetch('/api/webhook/gen-content', {
+        fetch('https://delta.searchops.io/webhook/gen-content', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
