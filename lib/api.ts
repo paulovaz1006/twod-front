@@ -48,6 +48,7 @@ export interface LoginResponse {
   id: number;
   profile: string;
   access_token: string;
+  type: string;
 }
 
 export interface UserProfile {
