@@ -14,7 +14,7 @@ export function formatCurrency(value: number): string {
   }).format(value);
 }
 
-export function formatDate(input) {
+export function formatDate(input: any) {
   const date = input ? new Date(input) : new Date();
 
   if (isNaN(date.getTime())) {
@@ -32,7 +32,7 @@ export function formatDate(input) {
   return `${dd}-${mm}-${yyyy} ${HH}:${MM}:${SS}`;
 }
 
-export function formatMonth(input) {
+export function formatMonth(input: any) {
   const date = input ? new Date(input) : new Date();
 
   if (isNaN(date.getTime())) {
