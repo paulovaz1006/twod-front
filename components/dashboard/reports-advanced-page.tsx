@@ -243,16 +243,33 @@ const exportColumns = [
  const handleSelectFilter = async (range?: any, typeSelect?: string) => {
   if (typeSelect === "site") {
     setSiteSelected(range);
+    return;
   }
 
-   if (dateRange.from && dateRange.to) {
-    setIsLoading(true);
+  // Validação das datas
+  if (!dateRange.from || !dateRange.to) {
+    setErrorMessage("Por favor, selecione a data inicial e final.");
+    return;
+  }
 
-      setDisplayedItems(3);
-      setDataLoaded(false);
-      await loadCampaignData();
-      setIsLoading(false);
-    }
+  const diff = (dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24);
+  
+  if (diff < 0) {
+    setErrorMessage("A data final não pode ser anterior à data inicial.");
+    return;
+  }
+
+  if (diff > 30) {
+    setErrorMessage("O intervalo máximo permitido é de 30 dias.");
+    return;
+  }
+
+  setErrorMessage("");
+  setIsLoading(true);
+  setDisplayedItems(3);
+  setDataLoaded(false);
+  await loadCampaignData();
+  setIsLoading(false);
 };
 
 
@@ -877,9 +894,7 @@ response = await apiService.getListSitesForUser() as Site[];
   <CardContent className="p-6 space-y-6">
 
     {/* Linha principal de filtros */}
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 items-end">
-
-      {/* Projeto */}
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5 items-end">
       <div className="space-y-2">
         <Label>Projeto</Label>
         <Select
@@ -915,10 +930,9 @@ response = await apiService.getListSitesForUser() as Site[];
         />
       </div>
 
-      {/* Período */}
+      {/* Data Início */}
       <div className="space-y-2">
-        <Label>Período</Label>
-
+        <Label>Data Início</Label>
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -930,42 +944,83 @@ response = await apiService.getListSitesForUser() as Site[];
               )}
             >
               <CalendarIcon className="mr-2 h-4 w-4" />
-
               {dateRange.from ? (
-                dateRange.to ? (
-                  <>
-                    {format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })} -{" "}
-                    {format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })}
-                  </>
-                ) : (
-                  format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
-                )
+                format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
               ) : (
-                "Selecionar período"
+                "Selecionar data"
               )}
             </Button>
           </PopoverTrigger>
 
           <PopoverContent className="w-auto p-0" align="start">
             <Calendar
-              initialFocus
-              mode="range"
-              defaultMonth={dateRange.from}
-              selected={{
-                from: dateRange.from ?? undefined,
-                to: dateRange.to ?? undefined,
+              mode="single"
+              selected={dateRange.from}
+              onSelect={(date) => {
+                if (date) {
+                  setDateRange({ ...dateRange, from: date });
+                }
               }}
-              onSelect={handleSelectRange}
-              numberOfMonths={2}
               locale={ptBR}
+              disabled={(date) => date > new Date()}
             />
           </PopoverContent>
         </Popover>
-
-        {errorMessage?.length ? (
-          <p className="text-red-500 text-sm">{errorMessage}</p>
-        ) : null}
       </div>
+
+      {/* Data Final */}
+      <div className="space-y-2">
+        <Label>Data Final <span>*Intervalo máximo de 30 dias</span></Label>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              disabled={siteSelected.length === 0}
+              variant="outline"
+              className={cn(
+                "w-full justify-start text-left font-normal",
+                !dateRange.to && "text-muted-foreground"
+              )}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {dateRange.to ? (
+                format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })
+              ) : (
+                "Selecionar data"
+              )}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={dateRange.to}
+              onSelect={(date) => {
+                if (date) {
+                  setDateRange({ ...dateRange, to: date });
+                }
+              }}
+              locale={ptBR}
+              disabled={(date) => {
+                if (date > new Date()) return true;
+                
+                // Se existe data inicial, desabilita datas fora do range de 30 dias
+                if (dateRange.from) {
+                  const maxDate = addDays(dateRange.from, 30);
+                  return date < dateRange.from || date > maxDate;
+                }
+                
+                return false;
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
+      
+      {errorMessage?.length ? (
+        <div className="col-span-2">
+          <p className="text-red-500 text-sm">{errorMessage}</p>
+        </div>
+      ) : null}
 
       {/* Botão Filtrar */}
       <div className="space-y-2">
