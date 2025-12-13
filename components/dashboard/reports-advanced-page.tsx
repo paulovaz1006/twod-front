@@ -1461,7 +1461,7 @@ export default function ReportsAdvancedPage() {
                                       <Table className="min-w-full">
                                         <TableHeader>
                                           <TableRow className="bg-muted/50">
-                                            <TableHead className="text-center font-semibold">
+                                            <TableHead className="text-left font-semibold">
                                               País
                                             </TableHead>
                                           </TableRow>
@@ -1482,8 +1482,8 @@ export default function ReportsAdvancedPage() {
                                                     );
                                                   }}
                                                 >
-                                                  <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
-                                                    <div className="flex items-center justify-center gap-2">
+                                                  <TableCell className="text-left font-medium bg-gray-50 dark:bg-gray-800/50">
+                                                    <div className="flex items-center justify-start gap-2">
                                                       {isCountryExpanded ? (
                                                         <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
                                                       ) : (
