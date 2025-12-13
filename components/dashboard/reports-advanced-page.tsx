@@ -605,39 +605,118 @@ export default function ReportsAdvancedPage() {
     setExpandedCountryId((prev) => (prev === countryId ? null : countryId));
   };
 
+  // Mapeamento completo de países (nome -> código, código -> nome, nome -> bandeira)
+  const countryMappings: Record<
+    string,
+    { code: string; name: string; flag: string }
+  > = {
+    // Nomes em português
+    brasil: { code: 'BR', name: 'Brasil', flag: '🇧🇷' },
+    'estados unidos': { code: 'US', name: 'Estados Unidos', flag: '🇺🇸' },
+    argentina: { code: 'AR', name: 'Argentina', flag: '🇦🇷' },
+    méxico: { code: 'MX', name: 'México', flag: '🇲🇽' },
+    mexico: { code: 'MX', name: 'México', flag: '🇲🇽' },
+    espanha: { code: 'ES', name: 'Espanha', flag: '🇪🇸' },
+    portugal: { code: 'PT', name: 'Portugal', flag: '🇵🇹' },
+    frança: { code: 'FR', name: 'França', flag: '🇫🇷' },
+    franca: { code: 'FR', name: 'França', flag: '🇫🇷' },
+    itália: { code: 'IT', name: 'Itália', flag: '🇮🇹' },
+    italia: { code: 'IT', name: 'Itália', flag: '🇮🇹' },
+    alemanha: { code: 'DE', name: 'Alemanha', flag: '🇩🇪' },
+    'reino unido': { code: 'GB', name: 'Reino Unido', flag: '🇬🇧' },
+    canadá: { code: 'CA', name: 'Canadá', flag: '🇨🇦' },
+    canada: { code: 'CA', name: 'Canadá', flag: '🇨🇦' },
+    austrália: { code: 'AU', name: 'Austrália', flag: '🇦🇺' },
+    australia: { code: 'AU', name: 'Austrália', flag: '🇦🇺' },
+    japão: { code: 'JP', name: 'Japão', flag: '🇯🇵' },
+    japao: { code: 'JP', name: 'Japão', flag: '🇯🇵' },
+    'coreia do sul': { code: 'KR', name: 'Coreia do Sul', flag: '🇰🇷' },
+    china: { code: 'CN', name: 'China', flag: '🇨🇳' },
+    índia: { code: 'IN', name: 'Índia', flag: '🇮🇳' },
+    india: { code: 'IN', name: 'Índia', flag: '🇮🇳' },
+    rússia: { code: 'RU', name: 'Rússia', flag: '🇷🇺' },
+    russia: { code: 'RU', name: 'Rússia', flag: '🇷🇺' },
+    holanda: { code: 'NL', name: 'Holanda', flag: '🇳🇱' },
+    suécia: { code: 'SE', name: 'Suécia', flag: '🇸🇪' },
+    suecia: { code: 'SE', name: 'Suécia', flag: '🇸🇪' },
+    noruega: { code: 'NO', name: 'Noruega', flag: '🇳🇴' },
+    suíça: { code: 'CH', name: 'Suíça', flag: '🇨🇭' },
+    suica: { code: 'CH', name: 'Suíça', flag: '🇨🇭' },
+    bélgica: { code: 'BE', name: 'Bélgica', flag: '🇧🇪' },
+    belgica: { code: 'BE', name: 'Bélgica', flag: '🇧🇪' },
+    chile: { code: 'CL', name: 'Chile', flag: '🇨🇱' },
+    colômbia: { code: 'CO', name: 'Colômbia', flag: '🇨🇴' },
+    colombia: { code: 'CO', name: 'Colômbia', flag: '🇨🇴' },
+    peru: { code: 'PE', name: 'Peru', flag: '🇵🇪' },
+    venezuela: { code: 'VE', name: 'Venezuela', flag: '🇻🇪' },
+    uruguai: { code: 'UY', name: 'Uruguai', flag: '🇺🇾' },
+    paraguai: { code: 'PY', name: 'Paraguai', flag: '🇵🇾' },
+    // Códigos ISO
+    br: { code: 'BR', name: 'Brasil', flag: '🇧🇷' },
+    us: { code: 'US', name: 'Estados Unidos', flag: '🇺🇸' },
+    ar: { code: 'AR', name: 'Argentina', flag: '🇦🇷' },
+    mx: { code: 'MX', name: 'México', flag: '🇲🇽' },
+    es: { code: 'ES', name: 'Espanha', flag: '🇪🇸' },
+    pt: { code: 'PT', name: 'Portugal', flag: '🇵🇹' },
+    fr: { code: 'FR', name: 'França', flag: '🇫🇷' },
+    it: { code: 'IT', name: 'Itália', flag: '🇮🇹' },
+    de: { code: 'DE', name: 'Alemanha', flag: '🇩🇪' },
+    gb: { code: 'GB', name: 'Reino Unido', flag: '🇬🇧' },
+    ca: { code: 'CA', name: 'Canadá', flag: '🇨🇦' },
+    au: { code: 'AU', name: 'Austrália', flag: '🇦🇺' },
+    jp: { code: 'JP', name: 'Japão', flag: '🇯🇵' },
+    kr: { code: 'KR', name: 'Coreia do Sul', flag: '🇰🇷' },
+    cn: { code: 'CN', name: 'China', flag: '🇨🇳' },
+    in: { code: 'IN', name: 'Índia', flag: '🇮🇳' },
+    ru: { code: 'RU', name: 'Rússia', flag: '🇷🇺' },
+    nl: { code: 'NL', name: 'Holanda', flag: '🇳🇱' },
+    se: { code: 'SE', name: 'Suécia', flag: '🇸🇪' },
+    no: { code: 'NO', name: 'Noruega', flag: '🇳🇴' },
+    ch: { code: 'CH', name: 'Suíça', flag: '🇨🇭' },
+    be: { code: 'BE', name: 'Bélgica', flag: '🇧🇪' },
+    cl: { code: 'CL', name: 'Chile', flag: '🇨🇱' },
+    co: { code: 'CO', name: 'Colômbia', flag: '🇨🇴' },
+    pe: { code: 'PE', name: 'Peru', flag: '🇵🇪' },
+    ve: { code: 'VE', name: 'Venezuela', flag: '🇻🇪' },
+    uy: { code: 'UY', name: 'Uruguai', flag: '🇺🇾' },
+    py: { code: 'PY', name: 'Paraguai', flag: '🇵🇾' },
+  };
+
+  // Função para normalizar nome do país (lowercase, remover acentos opcional)
+  const normalizeCountryName = (countryName: string): string => {
+    return countryName.toLowerCase().trim();
+  };
+
+  // Função para obter informações do país
+  const getCountryInfo = (countryInput: string) => {
+    const normalized = normalizeCountryName(countryInput);
+    const info = countryMappings[normalized];
+
+    if (info) {
+      return info;
+    }
+
+    // Fallback: retornar o input original como nome
+    return {
+      code: countryInput.toUpperCase().slice(0, 2),
+      name: countryInput,
+      flag: '🌐',
+    };
+  };
+
+  // Função para obter código ISO do país
+  const getCountryCode = (countryName: string): string => {
+    return getCountryInfo(countryName).code;
+  };
+
+  // Função para obter nome completo do país
+  const getCountryFullName = (countryName: string): string => {
+    return getCountryInfo(countryName).name;
+  };
+
   // Função para obter emoji da bandeira do país
   const getCountryFlag = (countryName: string): string => {
-    const countryFlags: Record<string, string> = {
-      Brasil: '🇧🇷',
-      'Estados Unidos': '🇺🇸',
-      Argentina: '🇦🇷',
-      México: '🇲🇽',
-      Espanha: '🇪🇸',
-      Portugal: '🇵🇹',
-      França: '🇫🇷',
-      Itália: '🇮🇹',
-      Alemanha: '🇩🇪',
-      'Reino Unido': '🇬🇧',
-      Canadá: '🇨🇦',
-      Austrália: '🇦🇺',
-      Japão: '🇯🇵',
-      'Coreia do Sul': '🇰🇷',
-      China: '🇨🇳',
-      Índia: '🇮🇳',
-      Rússia: '🇷🇺',
-      Holanda: '🇳🇱',
-      Suécia: '🇸🇪',
-      Noruega: '🇳🇴',
-      Suíça: '🇨🇭',
-      Bélgica: '🇧🇪',
-      Chile: '🇨🇱',
-      Colômbia: '🇨🇴',
-      Peru: '🇵🇪',
-      Venezuela: '🇻🇪',
-      Uruguai: '🇺🇾',
-      Paraguai: '🇵🇾',
-    };
-    return countryFlags[countryName] || '🌐';
+    return getCountryInfo(countryName).flag;
   };
 
   // Gerar dados do gráfico para um país
@@ -1376,8 +1455,8 @@ export default function ReportsAdvancedPage() {
                           {Number(expandedMainRowId) === Number(row.id) && (
                             <TableRow>
                               <TableCell colSpan={14} className="p-0">
-                                <div className="border-t bg-muted/20 p-6 max-w-full overflow-hidden">
-                                  <div className="mt-6 max-w-full overflow-hidden">
+                                <div className="border-t bg-muted/20 p-4 max-w-full overflow-hidden">
+                                  <div className="mt-2 max-w-full overflow-hidden">
                                     <div className="w-full overflow-x-auto">
                                       <Table className="min-w-full">
                                         <TableHeader>
@@ -1415,8 +1494,15 @@ export default function ReportsAdvancedPage() {
                                                           data.country
                                                         )}
                                                       </span>
+                                                      <span className="font-mono text-sm text-muted-foreground">
+                                                        {getCountryCode(
+                                                          data.country
+                                                        )}
+                                                      </span>
                                                       <span>
-                                                        {data.country}
+                                                        {getCountryFullName(
+                                                          data.country
+                                                        )}
                                                       </span>
                                                     </div>
                                                   </TableCell>
@@ -1546,7 +1632,9 @@ export default function ReportsAdvancedPage() {
                                                         <div className="mt-6">
                                                           <h4 className="text-lg font-semibold mb-4 text-center">
                                                             Indicadores de{' '}
-                                                            {data.country}
+                                                            {getCountryFullName(
+                                                              data.country
+                                                            )}
                                                           </h4>
                                                           <ResponsiveContainer
                                                             width="100%"
