@@ -1116,13 +1116,13 @@ export default function ReportsAdvancedPage() {
 
         <CardContent className="max-w-full overflow-hidden">
           {/* CONTAINER RESPONSÁVEL PELA SCROLLBAR */}
-          <div className="w-full max-w-full overflow-x-auto border rounded-md">
-            <div className="relative w-full max-w-full">
+          <div className="w-full overflow-x-auto border rounded-md">
+            <div className="relative">
               {apiData.length === 0 ? (
                 <p>Selecione uma conta</p>
               ) : (
                 <>
-                  <Table className="w-full table-auto">
+                  <Table className="min-w-max">
                     <TableHeader>
                       <TableRow>
                         <TableHead
@@ -1320,8 +1320,8 @@ export default function ReportsAdvancedPage() {
                               <TableCell colSpan={14} className="p-0">
                                 <div className="border-t bg-muted/20 p-6 max-w-full overflow-hidden">
                                   <div className="mt-6 max-w-full overflow-hidden">
-                                    <div className="w-full max-w-full overflow-x-auto">
-                                      <Table className="w-full table-auto">
+                                    <div className="w-full overflow-x-auto">
+                                      <Table className="min-w-full">
                                         <TableHeader>
                                           <TableRow className="bg-muted/50">
                                             <TableHead className="text-center font-semibold">
