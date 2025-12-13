@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useExport } from '@/hooks/use-export';
 import { useCurrency } from '@/hooks/use-currency';
@@ -1238,9 +1238,8 @@ export default function ReportsAdvancedPage() {
                     </TableHeader>
                     <TableBody>
                       {currentData.map((row) => (
-                        <>
+                        <React.Fragment key={row.id}>
                           <TableRow
-                            key={row.id}
                             className={cn(
                               'hover:bg-muted/50 cursor-pointer transition-colors border-b'
                             )}
@@ -1384,29 +1383,35 @@ export default function ReportsAdvancedPage() {
                                               </TableCell>
                                               <TableCell
                                                 className={`text-center font-bold ${
-                                                  data.profit > 50
+                                                  Number(data.profit) > 50
                                                     ? 'text-blue-600'
-                                                    : data.profit > 30
+                                                    : Number(data.profit) > 30
                                                     ? 'text-orange-600'
-                                                    : data.profit > 20
+                                                    : Number(data.profit) > 20
                                                     ? 'text-red-600'
                                                     : 'text-gray-600'
                                                 } bg-blue-50 dark:bg-blue-900/20`}
                                               >
-                                                {data.profit.toFixed(2)}%
+                                                {Number(
+                                                  data.profit || 0
+                                                ).toFixed(2)}
+                                                %
                                               </TableCell>
                                               <TableCell
                                                 className={`text-center font-bold ${
-                                                  data.roi > 50
+                                                  Number(data.roi) > 50
                                                     ? 'text-blue-600'
-                                                    : data.roi > 30
+                                                    : Number(data.roi) > 30
                                                     ? 'text-orange-600'
-                                                    : data.roi > 20
+                                                    : Number(data.roi) > 20
                                                     ? 'text-red-600'
                                                     : 'text-gray-600'
                                                 } bg-blue-50 dark:bg-blue-900/20`}
                                               >
-                                                {data.roi.toFixed(2)}%
+                                                {Number(data.roi || 0).toFixed(
+                                                  2
+                                                )}
+                                                %
                                               </TableCell>
                                             </TableRow>
                                           ))}
@@ -1562,7 +1567,7 @@ export default function ReportsAdvancedPage() {
                             //   </TableCell>
                             // </TableRow>
                           )}
-                        </>
+                        </React.Fragment>
                       ))}
                     </TableBody>
                   </Table>
