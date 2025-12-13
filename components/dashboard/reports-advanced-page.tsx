@@ -1244,7 +1244,6 @@ response = await apiService.getListSitesForUser() as Site[];
                 </TableHeader>
                 <TableBody>
                   {currentData.map((row) => {
-                    console.log('Rendering row:', row);
                     return (
                     <>
                       <TableRow
