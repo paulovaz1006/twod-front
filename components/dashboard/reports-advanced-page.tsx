@@ -169,7 +169,7 @@ export default function ReportsAdvancedPage() {
 
   const itemsPerPage = 10;
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({
-    from: subDays(new Date(), 30),
+    from: subDays(new Date(), 0),
     to: new Date(),
   });
 
