@@ -385,7 +385,12 @@ export default function ReportsAdvancedPage() {
   ];
 
   const handleMainRowClick = (rowId: number) => {
-    setExpandedRowId((prev) => (prev === rowId ? null : rowId));
+    const isCurrentlyExpanded = expandedMainRowId === rowId;
+    setExpandedMainRowId((prev) => (prev === rowId ? null : rowId));
+    // Resetar expansão de país quando colapsar campanha
+    if (isCurrentlyExpanded) {
+      setExpandedCountryId(null);
+    }
   };
 
   // const generateChartData = (
@@ -596,21 +601,67 @@ export default function ReportsAdvancedPage() {
     handleSelectFilter();
   };
 
-  const handleCountryRowClick = (
-    row: ReportData,
-    countryId: string,
-    metric: string
-  ) => {
-    if (expandedCountryId === countryId) {
-      // If already expanded, collapse it
-      setExpandedCountryId(null);
-      setSelectedMetric('');
-    } else {
-      // If not expanded, expand it and set the selected metric
-      setExpandedCountryId(countryId);
-      setSelectedRow(row);
-      setSelectedMetric(metric);
-    }
+  const handleCountryRowClick = (countryId: string) => {
+    setExpandedCountryId((prev) => (prev === countryId ? null : countryId));
+  };
+
+  // Função para obter emoji da bandeira do país
+  const getCountryFlag = (countryName: string): string => {
+    const countryFlags: Record<string, string> = {
+      Brasil: '🇧🇷',
+      'Estados Unidos': '🇺🇸',
+      Argentina: '🇦🇷',
+      México: '🇲🇽',
+      Espanha: '🇪🇸',
+      Portugal: '🇵🇹',
+      França: '🇫🇷',
+      Itália: '🇮🇹',
+      Alemanha: '🇩🇪',
+      'Reino Unido': '🇬🇧',
+      Canadá: '🇨🇦',
+      Austrália: '🇦🇺',
+      Japão: '🇯🇵',
+      'Coreia do Sul': '🇰🇷',
+      China: '🇨🇳',
+      Índia: '🇮🇳',
+      Rússia: '🇷🇺',
+      Holanda: '🇳🇱',
+      Suécia: '🇸🇪',
+      Noruega: '🇳🇴',
+      Suíça: '🇨🇭',
+      Bélgica: '🇧🇪',
+      Chile: '🇨🇱',
+      Colômbia: '🇨🇴',
+      Peru: '🇵🇪',
+      Venezuela: '🇻🇪',
+      Uruguai: '🇺🇾',
+      Paraguai: '🇵🇾',
+    };
+    return countryFlags[countryName] || '🌐';
+  };
+
+  // Gerar dados do gráfico para um país
+  const generateCountryChartData = (countryData: CountryData): ChartData[] => {
+    const metrics = [
+      { label: 'Receita', value: countryData.revenue, color: '#10b981' },
+      {
+        label: 'Investimento',
+        value: countryData.investment,
+        color: '#3b82f6',
+      },
+      { label: 'CPC', value: countryData.cpc, color: '#10b981' },
+      { label: 'CTR', value: countryData.ctr, color: '#f97316' },
+      { label: 'ECPM', value: countryData.ecpm, color: '#f97316' },
+      { label: 'Impressões', value: countryData.impressions, color: '#a855f7' },
+      { label: 'Lucro', value: countryData.profit, color: '#3b82f6' },
+      { label: 'ROI', value: countryData.roi, color: '#3b82f6' },
+    ];
+
+    return metrics.map((metric) => ({
+      date: metric.label,
+      value: metric.value,
+      label: metric.label,
+    }));
   };
 
   const handleSort = (column: keyof ReportData) => {
@@ -680,24 +731,32 @@ export default function ReportsAdvancedPage() {
       return (
         <div className="bg-background border border-border rounded-lg shadow-lg p-3">
           <p className="font-medium">{label}</p>
-          {payload.map((entry: any, index: number) => (
-            <p key={index} style={{ color: entry.color }}>
-              {entry.payload.label}:{' '}
-              {selectedMetric.includes('receita') ||
-              selectedMetric.includes('investimento') ||
-              selectedMetric.includes('lucro')
-                ? formatCurrency(entry.value)
-                : selectedMetric.includes('cpc') ||
-                  selectedMetric.includes('cpr') ||
-                  selectedMetric.includes('ecpm')
-                ? `R$ ${entry.value.toFixed(2)}`
-                : selectedMetric.includes('ctr') ||
-                  selectedMetric.includes('viewability') ||
-                  selectedMetric.includes('roi')
-                ? `${entry.value.toFixed(2)}%`
-                : formatNumber(entry.value)}
-            </p>
-          ))}
+          {payload.map((entry: any, index: number) => {
+            const metricLabel = entry.payload?.label || label;
+            const isCurrency =
+              metricLabel.includes('Receita') ||
+              metricLabel.includes('Investimento') ||
+              metricLabel.includes('CPC') ||
+              metricLabel.includes('ECPM');
+            const isPercentage =
+              metricLabel.includes('CTR') ||
+              metricLabel.includes('Lucro') ||
+              metricLabel.includes('ROI');
+            const isNumber = metricLabel.includes('Impressões');
+
+            return (
+              <p key={index} style={{ color: entry.color }}>
+                {metricLabel}:{' '}
+                {isCurrency
+                  ? formatCurrency(entry.value)
+                  : isPercentage
+                  ? `${Number(entry.value || 0).toFixed(2)}%`
+                  : isNumber
+                  ? formatNumber(entry.value)
+                  : formatCurrency(entry.value)}
+              </p>
+            );
+          })}
         </div>
       );
     }
@@ -1246,7 +1305,7 @@ export default function ReportsAdvancedPage() {
                             onClick={() => handleMainRowClick(Number(row.id))}
                           >
                             <TableCell className="font-medium flex items-center gap-2 min-w-0">
-                              {Number(expandedRowId) === Number(row.id) ? (
+                              {Number(expandedMainRowId) === Number(row.id) ? (
                                 <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
                               ) : (
                                 <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
@@ -1314,7 +1373,7 @@ export default function ReportsAdvancedPage() {
                           </Button>
                         </TableCell> */}
                           </TableRow>
-                          {Number(expandedRowId) === Number(row.id) && (
+                          {Number(expandedMainRowId) === Number(row.id) && (
                             <TableRow>
                               <TableCell colSpan={14} className="p-0">
                                 <div className="border-t bg-muted/20 p-6 max-w-full overflow-hidden">
@@ -1326,95 +1385,211 @@ export default function ReportsAdvancedPage() {
                                             <TableHead className="text-center font-semibold">
                                               País
                                             </TableHead>
-                                            <TableHead className="text-center font-semibold">
-                                              Receita
-                                            </TableHead>
-                                            <TableHead className="text-center font-semibold">
-                                              Investimento
-                                            </TableHead>
-                                            <TableHead className="text-center font-semibold">
-                                              CPC
-                                            </TableHead>
-                                            <TableHead className="text-center font-semibold">
-                                              CTR
-                                            </TableHead>
-                                            <TableHead className="text-center font-semibold">
-                                              ECPM
-                                            </TableHead>
-                                            <TableHead className="text-center font-semibold">
-                                              Impressões
-                                            </TableHead>
-                                            <TableHead className="text-center font-semibold">
-                                              Lucro
-                                            </TableHead>
-                                            <TableHead className="text-center font-semibold">
-                                              ROI
-                                            </TableHead>
                                           </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                          {row.countries.map((data, index) => (
-                                            <TableRow
-                                              key={index}
-                                              className="hover:bg-muted/30"
-                                            >
-                                              <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
-                                                {data.country}
-                                              </TableCell>
-                                              <TableCell className="text-center text-green-600 font-medium">
-                                                {formatCurrency(data.revenue)}
-                                              </TableCell>
-                                              <TableCell className="text-center text-blue-600 font-medium">
-                                                {formatCurrency(
-                                                  data.investment
+                                          {row.countries.map((data, index) => {
+                                            const countryId = `${row.id}-${data.country}`;
+                                            const isCountryExpanded =
+                                              expandedCountryId === countryId;
+                                            return (
+                                              <React.Fragment key={countryId}>
+                                                <TableRow
+                                                  className="hover:bg-muted/30 cursor-pointer"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleCountryRowClick(
+                                                      countryId
+                                                    );
+                                                  }}
+                                                >
+                                                  <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
+                                                    <div className="flex items-center justify-center gap-2">
+                                                      {isCountryExpanded ? (
+                                                        <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                                                      ) : (
+                                                        <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                                                      )}
+                                                      <span className="text-xl">
+                                                        {getCountryFlag(
+                                                          data.country
+                                                        )}
+                                                      </span>
+                                                      <span>
+                                                        {data.country}
+                                                      </span>
+                                                    </div>
+                                                  </TableCell>
+                                                </TableRow>
+                                                {isCountryExpanded && (
+                                                  <TableRow>
+                                                    <TableCell
+                                                      colSpan={1}
+                                                      className="p-0 bg-muted/10"
+                                                    >
+                                                      <div className="p-4 border-t border-l border-r">
+                                                        {/* Tabela com dados detalhados */}
+                                                        <div className="w-full overflow-x-auto mb-6">
+                                                          <Table className="min-w-full">
+                                                            <TableHeader>
+                                                              <TableRow className="bg-muted/30">
+                                                                <TableHead className="text-center font-semibold">
+                                                                  Receita
+                                                                </TableHead>
+                                                                <TableHead className="text-center font-semibold">
+                                                                  Investimento
+                                                                </TableHead>
+                                                                <TableHead className="text-center font-semibold">
+                                                                  CPC
+                                                                </TableHead>
+                                                                <TableHead className="text-center font-semibold">
+                                                                  CTR
+                                                                </TableHead>
+                                                                <TableHead className="text-center font-semibold">
+                                                                  ECPM
+                                                                </TableHead>
+                                                                <TableHead className="text-center font-semibold">
+                                                                  Impressões
+                                                                </TableHead>
+                                                                <TableHead className="text-center font-semibold">
+                                                                  Lucro
+                                                                </TableHead>
+                                                                <TableHead className="text-center font-semibold">
+                                                                  ROI
+                                                                </TableHead>
+                                                              </TableRow>
+                                                            </TableHeader>
+                                                            <TableBody>
+                                                              <TableRow className="hover:bg-muted/20">
+                                                                <TableCell className="text-center text-green-600 font-medium">
+                                                                  {formatCurrency(
+                                                                    data.revenue
+                                                                  )}
+                                                                </TableCell>
+                                                                <TableCell className="text-center text-blue-600 font-medium">
+                                                                  {formatCurrency(
+                                                                    data.investment
+                                                                  )}
+                                                                </TableCell>
+                                                                <TableCell className="text-center text-green-600 font-medium">
+                                                                  {formatCurrency(
+                                                                    data.cpc
+                                                                  )}
+                                                                </TableCell>
+                                                                <TableCell className="text-center text-orange-600 font-medium">
+                                                                  {formatCurrency(
+                                                                    data.ctr
+                                                                  )}
+                                                                </TableCell>
+                                                                <TableCell className="text-center text-orange-600 font-medium">
+                                                                  {formatCurrency(
+                                                                    data.ecpm
+                                                                  )}
+                                                                </TableCell>
+                                                                <TableCell className="text-center text-purple-600 font-medium">
+                                                                  {
+                                                                    data.impressions
+                                                                  }
+                                                                </TableCell>
+                                                                <TableCell
+                                                                  className={`text-center font-bold ${
+                                                                    Number(
+                                                                      data.profit
+                                                                    ) > 50
+                                                                      ? 'text-blue-600'
+                                                                      : Number(
+                                                                          data.profit
+                                                                        ) > 30
+                                                                      ? 'text-orange-600'
+                                                                      : Number(
+                                                                          data.profit
+                                                                        ) > 20
+                                                                      ? 'text-red-600'
+                                                                      : 'text-gray-600'
+                                                                  } bg-blue-50 dark:bg-blue-900/20`}
+                                                                >
+                                                                  {Number(
+                                                                    data.profit ||
+                                                                      0
+                                                                  ).toFixed(2)}
+                                                                  %
+                                                                </TableCell>
+                                                                <TableCell
+                                                                  className={`text-center font-bold ${
+                                                                    Number(
+                                                                      data.roi
+                                                                    ) > 50
+                                                                      ? 'text-blue-600'
+                                                                      : Number(
+                                                                          data.roi
+                                                                        ) > 30
+                                                                      ? 'text-orange-600'
+                                                                      : Number(
+                                                                          data.roi
+                                                                        ) > 20
+                                                                      ? 'text-red-600'
+                                                                      : 'text-gray-600'
+                                                                  } bg-blue-50 dark:bg-blue-900/20`}
+                                                                >
+                                                                  {Number(
+                                                                    data.roi ||
+                                                                      0
+                                                                  ).toFixed(2)}
+                                                                  %
+                                                                </TableCell>
+                                                              </TableRow>
+                                                            </TableBody>
+                                                          </Table>
+                                                        </div>
+
+                                                        {/* Gráfico */}
+                                                        <div className="mt-6">
+                                                          <h4 className="text-lg font-semibold mb-4 text-center">
+                                                            Indicadores de{' '}
+                                                            {data.country}
+                                                          </h4>
+                                                          <ResponsiveContainer
+                                                            width="100%"
+                                                            height={300}
+                                                          >
+                                                            <BarChart
+                                                              data={generateCountryChartData(
+                                                                data
+                                                              )}
+                                                            >
+                                                              <CartesianGrid strokeDasharray="3 3" />
+                                                              <XAxis
+                                                                dataKey="date"
+                                                                tick={{
+                                                                  fontSize: 12,
+                                                                }}
+                                                              />
+                                                              <YAxis
+                                                                tick={{
+                                                                  fontSize: 12,
+                                                                }}
+                                                              />
+                                                              <Tooltip
+                                                                content={
+                                                                  <CustomTooltip />
+                                                                }
+                                                              />
+                                                              <Legend />
+                                                              <Bar
+                                                                dataKey="value"
+                                                                fill="#3b82f6"
+                                                                name="Valor"
+                                                              />
+                                                            </BarChart>
+                                                          </ResponsiveContainer>
+                                                        </div>
+                                                      </div>
+                                                    </TableCell>
+                                                  </TableRow>
                                                 )}
-                                              </TableCell>
-                                              <TableCell className="text-center text-green-600 font-medium">
-                                                {formatCurrency(data.cpc)}
-                                              </TableCell>
-                                              <TableCell className="text-center text-orange-600 font-medium">
-                                                {formatCurrency(data.ctr)}
-                                              </TableCell>
-                                              <TableCell className="text-center text-orange-600 font-medium">
-                                                {formatCurrency(data.ecpm)}
-                                              </TableCell>
-                                              <TableCell className="text-center text-purple-600 font-medium">
-                                                {data.impressions}
-                                              </TableCell>
-                                              <TableCell
-                                                className={`text-center font-bold ${
-                                                  Number(data.profit) > 50
-                                                    ? 'text-blue-600'
-                                                    : Number(data.profit) > 30
-                                                    ? 'text-orange-600'
-                                                    : Number(data.profit) > 20
-                                                    ? 'text-red-600'
-                                                    : 'text-gray-600'
-                                                } bg-blue-50 dark:bg-blue-900/20`}
-                                              >
-                                                {Number(
-                                                  data.profit || 0
-                                                ).toFixed(2)}
-                                                %
-                                              </TableCell>
-                                              <TableCell
-                                                className={`text-center font-bold ${
-                                                  Number(data.roi) > 50
-                                                    ? 'text-blue-600'
-                                                    : Number(data.roi) > 30
-                                                    ? 'text-orange-600'
-                                                    : Number(data.roi) > 20
-                                                    ? 'text-red-600'
-                                                    : 'text-gray-600'
-                                                } bg-blue-50 dark:bg-blue-900/20`}
-                                              >
-                                                {Number(data.roi || 0).toFixed(
-                                                  2
-                                                )}
-                                                %
-                                              </TableCell>
-                                            </TableRow>
-                                          ))}
+                                              </React.Fragment>
+                                            );
+                                          })}
                                         </TableBody>
                                       </Table>
                                     </div>
