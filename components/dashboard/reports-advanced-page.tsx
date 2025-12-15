@@ -1410,7 +1410,10 @@ export default function ReportsAdvancedPage() {
                               </span>
                             </TableCell>
                             <TableCell className="font-mono text-sm font-medium">
-                              {row.countriesTotals}
+                              <div className="flex items-center gap-2">
+                                <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                {row.countriesTotals}
+                              </div>
                             </TableCell>
                             <TableCell
                               className={`${getValueColor(
