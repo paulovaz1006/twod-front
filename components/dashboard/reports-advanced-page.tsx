@@ -1464,6 +1464,30 @@ export default function ReportsAdvancedPage() {
                                             <TableHead className="text-left font-semibold">
                                               País
                                             </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              Receita
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              Investimento
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              CPC
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              CTR
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              ECPM
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              Impressões
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              Lucro
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              ROI
+                                            </TableHead>
                                           </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -1506,170 +1530,114 @@ export default function ReportsAdvancedPage() {
                                                       </span>
                                                     </div>
                                                   </TableCell>
+                                                  <TableCell className="text-right text-green-600 font-medium">
+                                                    {formatCurrency(
+                                                      data.revenue
+                                                    )}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-blue-600 font-medium">
+                                                    {formatCurrency(
+                                                      data.investment
+                                                    )}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-green-600 font-medium">
+                                                    {formatCurrency(data.cpc)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-orange-600 font-medium">
+                                                    {formatCurrency(data.ctr)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-orange-600 font-medium">
+                                                    {formatCurrency(data.ecpm)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-purple-600 font-medium">
+                                                    {data.impressions}
+                                                  </TableCell>
+                                                  <TableCell
+                                                    className={`text-right font-bold ${
+                                                      Number(data.profit) > 50
+                                                        ? 'text-blue-600'
+                                                        : Number(data.profit) >
+                                                          30
+                                                        ? 'text-orange-600'
+                                                        : Number(data.profit) >
+                                                          20
+                                                        ? 'text-red-600'
+                                                        : 'text-gray-600'
+                                                    }`}
+                                                  >
+                                                    {Number(
+                                                      data.profit || 0
+                                                    ).toFixed(2)}
+                                                    %
+                                                  </TableCell>
+                                                  <TableCell
+                                                    className={`text-right font-bold ${
+                                                      Number(data.roi) > 50
+                                                        ? 'text-blue-600'
+                                                        : Number(data.roi) > 30
+                                                        ? 'text-orange-600'
+                                                        : Number(data.roi) > 20
+                                                        ? 'text-red-600'
+                                                        : 'text-gray-600'
+                                                    }`}
+                                                  >
+                                                    {Number(
+                                                      data.roi || 0
+                                                    ).toFixed(2)}
+                                                    %
+                                                  </TableCell>
                                                 </TableRow>
                                                 {isCountryExpanded && (
                                                   <TableRow>
                                                     <TableCell
-                                                      colSpan={1}
+                                                      colSpan={9}
                                                       className="p-0 bg-muted/10"
                                                     >
-                                                      <div className="p-4 border-t border-l border-r">
-                                                        {/* Tabela com dados detalhados */}
-                                                        <div className="w-full overflow-x-auto mb-6">
-                                                          <Table className="min-w-full">
-                                                            <TableHeader>
-                                                              <TableRow className="bg-muted/30">
-                                                                <TableHead className="text-center font-semibold">
-                                                                  Receita
-                                                                </TableHead>
-                                                                <TableHead className="text-center font-semibold">
-                                                                  Investimento
-                                                                </TableHead>
-                                                                <TableHead className="text-center font-semibold">
-                                                                  CPC
-                                                                </TableHead>
-                                                                <TableHead className="text-center font-semibold">
-                                                                  CTR
-                                                                </TableHead>
-                                                                <TableHead className="text-center font-semibold">
-                                                                  ECPM
-                                                                </TableHead>
-                                                                <TableHead className="text-center font-semibold">
-                                                                  Impressões
-                                                                </TableHead>
-                                                                <TableHead className="text-center font-semibold">
-                                                                  Lucro
-                                                                </TableHead>
-                                                                <TableHead className="text-center font-semibold">
-                                                                  ROI
-                                                                </TableHead>
-                                                              </TableRow>
-                                                            </TableHeader>
-                                                            <TableBody>
-                                                              <TableRow className="hover:bg-muted/20">
-                                                                <TableCell className="text-center text-green-600 font-medium">
-                                                                  {formatCurrency(
-                                                                    data.revenue
-                                                                  )}
-                                                                </TableCell>
-                                                                <TableCell className="text-center text-blue-600 font-medium">
-                                                                  {formatCurrency(
-                                                                    data.investment
-                                                                  )}
-                                                                </TableCell>
-                                                                <TableCell className="text-center text-green-600 font-medium">
-                                                                  {formatCurrency(
-                                                                    data.cpc
-                                                                  )}
-                                                                </TableCell>
-                                                                <TableCell className="text-center text-orange-600 font-medium">
-                                                                  {formatCurrency(
-                                                                    data.ctr
-                                                                  )}
-                                                                </TableCell>
-                                                                <TableCell className="text-center text-orange-600 font-medium">
-                                                                  {formatCurrency(
-                                                                    data.ecpm
-                                                                  )}
-                                                                </TableCell>
-                                                                <TableCell className="text-center text-purple-600 font-medium">
-                                                                  {
-                                                                    data.impressions
-                                                                  }
-                                                                </TableCell>
-                                                                <TableCell
-                                                                  className={`text-center font-bold ${
-                                                                    Number(
-                                                                      data.profit
-                                                                    ) > 50
-                                                                      ? 'text-blue-600'
-                                                                      : Number(
-                                                                          data.profit
-                                                                        ) > 30
-                                                                      ? 'text-orange-600'
-                                                                      : Number(
-                                                                          data.profit
-                                                                        ) > 20
-                                                                      ? 'text-red-600'
-                                                                      : 'text-gray-600'
-                                                                  } bg-blue-50 dark:bg-blue-900/20`}
-                                                                >
-                                                                  {Number(
-                                                                    data.profit ||
-                                                                      0
-                                                                  ).toFixed(2)}
-                                                                  %
-                                                                </TableCell>
-                                                                <TableCell
-                                                                  className={`text-center font-bold ${
-                                                                    Number(
-                                                                      data.roi
-                                                                    ) > 50
-                                                                      ? 'text-blue-600'
-                                                                      : Number(
-                                                                          data.roi
-                                                                        ) > 30
-                                                                      ? 'text-orange-600'
-                                                                      : Number(
-                                                                          data.roi
-                                                                        ) > 20
-                                                                      ? 'text-red-600'
-                                                                      : 'text-gray-600'
-                                                                  } bg-blue-50 dark:bg-blue-900/20`}
-                                                                >
-                                                                  {Number(
-                                                                    data.roi ||
-                                                                      0
-                                                                  ).toFixed(2)}
-                                                                  %
-                                                                </TableCell>
-                                                              </TableRow>
-                                                            </TableBody>
-                                                          </Table>
-                                                        </div>
-
+                                                      <div className="p-4 border-t border-l border-r w-full">
                                                         {/* Gráfico */}
-                                                        <div className="mt-6">
+                                                        <div className="w-full">
                                                           <h4 className="text-lg font-semibold mb-4 text-center">
                                                             Indicadores de{' '}
                                                             {getCountryFullName(
                                                               data.country
                                                             )}
                                                           </h4>
-                                                          <ResponsiveContainer
-                                                            width="100%"
-                                                            height={300}
-                                                          >
-                                                            <BarChart
-                                                              data={generateCountryChartData(
-                                                                data
-                                                              )}
+                                                          <div className="w-full">
+                                                            <ResponsiveContainer
+                                                              width="100%"
+                                                              height={300}
                                                             >
-                                                              <CartesianGrid strokeDasharray="3 3" />
-                                                              <XAxis
-                                                                dataKey="date"
-                                                                tick={{
-                                                                  fontSize: 12,
-                                                                }}
-                                                              />
-                                                              <YAxis
-                                                                tick={{
-                                                                  fontSize: 12,
-                                                                }}
-                                                              />
-                                                              <Tooltip
-                                                                content={
-                                                                  <CustomTooltip />
-                                                                }
-                                                              />
-                                                              <Legend />
-                                                              <Bar
-                                                                dataKey="value"
-                                                                fill="#3b82f6"
-                                                                name="Valor"
-                                                              />
-                                                            </BarChart>
-                                                          </ResponsiveContainer>
+                                                              <BarChart
+                                                                data={generateCountryChartData(
+                                                                  data
+                                                                )}
+                                                              >
+                                                                <CartesianGrid strokeDasharray="3 3" />
+                                                                <XAxis
+                                                                  dataKey="date"
+                                                                  tick={{
+                                                                    fontSize: 12,
+                                                                  }}
+                                                                />
+                                                                <YAxis
+                                                                  tick={{
+                                                                    fontSize: 12,
+                                                                  }}
+                                                                />
+                                                                <Tooltip
+                                                                  content={
+                                                                    <CustomTooltip />
+                                                                  }
+                                                                />
+                                                                <Legend />
+                                                                <Bar
+                                                                  dataKey="value"
+                                                                  fill="#3b82f6"
+                                                                  name="Valor"
+                                                                />
+                                                              </BarChart>
+                                                            </ResponsiveContainer>
+                                                          </div>
                                                         </div>
                                                       </div>
                                                     </TableCell>
