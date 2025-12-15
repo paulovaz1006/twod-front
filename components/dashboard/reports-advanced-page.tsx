@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useExport } from '@/hooks/use-export';
 import { useCurrency } from '@/hooks/use-currency';
@@ -134,12 +134,12 @@ interface ReportData {
 }
 
 interface Site {
-  id: string,
-  user_id: string,
-  site: string,
-  in_active_view: boolean,
-  created_at: string,
-  updated_at: string
+  id: string;
+  user_id: string;
+  site: string;
+  in_active_view: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 interface ChartData {
@@ -163,9 +163,8 @@ export default function ReportsAdvancedPage() {
   const { exportToCSV, formatters } = useExport();
   const { rates: currencyRates, loading: currencyLoading } = useCurrency();
   const [loading, setLoading] = useState(true);
-  const [postIdSelected, setPostIdSelected] = useState("");
+  const [postIdSelected, setPostIdSelected] = useState('');
 
-  const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const itemsPerPage = 10;
@@ -176,10 +175,10 @@ export default function ReportsAdvancedPage() {
 
   const [apiData, setApiData] = useState<CampaignMetric[]>([]);
   const [error, setError] = useState<string | null>(null);
-   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
   const loadingRef = useRef(false);
-  const [siteSelected, setSiteSelected] = useState("");
+  const [siteSelected, setSiteSelected] = useState('');
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -194,18 +193,18 @@ export default function ReportsAdvancedPage() {
     null
   );
 
-const createRange = (days: number) => {
-  const end = new Date();
-  const start = new Date();
-  start.setDate(start.getDate() - days);
-  return { from: start, to: end };
-}
+  const createRange = (days: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - days);
+    return { from: start, to: end };
+  };
 
-// Hoje
-const getTodayRange = () => {
-  const today = new Date();
-  return { from: today, to: today };
-}
+  // Hoje
+  const getTodayRange = () => {
+    const today = new Date();
+    return { from: today, to: today };
+  };
 
   // Infinite scroll state
   const [displayedItems, setDisplayedItems] = useState(3);
@@ -215,70 +214,78 @@ const getTodayRange = () => {
   const [activeViewSites, setActiveViewSites] = useState<Site[]>([]);
 
   // Export columns configuration
-const exportColumns = [
-  { key: 'id', label: 'PostId' },
-  { key: 'url', label: 'URL', formatter: formatters.text },
-  { key: 'segment', label: 'Nicho', formatter: formatters.text },
+  const exportColumns = [
+    { key: 'id', label: 'PostId' },
+    { key: 'url', label: 'URL', formatter: formatters.text },
+    { key: 'segment', label: 'Nicho', formatter: formatters.text },
 
-  // Corrigido — era formatter: 10 (erro)
-  { key: 'countriesTotals', label: 'Países', formatter: formatters.number },
+    // Corrigido — era formatter: 10 (erro)
+    { key: 'countriesTotals', label: 'Países', formatter: formatters.number },
 
-  // Corrigido — seu dado real chama "totalRevenue"
-  { key: 'totalRevenue', label: 'Receita TOTAL', formatter: formatters.currency },
+    // Corrigido — seu dado real chama "totalRevenue"
+    {
+      key: 'totalRevenue',
+      label: 'Receita TOTAL',
+      formatter: formatters.currency,
+    },
 
-  { key: 'totalInvestment', label: 'Investimento TOTAL', formatter: formatters.currency },
-  { key: 'cpc', label: 'CPC', formatter: formatters.currency },
+    {
+      key: 'totalInvestment',
+      label: 'Investimento TOTAL',
+      formatter: formatters.currency,
+    },
+    { key: 'cpc', label: 'CPC', formatter: formatters.currency },
 
-  // CTR deve ser percentual
-  { key: 'ctr', label: 'CTR', formatter: formatters.percentage },
+    // CTR deve ser percentual
+    { key: 'ctr', label: 'CTR', formatter: formatters.percentage },
 
-  { key: 'ecpm', label: 'eCPM', formatter: formatters.currency },
+    { key: 'ecpm', label: 'eCPM', formatter: formatters.currency },
 
-  { key: 'profit', label: 'Lucro', formatter: formatters.currency },
-  { key: 'roi', label: 'ROI', formatter: formatters.currency },
+    { key: 'profit', label: 'Lucro', formatter: formatters.currency },
+    { key: 'roi', label: 'ROI', formatter: formatters.currency },
 
-  // CTR e ROI já estão convertidos, então:
-  { key: 'impressions', label: 'Impressões', formatter: formatters.number },
-];
+    // CTR e ROI já estão convertidos, então:
+    { key: 'impressions', label: 'Impressões', formatter: formatters.number },
+  ];
 
- const handleSelectFilter = async (range?: any, typeSelect?: string) => {
-  if (typeSelect === "site") {
-    setSiteSelected(range);
-    return;
-  }
+  const handleSelectFilter = async (range?: any, typeSelect?: string) => {
+    if (typeSelect === 'site') {
+      setSiteSelected(range);
+      return;
+    }
 
-  // Validação das datas
-  if (!dateRange.from || !dateRange.to) {
-    setErrorMessage("Por favor, selecione a data inicial e final.");
-    return;
-  }
+    // Validação das datas
+    if (!dateRange.from || !dateRange.to) {
+      setErrorMessage('Por favor, selecione a data inicial e final.');
+      return;
+    }
 
-  const diff = (dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24);
-  
-  if (diff < 0) {
-    setErrorMessage("A data final não pode ser anterior à data inicial.");
-    return;
-  }
+    const diff =
+      (dateRange.to.getTime() - dateRange.from.getTime()) /
+      (1000 * 60 * 60 * 24);
 
-  if (diff > 30) {
-    setErrorMessage("O intervalo máximo permitido é de 30 dias.");
-    return;
-  }
+    if (diff < 0) {
+      setErrorMessage('A data final não pode ser anterior à data inicial.');
+      return;
+    }
 
-  setErrorMessage("");
-  setIsLoading(true);
-  setDisplayedItems(3);
-  setDataLoaded(false);
-  await loadCampaignData();
-  setIsLoading(false);
-};
+    if (diff > 30) {
+      setErrorMessage('O intervalo máximo permitido é de 30 dias.');
+      return;
+    }
 
-
-  const handleFilterCampaigns = () => {
-    setDisplayedItems(3); 
-    setDataLoaded(false); 
+    setErrorMessage('');
+    setIsLoading(true);
+    setDisplayedItems(3);
+    setDataLoaded(false);
+    await loadCampaignData();
+    setIsLoading(false);
   };
 
+  const handleFilterCampaigns = () => {
+    setDisplayedItems(3);
+    setDataLoaded(false);
+  };
 
   const loadCampaignData = async (isRefresh = false) => {
     if (!isAuthenticated) {
@@ -299,8 +306,11 @@ const exportColumns = [
         loadingRef.current = true;
       }
       setError(null);
-      if (siteSelected.trim() !== "") {
-        const data = await apiService.getCampaignMetrics(siteSelected, dateRange);
+      if (siteSelected.trim() !== '') {
+        const data = await apiService.getCampaignMetrics(
+          siteSelected,
+          dateRange
+        );
         setApiData(data);
         setSiteSelected(siteSelected);
       }
@@ -319,21 +329,21 @@ const exportColumns = [
 
   useEffect(() => {
     if (isAuthenticated && !dataLoaded) {
-      setLoading(false)
+      setLoading(false);
     }
   }, [isAuthenticated, dataLoaded]);
 
-// useEffect(() => {
-//   if (siteSelected !== "") {
-//     loadCampaignData();
-//   }
-// }, [siteSelected]);
+  // useEffect(() => {
+  //   if (siteSelected !== "") {
+  //     loadCampaignData();
+  //   }
+  // }, [siteSelected]);
 
-useEffect(() => {
-  if (siteSelected && dateRange.from && dateRange.to) {
-    loadCampaignData();
-  }
-}, [siteSelected]);
+  useEffect(() => {
+    if (siteSelected && dateRange.from && dateRange.to) {
+      loadCampaignData();
+    }
+  }, [siteSelected]);
 
   // Handle refresh button click
   const handleRefresh = () => {
@@ -341,22 +351,19 @@ useEffect(() => {
     loadCampaignData(true);
   };
 
- 
   // Handle export button click
-const handleExport = () => {
-  if (!sortedData || sortedData.length === 0) {
-    console.warn("Nenhum dado para exportar");
-    return;
-  }
+  const handleExport = () => {
+    if (!sortedData || sortedData.length === 0) {
+      console.warn('Nenhum dado para exportar');
+      return;
+    }
 
-  exportToCSV(sortedData, exportColumns, {
-    filename: 'relatorios-campanhas.csv',
-    includeTimestamp: true,
-    useBrazilianFormat: true,
-  });
-};
-
-
+    exportToCSV(sortedData, exportColumns, {
+      filename: 'relatorios-campanhas.csv',
+      includeTimestamp: true,
+      useBrazilianFormat: true,
+    });
+  };
 
   // Convert API data to ReportData format
   const convertApiDataToReportData = (
@@ -388,14 +395,19 @@ const handleExport = () => {
   ).sort();
 
   const mockCountries = [
-  { id: 1, name: "Brasil", value: 1200 },
-  { id: 2, name: "México", value: 850 },
-  { id: 3, name: "Argentina", value: 420 },
-];
+    { id: 1, name: 'Brasil', value: 1200 },
+    { id: 2, name: 'México', value: 850 },
+    { id: 3, name: 'Argentina', value: 420 },
+  ];
 
   const handleMainRowClick = (rowId: number) => {
-    setExpandedRowId(prev => (prev === rowId ? null : rowId));
-  }
+    const isCurrentlyExpanded = expandedMainRowId === rowId;
+    setExpandedMainRowId((prev) => (prev === rowId ? null : rowId));
+    // Resetar expansão de país quando colapsar campanha
+    if (isCurrentlyExpanded) {
+      setExpandedCountryId(null);
+    }
+  };
 
   // const generateChartData = (
   //   metric: string,
@@ -421,35 +433,35 @@ const handleExport = () => {
   //   return data;
   // };
 
-const generateChartData = (
-  metric: string,
-  value: number,
-  countryName?: string
-): ChartData[] => {
-  const mockDates = [
-    "01/01",
-    "02/01",
-    "03/01",
-    "04/01",
-    "05/01",
-    "06/01",
-    "07/01",
-    "08/01",
-    "09/01",
-    "10/01",
-    "11/01",
-    "12/01",
-    "13/01",
-    "14/01",
-    "15/01",
-  ];
+  const generateChartData = (
+    metric: string,
+    value: number,
+    countryName?: string
+  ): ChartData[] => {
+    const mockDates = [
+      '01/01',
+      '02/01',
+      '03/01',
+      '04/01',
+      '05/01',
+      '06/01',
+      '07/01',
+      '08/01',
+      '09/01',
+      '10/01',
+      '11/01',
+      '12/01',
+      '13/01',
+      '14/01',
+      '15/01',
+    ];
 
-  return mockDates.map((date, index) => ({
-    date,
-    value: 10 + index * 5, // crescimento previsível
-    label: countryName ? `${metric} (${countryName})` : "Brazil",
-  }));
-};
+    return mockDates.map((date, index) => ({
+      date,
+      value: 10 + index * 5, // crescimento previsível
+      label: countryName ? `${metric} (${countryName})` : 'Brazil',
+    }));
+  };
 
   const generateDetailedTableData = (
     selectedRow: ReportData | CountryData
@@ -483,22 +495,25 @@ const generateChartData = (
     return data;
   };
 
-const filteredData = reportData.filter((item) => {
-  if (hideZeros && (item.totalRevenue === 0 || item.totalInvestment <= 0)) return false;
+  const filteredData = reportData.filter((item) => {
+    if (hideZeros && (item.totalRevenue === 0 || item.totalInvestment <= 0))
+      return false;
 
-  if (
-    projectFilter !== 'all' &&
-    !item.segment.toLowerCase().includes(projectFilter.toLowerCase())
-  )
-    return false;
+    if (
+      projectFilter !== 'all' &&
+      !item.segment.toLowerCase().includes(projectFilter.toLowerCase())
+    )
+      return false;
 
-  // 🔥 Filtro por postId
-  if (postIdSelected.trim() !== "" && !String(item.id).includes(postIdSelected))
-    return false;
+    // 🔥 Filtro por postId
+    if (
+      postIdSelected.trim() !== '' &&
+      !String(item.id).includes(postIdSelected)
+    )
+      return false;
 
-  return true;
-});
-
+    return true;
+  });
 
   const sortedData = [...filteredData].sort((a, b) => {
     const aValue = a[sortColumn];
@@ -536,38 +551,41 @@ const filteredData = reportData.filter((item) => {
   // Current data for display (infinite scroll)
   const currentData = sortedData.slice(0, displayedItems);
   const { hasPermission } = usePermissions();
- const isAdmin = hasPermission("dashboard", "create", "admin");
+  const isAdmin = hasPermission('dashboard', 'create', 'admin');
   const fetchListSitesActiveView = async () => {
-    let response = await apiService.getListSitesForUser() as Site[];
+    let response = (await apiService.getListSitesForUser()) as Site[];
 
     if (isAdmin) {
-response = await apiService.getListSitesActiveView() as Site[];
+      response = (await apiService.getListSitesActiveView()) as Site[];
     } else {
-response = await apiService.getListSitesForUser() as Site[];
+      response = (await apiService.getListSitesForUser()) as Site[];
     }
-    
 
-    setActiveViewSites(response)
-  }
+    setActiveViewSites(response);
+  };
 
-   // Infinite scroll observer
+  // Infinite scroll observer
   useEffect(() => {
     if (!observerTarget.current || !scrollContainerRef.current) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && displayedItems < sortedData.length && !isLoadingMore) {
+        if (
+          entries[0].isIntersecting &&
+          displayedItems < sortedData.length &&
+          !isLoadingMore
+        ) {
           setIsLoadingMore(true);
           setTimeout(() => {
-            setDisplayedItems(prev => Math.min(prev + 3, sortedData.length));
+            setDisplayedItems((prev) => Math.min(prev + 3, sortedData.length));
             setIsLoadingMore(false);
           }, 300);
         }
       },
-      { 
+      {
         root: scrollContainerRef.current,
         threshold: 0.1,
-        rootMargin: '100px'
+        rootMargin: '100px',
       }
     );
 
@@ -580,7 +598,6 @@ response = await apiService.getListSitesForUser() as Site[];
       }
     };
   }, [displayedItems, sortedData.length, isLoadingMore]);
-
 
   useEffect(() => {
     fetchListSitesActiveView();
@@ -608,37 +625,162 @@ response = await apiService.getListSitesForUser() as Site[];
   const MAX_DAYS = 30;
 
   const handleSelectRange = (range: any) => {
-     if (!range?.from || !range?.to) return;
+    if (!range?.from || !range?.to) return;
 
     const diff =
       (range.to.getTime() - range.from.getTime()) / (1000 * 60 * 60 * 24);
     if (diff > 30) {
-      setErrorMessage("O intervalo máximo permitido é de 30 dias.");
+      setErrorMessage('O intervalo máximo permitido é de 30 dias.');
       return;
     }
 
-    setErrorMessage("");
-   
+    setErrorMessage('');
+
     setDateRange(range);
 
-    handleSelectFilter()
+    handleSelectFilter();
   };
 
-  const handleCountryRowClick = (
-    row: ReportData,
-    countryId: string,
-    metric: string
-  ) => {
-    if (expandedCountryId === countryId) {
-      // If already expanded, collapse it
-      setExpandedCountryId(null);
-      setSelectedMetric('');
-    } else {
-      // If not expanded, expand it and set the selected metric
-      setExpandedCountryId(countryId);
-      setSelectedRow(row);
-      setSelectedMetric(metric);
+  const handleCountryRowClick = (countryId: string) => {
+    setExpandedCountryId((prev) => (prev === countryId ? null : countryId));
+  };
+
+  // Mapeamento completo de países (nome -> código, código -> nome, nome -> bandeira)
+  const countryMappings: Record<
+    string,
+    { code: string; name: string; flag: string }
+  > = {
+    // Nomes em português
+    brasil: { code: 'BR', name: 'Brasil', flag: '🇧🇷' },
+    'estados unidos': { code: 'US', name: 'Estados Unidos', flag: '🇺🇸' },
+    argentina: { code: 'AR', name: 'Argentina', flag: '🇦🇷' },
+    méxico: { code: 'MX', name: 'México', flag: '🇲🇽' },
+    mexico: { code: 'MX', name: 'México', flag: '🇲🇽' },
+    espanha: { code: 'ES', name: 'Espanha', flag: '🇪🇸' },
+    portugal: { code: 'PT', name: 'Portugal', flag: '🇵🇹' },
+    frança: { code: 'FR', name: 'França', flag: '🇫🇷' },
+    franca: { code: 'FR', name: 'França', flag: '🇫🇷' },
+    itália: { code: 'IT', name: 'Itália', flag: '🇮🇹' },
+    italia: { code: 'IT', name: 'Itália', flag: '🇮🇹' },
+    alemanha: { code: 'DE', name: 'Alemanha', flag: '🇩🇪' },
+    'reino unido': { code: 'GB', name: 'Reino Unido', flag: '🇬🇧' },
+    canadá: { code: 'CA', name: 'Canadá', flag: '🇨🇦' },
+    canada: { code: 'CA', name: 'Canadá', flag: '🇨🇦' },
+    austrália: { code: 'AU', name: 'Austrália', flag: '🇦🇺' },
+    australia: { code: 'AU', name: 'Austrália', flag: '🇦🇺' },
+    japão: { code: 'JP', name: 'Japão', flag: '🇯🇵' },
+    japao: { code: 'JP', name: 'Japão', flag: '🇯🇵' },
+    'coreia do sul': { code: 'KR', name: 'Coreia do Sul', flag: '🇰🇷' },
+    china: { code: 'CN', name: 'China', flag: '🇨🇳' },
+    índia: { code: 'IN', name: 'Índia', flag: '🇮🇳' },
+    india: { code: 'IN', name: 'Índia', flag: '🇮🇳' },
+    rússia: { code: 'RU', name: 'Rússia', flag: '🇷🇺' },
+    russia: { code: 'RU', name: 'Rússia', flag: '🇷🇺' },
+    holanda: { code: 'NL', name: 'Holanda', flag: '🇳🇱' },
+    suécia: { code: 'SE', name: 'Suécia', flag: '🇸🇪' },
+    suecia: { code: 'SE', name: 'Suécia', flag: '🇸🇪' },
+    noruega: { code: 'NO', name: 'Noruega', flag: '🇳🇴' },
+    suíça: { code: 'CH', name: 'Suíça', flag: '🇨🇭' },
+    suica: { code: 'CH', name: 'Suíça', flag: '🇨🇭' },
+    bélgica: { code: 'BE', name: 'Bélgica', flag: '🇧🇪' },
+    belgica: { code: 'BE', name: 'Bélgica', flag: '🇧🇪' },
+    chile: { code: 'CL', name: 'Chile', flag: '🇨🇱' },
+    colômbia: { code: 'CO', name: 'Colômbia', flag: '🇨🇴' },
+    colombia: { code: 'CO', name: 'Colômbia', flag: '🇨🇴' },
+    peru: { code: 'PE', name: 'Peru', flag: '🇵🇪' },
+    venezuela: { code: 'VE', name: 'Venezuela', flag: '🇻🇪' },
+    uruguai: { code: 'UY', name: 'Uruguai', flag: '🇺🇾' },
+    paraguai: { code: 'PY', name: 'Paraguai', flag: '🇵🇾' },
+    // Códigos ISO
+    br: { code: 'BR', name: 'Brasil', flag: '🇧🇷' },
+    us: { code: 'US', name: 'Estados Unidos', flag: '🇺🇸' },
+    ar: { code: 'AR', name: 'Argentina', flag: '🇦🇷' },
+    mx: { code: 'MX', name: 'México', flag: '🇲🇽' },
+    es: { code: 'ES', name: 'Espanha', flag: '🇪🇸' },
+    pt: { code: 'PT', name: 'Portugal', flag: '🇵🇹' },
+    fr: { code: 'FR', name: 'França', flag: '🇫🇷' },
+    it: { code: 'IT', name: 'Itália', flag: '🇮🇹' },
+    de: { code: 'DE', name: 'Alemanha', flag: '🇩🇪' },
+    gb: { code: 'GB', name: 'Reino Unido', flag: '🇬🇧' },
+    ca: { code: 'CA', name: 'Canadá', flag: '🇨🇦' },
+    au: { code: 'AU', name: 'Austrália', flag: '🇦🇺' },
+    jp: { code: 'JP', name: 'Japão', flag: '🇯🇵' },
+    kr: { code: 'KR', name: 'Coreia do Sul', flag: '🇰🇷' },
+    cn: { code: 'CN', name: 'China', flag: '🇨🇳' },
+    in: { code: 'IN', name: 'Índia', flag: '🇮🇳' },
+    ru: { code: 'RU', name: 'Rússia', flag: '🇷🇺' },
+    nl: { code: 'NL', name: 'Holanda', flag: '🇳🇱' },
+    se: { code: 'SE', name: 'Suécia', flag: '🇸🇪' },
+    no: { code: 'NO', name: 'Noruega', flag: '🇳🇴' },
+    ch: { code: 'CH', name: 'Suíça', flag: '🇨🇭' },
+    be: { code: 'BE', name: 'Bélgica', flag: '🇧🇪' },
+    cl: { code: 'CL', name: 'Chile', flag: '🇨🇱' },
+    co: { code: 'CO', name: 'Colômbia', flag: '🇨🇴' },
+    pe: { code: 'PE', name: 'Peru', flag: '🇵🇪' },
+    ve: { code: 'VE', name: 'Venezuela', flag: '🇻🇪' },
+    uy: { code: 'UY', name: 'Uruguai', flag: '🇺🇾' },
+    py: { code: 'PY', name: 'Paraguai', flag: '🇵🇾' },
+  };
+
+  // Função para normalizar nome do país (lowercase, remover acentos opcional)
+  const normalizeCountryName = (countryName: string): string => {
+    return countryName.toLowerCase().trim();
+  };
+
+  // Função para obter informações do país
+  const getCountryInfo = (countryInput: string) => {
+    const normalized = normalizeCountryName(countryInput);
+    const info = countryMappings[normalized];
+
+    if (info) {
+      return info;
     }
+
+    // Fallback: retornar o input original como nome
+    return {
+      code: countryInput.toUpperCase().slice(0, 2),
+      name: countryInput,
+      flag: '🌐',
+    };
+  };
+
+  // Função para obter código ISO do país
+  const getCountryCode = (countryName: string): string => {
+    return getCountryInfo(countryName).code;
+  };
+
+  // Função para obter nome completo do país
+  const getCountryFullName = (countryName: string): string => {
+    return getCountryInfo(countryName).name;
+  };
+
+  // Função para obter emoji da bandeira do país
+  const getCountryFlag = (countryName: string): string => {
+    return getCountryInfo(countryName).flag;
+  };
+
+  // Gerar dados do gráfico para um país
+  const generateCountryChartData = (countryData: CountryData): ChartData[] => {
+    const metrics = [
+      { label: 'Receita', value: countryData.revenue, color: '#10b981' },
+      {
+        label: 'Investimento',
+        value: countryData.investment,
+        color: '#3b82f6',
+      },
+      { label: 'CPC', value: countryData.cpc, color: '#10b981' },
+      { label: 'CTR', value: countryData.ctr, color: '#f97316' },
+      { label: 'ECPM', value: countryData.ecpm, color: '#f97316' },
+      { label: 'Impressões', value: countryData.impressions, color: '#a855f7' },
+      { label: 'Lucro', value: countryData.profit, color: '#3b82f6' },
+      { label: 'ROI', value: countryData.roi, color: '#3b82f6' },
+    ];
+
+    return metrics.map((metric) => ({
+      date: metric.label,
+      value: metric.value,
+      label: metric.label,
+    }));
   };
 
   const handleSort = (column: keyof ReportData) => {
@@ -708,24 +850,32 @@ response = await apiService.getListSitesForUser() as Site[];
       return (
         <div className="bg-background border border-border rounded-lg shadow-lg p-3">
           <p className="font-medium">{label}</p>
-          {payload.map((entry: any, index: number) => (
-            <p key={index} style={{ color: entry.color }}>
-              {entry.payload.label}:{' '}
-              {selectedMetric.includes('receita') ||
-              selectedMetric.includes('investimento') ||
-              selectedMetric.includes('lucro')
-                ? formatCurrency(entry.value)
-                : selectedMetric.includes('cpc') ||
-                  selectedMetric.includes('cpr') ||
-                  selectedMetric.includes('ecpm')
-                ? `R$ ${entry.value.toFixed(2)}`
-                : selectedMetric.includes('ctr') ||
-                  selectedMetric.includes('viewability') ||
-                  selectedMetric.includes('roi')
-                ? `${entry.value.toFixed(2)}%`
-                : formatNumber(entry.value)}
-            </p>
-          ))}
+          {payload.map((entry: any, index: number) => {
+            const metricLabel = entry.payload?.label || label;
+            const isCurrency =
+              metricLabel.includes('Receita') ||
+              metricLabel.includes('Investimento') ||
+              metricLabel.includes('CPC') ||
+              metricLabel.includes('ECPM');
+            const isPercentage =
+              metricLabel.includes('CTR') ||
+              metricLabel.includes('Lucro') ||
+              metricLabel.includes('ROI');
+            const isNumber = metricLabel.includes('Impressões');
+
+            return (
+              <p key={index} style={{ color: entry.color }}>
+                {metricLabel}:{' '}
+                {isCurrency
+                  ? formatCurrency(entry.value)
+                  : isPercentage
+                  ? `${Number(entry.value || 0).toFixed(2)}%`
+                  : isNumber
+                  ? formatNumber(entry.value)
+                  : formatCurrency(entry.value)}
+              </p>
+            );
+          })}
         </div>
       );
     }
@@ -785,24 +935,22 @@ response = await apiService.getListSitesForUser() as Site[];
     );
   }
 
-
   const handleOnChangeProject = async (id: string) => {
     setSiteSelected(id);
-    loadCampaignData(true)
-    
+    loadCampaignData(true);
   };
 
   return (
-    <div className="space-y-6 fade-in">
+    <div className="space-y-6 fade-in max-w-full overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Campanhas</h1>
           <p className="text-muted-foreground">
             Análise detalhada de performance e resultados
           </p>
         </div>
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center gap-2 md:gap-4">
           <Button
             variant="outline"
             onClick={handleRefresh}
@@ -823,9 +971,9 @@ response = await apiService.getListSitesForUser() as Site[];
           </Button>
 
           {/* Currency Rates - Real data */}
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* USD Rate */}
-            <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
+            <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors whitespace-nowrap">
               <DollarSign className="h-4 w-4 text-green-600" />
               <span className="text-sm font-medium">USD</span>
               {currencyLoading ? (
@@ -857,7 +1005,7 @@ response = await apiService.getListSitesForUser() as Site[];
             </div>
 
             {/* EUR Rate */}
-            <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
+            <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors whitespace-nowrap">
               <Euro className="h-4 w-4 text-blue-600" />
               <span className="text-sm font-medium">EUR</span>
               {currencyLoading ? (
@@ -892,705 +1040,633 @@ response = await apiService.getListSitesForUser() as Site[];
       </div>
 
       {/* Filters */}
-     <Card>
-  <CardContent className="p-6 space-y-6">
+      <Card>
+        <CardContent className="p-6 space-y-6">
+          {/* Linha principal de filtros */}
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5 items-end">
+            <div className="space-y-2">
+              <Label>Projeto</Label>
+              <Select
+                value={siteSelected}
+                onValueChange={(v) => handleSelectFilter(v, 'site')}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecione um site" />
+                </SelectTrigger>
+                <SelectContent>
+                  {activeViewSites.map((s) => (
+                    <SelectItem key={s.id} value={s.site}>
+                      {s.site}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-    {/* Linha principal de filtros */}
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5 items-end">
-      <div className="space-y-2">
-        <Label>Projeto</Label>
-        <Select
-          value={siteSelected}
-          onValueChange={(v) => handleSelectFilter(v, "site")}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Selecione um site" />
-          </SelectTrigger>
-          <SelectContent>
-            {activeViewSites.map((s) => (
-              <SelectItem key={s.id} value={s.site}>
-                {s.site}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+            {/* PostId */}
+            <div className="space-y-2">
+              <Label>PostId</Label>
+              <Input
+                id="postid-filter"
+                type="text"
+                disabled={apiData.length === 0}
+                value={postIdSelected}
+                placeholder="Filtrar por PostID"
+                onChange={(e) => {
+                  setPostIdSelected(e.target.value);
+                  setDisplayedItems(3);
+                }}
+              />
+            </div>
 
-      {/* PostId */}
-      <div className="space-y-2">
-        <Label>PostId</Label>
-        <Input
-          id="postid-filter"
-          type="text"
-          disabled={apiData.length === 0}
-          value={postIdSelected}
-          placeholder="Filtrar por PostID"
-          onChange={(e) => {
-            setPostIdSelected(e.target.value);
-            setDisplayedItems(3);
-          }}
-        />
-      </div>
+            {/* Data Início */}
+            <div className="space-y-2">
+              <Label>Data Início</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    disabled={siteSelected.length === 0}
+                    variant="outline"
+                    className={cn(
+                      'w-full justify-start text-left font-normal',
+                      !dateRange.from && 'text-muted-foreground'
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {dateRange.from
+                      ? format(dateRange.from, 'dd/MM/yyyy', { locale: ptBR })
+                      : 'Selecionar data'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={dateRange.from}
+                    onSelect={(date) => {
+                      if (date) {
+                        setDateRange({ ...dateRange, from: date });
+                      }
+                    }}
+                    locale={ptBR}
+                    disabled={(date) => date > new Date()}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
 
-      {/* Data Início */}
-      <div className="space-y-2">
-        <Label>Data Início</Label>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              disabled={siteSelected.length === 0}
-              variant="outline"
-              className={cn(
-                "w-full justify-start text-left font-normal",
-                !dateRange.from && "text-muted-foreground"
-              )}
-            >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {dateRange.from ? (
-                format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
-              ) : (
-                "Selecionar data"
-              )}
-            </Button>
-          </PopoverTrigger>
+            {/* Data Final */}
+            <div className="space-y-2">
+              <Label>
+                Data Final{' '}
+                <span className="text-xs">*Intervalo máximo de 30 dias</span>
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    disabled={siteSelected.length === 0}
+                    variant="outline"
+                    className={cn(
+                      'w-full justify-start text-left font-normal',
+                      !dateRange.to && 'text-muted-foreground'
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {dateRange.to
+                      ? format(dateRange.to, 'dd/MM/yyyy', { locale: ptBR })
+                      : 'Selecionar data'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={dateRange.to}
+                    onSelect={(date) => {
+                      if (date) {
+                        setDateRange({ ...dateRange, to: date });
+                      }
+                    }}
+                    locale={ptBR}
+                    disabled={(date) => {
+                      if (date > new Date()) return true;
 
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="single"
-              selected={dateRange.from}
-              onSelect={(date) => {
-                if (date) {
-                  setDateRange({ ...dateRange, from: date });
-                }
-              }}
-              locale={ptBR}
-              disabled={(date) => date > new Date()}
-            />
-          </PopoverContent>
-        </Popover>
-      </div>
+                      // Se existe data inicial, desabilita datas fora do range de 30 dias
+                      if (dateRange.from) {
+                        const maxDate = addDays(dateRange.from, 30);
+                        return date < dateRange.from || date > maxDate;
+                      }
 
-      {/* Data Final */}
-      <div className="space-y-2">
-        <Label>Data Final <span>*Intervalo máximo de 30 dias</span></Label>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              disabled={siteSelected.length === 0}
-              variant="outline"
-              className={cn(
-                "w-full justify-start text-left font-normal",
-                !dateRange.to && "text-muted-foreground"
-              )}
-            >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {dateRange.to ? (
-                format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })
-              ) : (
-                "Selecionar data"
-              )}
-            </Button>
-          </PopoverTrigger>
+                      return false;
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
 
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="single"
-              selected={dateRange.to}
-              onSelect={(date) => {
-                if (date) {
-                  setDateRange({ ...dateRange, to: date });
-                }
-              }}
-              locale={ptBR}
-              disabled={(date) => {
-                if (date > new Date()) return true;
-                
-                // Se existe data inicial, desabilita datas fora do range de 30 dias
-                if (dateRange.from) {
-                  const maxDate = addDays(dateRange.from, 30);
-                  return date < dateRange.from || date > maxDate;
-                }
-                
-                return false;
-              }}
-            />
-          </PopoverContent>
-        </Popover>
-      </div>
-      
-      {errorMessage?.length ? (
-        <div className="col-span-2">
-          <p className="text-red-500 text-sm">{errorMessage}</p>
-        </div>
-      ) : null}
-
-      {/* Botão Filtrar */}
-      <div className="space-y-2">
-        <Label className="invisible select-none">Filtrar</Label>
-        <button
-          onClick={handleSelectFilter}
-          disabled={!!error || isLoading}
-          className={cn(
-            "w-full px-4 py-2 bg-primary text-primary-foreground rounded-md",
-            (error || isLoading)
-              ? "opacity-50 cursor-not-allowed"
-              : "hover:bg-primary/90"
-          )}
-        >
-          {isLoading ? "Buscando..." : "Filtrar"}
-        </button>
-      </div>
-
-    </div>
-
-    {/* Linha dos períodos padrão */}
-    <div className="flex items-center gap-3">
-      <Label className="text-sm">Períodos padrão</Label>
-
-      <button
-        disabled={siteSelected.length === 0 || isLoading}
-        onClick={() => handleSelectRange(createRange(7))}
-        className={cn(
-          "px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2",
-          isLoading && "cursor-not-allowed"
-        )}
-      >
-        {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
-        Últimos 7 dias
-      </button>
-
-      <button
-        disabled={siteSelected.length === 0 || isLoading}
-        onClick={() => handleSelectRange(createRange(30))}
-        className={cn(
-          "px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2",
-          isLoading && "cursor-not-allowed"
-        )}
-      >
-        {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
-        Últimos 30 dias
-      </button>
-
-      <button
-        disabled={siteSelected.length === 0 || isLoading}
-        onClick={() => handleSelectRange(getTodayRange())}
-        className={cn(
-          "px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2",
-          isLoading && "cursor-not-allowed"
-        )}
-      >
-        {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
-        Hoje
-      </button>
-    </div>
-
-  </CardContent>
-</Card>
-
-
-      {/* Reports Table */}
-   <Card>
-  <CardHeader>
-    <CardTitle>Relatório de Performance</CardTitle>
-  </CardHeader>
-
-  <CardContent>
-
-    {/* CONTAINER RESPONSÁVEL PELA SCROLLBAR */}
-  <div className="w-full border rounded-md">
-    <div ref={scrollContainerRef} className="relative w-full max-h-[600px] overflow-auto">
-
-            
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="flex items-center space-x-2">
-              <RefreshCw className="w-6 h-6 animate-spin text-muted-foreground" />
-              <span className="text-muted-foreground">Carregando dados...</span>
+            {/* Botão Filtrar */}
+            <div className="space-y-2">
+              <Label className="invisible select-none">Filtrar</Label>
+              <button
+                onClick={handleSelectFilter}
+                disabled={!!error || isLoading}
+                className={cn(
+                  'w-full px-4 py-2 bg-primary text-primary-foreground rounded-md',
+                  error || isLoading
+                    ? 'opacity-50 cursor-not-allowed'
+                    : 'hover:bg-primary/90'
+                )}
+              >
+                {isLoading ? 'Buscando...' : 'Filtrar'}
+              </button>
             </div>
           </div>
-        ) : apiData.length === 0 ? (
-          <p>Selecione uma conta</p>
-        ) : (
-          <>
-            <Table className="min-w-max">
+
+          {errorMessage?.length ? (
+            <div className="col-span-5">
+              <p className="text-red-500 text-sm">{errorMessage}</p>
+            </div>
+          ) : null}
+
+          {/* Linha dos períodos padrão */}
+          <div className="flex items-center gap-3">
+            <Label className="text-sm">Períodos padrão</Label>
+
+            <button
+              disabled={siteSelected.length === 0 || isLoading}
+              onClick={() => handleSelectRange(createRange(7))}
+              className={cn(
+                'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
+                isLoading && 'cursor-not-allowed'
+              )}
+            >
+              {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
+              Últimos 7 dias
+            </button>
+
+            <button
+              disabled={siteSelected.length === 0 || isLoading}
+              onClick={() => handleSelectRange(createRange(30))}
+              className={cn(
+                'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
+                isLoading && 'cursor-not-allowed'
+              )}
+            >
+              {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
+              Últimos 30 dias
+            </button>
+
+            <button
+              disabled={siteSelected.length === 0 || isLoading}
+              onClick={() => handleSelectRange(getTodayRange())}
+              className={cn(
+                'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
+                isLoading && 'cursor-not-allowed'
+              )}
+            >
+              {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
+              Hoje
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Reports Table */}
+      <Card className="max-w-full overflow-hidden">
+        <CardHeader>
+          <CardTitle>Relatório de Performance</CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          {/* CONTAINER RESPONSÁVEL PELA SCROLLBAR */}
+          <div className="w-full border rounded-md">
+            <div
+              ref={scrollContainerRef}
+              className="relative w-full max-h-[600px] overflow-auto"
+            >
+              {isLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="flex items-center space-x-2">
+                    <RefreshCw className="w-6 h-6 animate-spin text-muted-foreground" />
+                    <span className="text-muted-foreground">
+                      Carregando dados...
+                    </span>
+                  </div>
+                </div>
+              ) : apiData.length === 0 ? (
+                <p>Selecione uma conta</p>
+              ) : (
+                <>
+                  <Table className="min-w-max">
                     <TableHeader>
-                  <TableRow>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('id')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>PostID</span>
-                        {getSortIcon('id')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('url')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>URL</span>
-                        {getSortIcon('url')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('segment')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Nicho</span>
-                        {getSortIcon('segment')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('countries')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Paises</span>
-                        {getSortIcon('countries')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('totalRevenue')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Receita TOTAL</span>
-                        {getSortIcon('totalRevenue')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('totalInvestment')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Investimento TOTAL</span>
-                        {getSortIcon('totalInvestment')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('cpc')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>CPC</span>
-                        {getSortIcon('cpc')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ctr')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>CTR</span>
-                        {getSortIcon('ctr')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ecpm')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>eCPM</span>
-                        {getSortIcon('ecpm')}
-                      </div>
-                    </TableHead>
-                    {/* <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ecpm')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Lucro</span>
-                        {getSortIcon('ecpm')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ecpm')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>ROI %</span>
-                        {getSortIcon('ecpm')}
-                      </div>
-                    </TableHead> */}
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ctr')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Impressões</span>
-                        {getSortIcon('ctr')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ctr')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>Lucro total</span>
-                        {getSortIcon('ctr')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleSort('ctr')}
-                    >
-                      <div className="flex items-center space-x-1">
-                        <span>ROI</span>
-                        {getSortIcon('ctr')}
-                      </div>
-                    </TableHead>
-                    <TableHead>Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {currentData.map((row) => {
-                    return (
-                    <>
-                      <TableRow
-                        key={row.id}
-                        className={cn(
-                          "hover:bg-muted/50 cursor-pointer transition-colors border-b"
-                        )}
-                        onClick={() => handleMainRowClick(Number(row.id)
-                        )}
-                      >
-                      <TableCell className="font-medium flex items-center gap-2">
-                          {Number(expandedRowId) === Number(row.id) ? (
-                          <ChevronUp className="w-4 h-4 text-gray-500" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-gray-500" />
-                        )}
-                        <span>{row.id}</span>
-                      </TableCell>
-                      <TableCell className="font-medium"><a href={row.url} target='_blank'>{row.url}</a></TableCell>
-                        <TableCell className="font-medium">{row.segment}</TableCell>
-                        <TableCell className="font-mono text-sm font-medium">
-                          {row.countriesTotals}
-                        </TableCell>
-                        <TableCell className={`${getValueColor(row.totalInvestment)}`}>
-                          {formatCurrency(row.totalInvestmentCountries)}
-                        </TableCell>                    
-                        {/* <TableCell className={`${getValueColor(row.countries)}`}>
-                          {formatNumber(row.impressoes)}
-                        </TableCell> */}
-                        <TableCell
-                          className={`${getValueColor(row.totalInvestment)}`}
+                      <TableRow>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('id')}
                         >
-                          {formatCurrency(row.totalInvestment)}
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(row.cpc)}
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(row.ctr)}
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(row.ecpm)}
-                        </TableCell>
-                        <TableCell>
-                        {row.impressions}
-                        </TableCell>
-                        <TableCell>
-                        {formatCurrency(row.profit)}
-                        </TableCell>
-                        <TableCell>
-                        {Number(row.roi.toFixed(2))}%
-                        </TableCell> 
-                        
-                        {/* <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              window.open(row.link, '_blank');
-                            }}
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </Button>
-                        </TableCell> */}
+                          <div className="flex items-center space-x-1">
+                            <span>PostID</span>
+                            {getSortIcon('id')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50 max-w-[200px]"
+                          onClick={() => handleSort('url')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>URL</span>
+                            {getSortIcon('url')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50 max-w-[150px]"
+                          onClick={() => handleSort('segment')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Nicho</span>
+                            {getSortIcon('segment')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('countries')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Paises</span>
+                            {getSortIcon('countries')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('totalRevenue')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Receita TOTAL</span>
+                            {getSortIcon('totalRevenue')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('totalInvestment')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Investimento TOTAL</span>
+                            {getSortIcon('totalInvestment')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('cpc')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>CPC</span>
+                            {getSortIcon('cpc')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('ctr')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>CTR</span>
+                            {getSortIcon('ctr')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('ecpm')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>eCPM</span>
+                            {getSortIcon('ecpm')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('impressions')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Impressões</span>
+                            {getSortIcon('impressions')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('profit')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>Lucro total</span>
+                            {getSortIcon('profit')}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => handleSort('roi')}
+                        >
+                          <div className="flex items-center space-x-1">
+                            <span>ROI</span>
+                            {getSortIcon('roi')}
+                          </div>
+                        </TableHead>
                       </TableRow>
-                      {Number(expandedRowId) === Number(row.id) && (
-                        <TableRow>
-                          <TableCell colSpan={14} className="p-0">
-                            <div className="border-t bg-muted/20 p-6">
-                              <div className="mt-6">
-                                <div className="w-full overflow-x-auto">
-                                  <Table>
-                                    <TableHeader>
-                                      <TableRow className="bg-muted/50">
-                                        <TableHead className="text-center font-semibold">
-                                          País
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          Receita
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          Investimento
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          CPC
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          CTR
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          ECPM
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          Impressões
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          Lucro
-                                        </TableHead>
-                                        <TableHead className="text-center font-semibold">
-                                          ROI
-                                        </TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                      {row.countries.map((data, index) => (
-                                        <TableRow
-                                          key={index}
-                                          className="hover:bg-muted/30"
-                                        >
-                                          <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
-                                            {data.country}
-                                          </TableCell>
-                                          <TableCell className="text-center text-green-600 font-medium">
-                                            {formatCurrency(data.revenue)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-blue-600 font-medium">
-                                            {formatCurrency(data.investment)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-green-600 font-medium">
-                                            {formatCurrency(data.cpc)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-orange-600 font-medium">
-                                            {formatCurrency(data.ctr)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-orange-600 font-medium">
-                                            {formatCurrency(data.ecpm)}
-                                          </TableCell>
-                                          <TableCell className="text-center text-purple-600 font-medium">
-                                            {data.impressions}
-                                          </TableCell>
-                                           <TableCell
-                                            className={`text-center font-bold ${
-                                              data.profit > 50
-                                                ? 'text-blue-600'
-                                                : data.profit > 30
-                                                ? 'text-orange-600'
-                                                : data.profit > 20
-                                                ? 'text-red-600'
-                                                : 'text-gray-600'
-                                            } bg-blue-50 dark:bg-blue-900/20`}
-                                          >
-                                            {formatCurrency(data.profit)}
-                                          </TableCell>
-                                          <TableCell
-                                            className={`text-center font-bold ${
-                                              data.roi > 50
-                                                ? 'text-blue-600'
-                                                : data.roi > 30
-                                                ? 'text-orange-600'
-                                                : data.roi > 20
-                                                ? 'text-red-600'
-                                                : 'text-gray-600'
-                                            } bg-blue-50 dark:bg-blue-900/20`}
-                                          >
-                                            {data.roi.toFixed(2)}%
-                                          </TableCell>
-                                        </TableRow>
-                                      ))}
-                                    </TableBody>
-                                  </Table>
-                                </div>
+                    </TableHeader>
+                    <TableBody>
+                      {currentData.map((row) => (
+                        <React.Fragment key={row.id}>
+                          <TableRow
+                            className={cn(
+                              'hover:bg-muted/50 cursor-pointer transition-colors border-b'
+                            )}
+                            onClick={() => handleMainRowClick(Number(row.id))}
+                          >
+                            <TableCell className="font-medium flex items-center gap-2 min-w-0">
+                              {Number(expandedMainRowId) === Number(row.id) ? (
+                                <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                              )}
+                              <span className="truncate">{row.id}</span>
+                            </TableCell>
+                            <TableCell className="font-medium max-w-[200px] min-w-0">
+                              <a
+                                href={row.url}
+                                target="_blank"
+                                className="block truncate"
+                                title={row.url}
+                              >
+                                {row.url}
+                              </a>
+                            </TableCell>
+                            <TableCell className="font-medium max-w-[150px] min-w-0">
+                              <span
+                                className="block truncate"
+                                title={row.segment}
+                              >
+                                {row.segment}
+                              </span>
+                            </TableCell>
+                            <TableCell className="font-mono text-sm font-medium">
+                              <div className="flex items-center gap-2">
+                                <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                {row.countriesTotals}
                               </div>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                        // tabela para histórico
-                        // <TableRow>
-                        //   <TableCell colSpan={14} className="p-0">
-                        //     <div className="border-t bg-muted/20 p-6">
-                        //       <div className="flex items-center justify-between mb-4">
-                        //         <h4 className="text-lg font-semibold">
-                        //           Performance de {'Paises'}
-                        //           {selectedMetric.charAt(0).toUpperCase() +
-                        //             selectedMetric.slice(1)}{' '}
-                        //           {/* - {selectedRow?.ecpm} (
-                        //           {
-                        //             row.countries.find(
-                        //               (c) => c.id === expandedCountryId
-                        //             )?.country
-                        //           }
-                        //           ) */}
-                        //         </h4>
-                        //         <Button
-                        //           variant="ghost"
-                        //           size="sm"
-                        //           onClick={() => setExpandedCountryId(null)}
-                        //         >
-                        //           <ChevronUp className="w-4 h-4" />
-                        //         </Button>
-                        //       </div>
+                            </TableCell>
+                            <TableCell
+                              className={`${getValueColor(
+                                row.totalRevenue || 0
+                              )}`}
+                            >
+                              {formatCurrency(row.totalRevenue || 0)}
+                            </TableCell>
+                            <TableCell
+                              className={`${getValueColor(
+                                row.totalInvestment
+                              )}`}
+                            >
+                              {formatCurrency(row.totalInvestment)}
+                            </TableCell>
+                            <TableCell>{formatCurrency(row.cpc)}</TableCell>
+                            <TableCell>{formatCurrency(row.ctr)}</TableCell>
+                            <TableCell>{formatCurrency(row.ecpm)}</TableCell>
+                            <TableCell>{row.impressions}</TableCell>
+                            <TableCell>{formatCurrency(row.profit)}</TableCell>
+                            <TableCell>{Number(row.roi.toFixed(2))}%</TableCell>
+                          </TableRow>
+                          {Number(expandedMainRowId) === Number(row.id) && (
+                            <TableRow>
+                              <TableCell colSpan={14} className="p-0">
+                                <div className="border-t bg-muted/20 p-4 max-w-full overflow-hidden">
+                                  <div className="mt-2 max-w-full overflow-hidden">
+                                    <div className="w-full overflow-x-auto">
+                                      <Table className="min-w-full">
+                                        <TableHeader>
+                                          <TableRow className="bg-muted/50">
+                                            <TableHead className="text-left font-semibold">
+                                              País
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              Receita
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              Investimento
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              CPC
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              CTR
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              ECPM
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              Impressões
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              Lucro
+                                            </TableHead>
+                                            <TableHead className="text-right font-semibold">
+                                              ROI
+                                            </TableHead>
+                                          </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                          {row.countries.map((data, index) => {
+                                            const countryId = `${row.id}-${data.country}`;
+                                            const isCountryExpanded =
+                                              expandedCountryId === countryId;
+                                            return (
+                                              <React.Fragment key={countryId}>
+                                                <TableRow
+                                                  className="hover:bg-muted/30 cursor-pointer"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleCountryRowClick(
+                                                      countryId
+                                                    );
+                                                  }}
+                                                >
+                                                  <TableCell className="text-left font-medium bg-gray-50 dark:bg-gray-800/50">
+                                                    <div className="flex items-center justify-start gap-2">
+                                                      {isCountryExpanded ? (
+                                                        <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                                                      ) : (
+                                                        <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                                                      )}
+                                                      <span className="text-xl">
+                                                        {getCountryFlag(
+                                                          data.country
+                                                        )}
+                                                      </span>
+                                                      <span className="font-mono text-sm text-muted-foreground">
+                                                        {getCountryCode(
+                                                          data.country
+                                                        )}
+                                                      </span>
+                                                      <span>
+                                                        {getCountryFullName(
+                                                          data.country
+                                                        )}
+                                                      </span>
+                                                    </div>
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-green-600 font-medium">
+                                                    {formatCurrency(
+                                                      data.revenue
+                                                    )}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-blue-600 font-medium">
+                                                    {formatCurrency(
+                                                      data.investment
+                                                    )}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-green-600 font-medium">
+                                                    {formatCurrency(data.cpc)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-orange-600 font-medium">
+                                                    {formatCurrency(data.ctr)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-orange-600 font-medium">
+                                                    {formatCurrency(data.ecpm)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-purple-600 font-medium">
+                                                    {data.impressions}
+                                                  </TableCell>
+                                                  <TableCell
+                                                    className={`text-right font-bold ${
+                                                      Number(data.profit) > 50
+                                                        ? 'text-blue-600'
+                                                        : Number(data.profit) >
+                                                          30
+                                                        ? 'text-orange-600'
+                                                        : Number(data.profit) >
+                                                          20
+                                                        ? 'text-red-600'
+                                                        : 'text-gray-600'
+                                                    }`}
+                                                  >
+                                                    {formatCurrency(
+                                                      data.profit || 0
+                                                    )}
+                                                  </TableCell>
+                                                  <TableCell
+                                                    className={`text-right font-bold ${
+                                                      Number(data.roi) > 50
+                                                        ? 'text-blue-600'
+                                                        : Number(data.roi) > 30
+                                                        ? 'text-orange-600'
+                                                        : Number(data.roi) > 20
+                                                        ? 'text-red-600'
+                                                        : 'text-gray-600'
+                                                    }`}
+                                                  >
+                                                    {Number(
+                                                      data.roi || 0
+                                                    ).toFixed(2)}
+                                                    %
+                                                  </TableCell>
+                                                </TableRow>
+                                                {isCountryExpanded && (
+                                                  <TableRow>
+                                                    <TableCell
+                                                      colSpan={9}
+                                                      className="p-0 bg-muted/10"
+                                                    >
+                                                      <div className="p-4 border-t border-l border-r w-full">
+                                                        {/* Gráfico */}
+                                                        <div className="w-full">
+                                                          <h4 className="text-lg font-semibold mb-4 text-center">
+                                                            Indicadores de{' '}
+                                                            {getCountryFullName(
+                                                              data.country
+                                                            )}
+                                                          </h4>
+                                                          <div className="w-full">
+                                                            <ResponsiveContainer
+                                                              width="100%"
+                                                              height={300}
+                                                            >
+                                                              <BarChart
+                                                                data={generateCountryChartData(
+                                                                  data
+                                                                )}
+                                                              >
+                                                                <CartesianGrid strokeDasharray="3 3" />
+                                                                <XAxis
+                                                                  dataKey="date"
+                                                                  tick={{
+                                                                    fontSize: 12,
+                                                                  }}
+                                                                />
+                                                                <YAxis
+                                                                  tick={{
+                                                                    fontSize: 12,
+                                                                  }}
+                                                                />
+                                                                <Tooltip
+                                                                  content={
+                                                                    <CustomTooltip />
+                                                                  }
+                                                                />
+                                                                <Legend />
+                                                                <Bar
+                                                                  dataKey="value"
+                                                                  fill="#3b82f6"
+                                                                  name="Valor"
+                                                                />
+                                                              </BarChart>
+                                                            </ResponsiveContainer>
+                                                          </div>
+                                                        </div>
+                                                      </div>
+                                                    </TableCell>
+                                                  </TableRow>
+                                                )}
+                                              </React.Fragment>
+                                            );
+                                          })}
+                                        </TableBody>
+                                      </Table>
+                                    </div>
+                                  </div>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </React.Fragment>
+                      ))}
+                    </TableBody>
+                  </Table>
 
-                        //       <ResponsiveContainer width="100%" height={300}>
-                        //         <AreaChart
-                        //           data={generateChartData(
-                        //             selectedMetric,
-                        //             row.countries.find((c) => c.id === expandedCountryId)?.[
-                        //               selectedMetric as keyof CountryData
-                        //             ] as number,
-                        //             row.countries.find((c) => c.id === expandedCountryId)?.ecpm?.toString()
-                        //           )}
-                        //         >
-                        //           <CartesianGrid strokeDasharray="3 3" />
-                        //           <XAxis
-                        //             dataKey="date"
-                        //             tick={{ fontSize: 12 }}
-                        //           />
-                        //           <YAxis tick={{ fontSize: 12 }} />
-                        //           <Tooltip content={<CustomTooltip />} />
-                        //           <Legend />
-                        //           <Area
-                        //             type="monotone"
-                        //             dataKey="value"
-                        //             stroke="#3b82f6"
-                        //             fill="#3b82f6"
-                        //             fillOpacity={0.6}
-                        //             name={
-                        //               selectedMetric.charAt(0).toUpperCase() +
-                        //               selectedMetric.slice(1)
-                        //             }
-                        //           />
-                        //         </AreaChart>
-                        //       </ResponsiveContainer>
-
-                        //       <div className="mt-6">
-                        //         <div className="w-full overflow-x-auto">
-                        //           <Table>
-                        //             <TableHeader>
-                        //               <TableRow className="bg-muted/50">
-                        //                 <TableHead className="text-center font-semibold">
-                        //                   Data
-                        //                 </TableHead>
-                        //                 {generateDetailedTableData(
-                        //                   row.countries.find(
-                        //                     (c) => c.id === expandedCountryId
-                        //                   ) || selectedRow!
-                        //                 ).length > 0 && (
-                        //                   <>
-                        //                     <TableHead className="text-center font-semibold bg-blue-50 dark:bg-blue-900/20">
-                        //                       ROI
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       Receita
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       Investimento
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       Lucro
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       CPR
-                        //                     </TableHead>
-                        //                     <TableHead className="text-center font-semibold">
-                        //                       eCPM
-                        //                     </TableHead>
-                        //                   </>
-                        //                 )}
-                        //               </TableRow>
-                        //             </TableHeader>
-                        //             <TableBody>
-                        //               {generateDetailedTableData(
-                        //                 row.countries.find(
-                        //                   (c) => c.id === expandedCountryId
-                        //                 ) || selectedRow!
-                        //               ).map((data, index) => (
-                        //                 <TableRow
-                        //                   key={index}
-                        //                   className="hover:bg-muted/30"
-                        //                 >
-                        //                   <TableCell className="text-center font-medium bg-gray-50 dark:bg-gray-800/50">
-                        //                     {data.date}
-                        //                   </TableCell>
-                        //                   <TableCell
-                        //                     className={`text-center font-bold ${
-                        //                       data.roi > 50
-                        //                         ? 'text-blue-600'
-                        //                         : data.roi > 30
-                        //                         ? 'text-orange-600'
-                        //                         : data.roi > 20
-                        //                         ? 'text-red-600'
-                        //                         : 'text-gray-600'
-                        //                     } bg-blue-50 dark:bg-blue-900/20`}
-                        //                   >
-                        //                     {data.roi.toFixed(2)}%
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-green-600 font-medium">
-                        //                     {formatCurrency(data.receita)}
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-blue-600 font-medium">
-                        //                     {formatCurrency(data.investimento)}
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-green-600 font-medium">
-                        //                     {formatCurrency(data.lucro)}
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-orange-600 font-medium">
-                        //                     $ {data.cpr.toFixed(2)}
-                        //                   </TableCell>
-                        //                   <TableCell className="text-center text-purple-600 font-medium">
-                        //                     $ {data.ecpm.toFixed(2)}
-                        //                   </TableCell>
-                        //                 </TableRow>
-                        //               ))}
-                        //             </TableBody>
-                        //           </Table>
-                        //         </div>
-                        //       </div>
-                        //     </div>
-                        //   </TableCell>
-                        // </TableRow>
+                  {/* Infinite scroll indicator and trigger */}
+                  {displayedItems < sortedData.length && (
+                    <div
+                      ref={observerTarget}
+                      className="flex items-center justify-center py-4 bg-muted/20"
+                    >
+                      {isLoadingMore ? (
+                        <div className="flex items-center space-x-2 text-muted-foreground">
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          <span>Carregando mais resultados...</span>
+                        </div>
+                      ) : (
+                        <div className="text-sm text-muted-foreground">
+                          Mostrando {displayedItems} de {sortedData.length}{' '}
+                          resultados
+                        </div>
                       )}
-                    </>
-                  )})}
-                </TableBody>
-            </Table>
-
-            {/* Infinite scroll indicator and trigger */}
-            {displayedItems < sortedData.length && (
-              <div ref={observerTarget} className="flex items-center justify-center py-4 bg-muted/20">
-                {isLoadingMore ? (
-                  <div className="flex items-center space-x-2 text-muted-foreground">
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Carregando mais resultados...</span>
-                  </div>
-                ) : (
-                  <div className="text-sm text-muted-foreground">
-                    Mostrando {displayedItems} de {sortedData.length} resultados
-                  </div>
-                )}
-              </div>
-            )}
-            {displayedItems >= sortedData.length && sortedData.length > 0 && (
-              <div className="text-center text-sm text-muted-foreground py-4 bg-muted/20">
-                Todos os {sortedData.length} resultados foram carregados
-              </div>
-            )}
-          </>
-        )}
-
-      </div>
-
-    </div>
-  </CardContent>
-</Card>
-
+                    </div>
+                  )}
+                  {displayedItems >= sortedData.length &&
+                    sortedData.length > 0 && (
+                      <div className="text-center text-sm text-muted-foreground py-4 bg-muted/20">
+                        Todos os {sortedData.length} resultados foram carregados
+                      </div>
+                    )}
+                </>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -947,15 +947,17 @@ export default function GenerateTextPage() {
               os mesmos textos para todos os sites selecionados?
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogFooter className="flex gap-2">
             <AlertDialogAction
               onClick={() => handleTextModeChoice(false)}
-              className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
+              className="flex-1 bg-secondary text-secondary-foreground hover:bg-secondary/80"
             >
               Não, textos diferentes
             </AlertDialogAction>
-            <AlertDialogAction onClick={() => handleTextModeChoice(true)}>
+            <AlertDialogAction
+              onClick={() => handleTextModeChoice(true)}
+              className="flex-1"
+            >
               Sim, mesmos textos
             </AlertDialogAction>
           </AlertDialogFooter>
