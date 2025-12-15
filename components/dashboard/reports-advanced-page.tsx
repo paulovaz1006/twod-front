@@ -121,6 +121,7 @@ interface ReportData {
   url: string | undefined;
   segment: string;
   totalInvestment: number;
+  totalInvestmentCountries: number;
   totalRevenue?: number;
   ctr: number;
   ecpm: number;
@@ -366,6 +367,7 @@ const handleExport = () => {
       url: campaign.url,
       segment: campaign.segment,
       totalInvestment: campaign.totalInvestment,
+      totalInvestmentCountries: campaign.totalInvestmentCountries,
       totalRevenue: campaign.totalRevenue,
       ctr: campaign.ctr,
       ecpm: campaign.ecpm,
@@ -1268,7 +1270,7 @@ response = await apiService.getListSitesForUser() as Site[];
                           {row.countriesTotals}
                         </TableCell>
                         <TableCell className={`${getValueColor(row.totalInvestment)}`}>
-                          {formatCurrency(row.totalInvestment)}
+                          {formatCurrency(row.totalInvestmentCountries)}
                         </TableCell>                    
                         {/* <TableCell className={`${getValueColor(row.countries)}`}>
                           {formatNumber(row.impressoes)}
