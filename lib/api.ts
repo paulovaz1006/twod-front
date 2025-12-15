@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import { ca } from 'date-fns/locale';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "";
 
@@ -411,20 +412,19 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
   }
 
   async getMainInfos() {
-     let url = `${this.baseURL}/investor/main-infos`;
-
+    try {
+    let url = `${this.baseURL}/investor/main-infos`;
+    console.log(url)
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(true)
     });
-    return {
-    totalInvestment: 100,
-    totalWithdraw: 20,
-    profit: 900,
-    resultMonth: 123123
-    }
+
     return this.handleResponse(response);
-  }
+    } catch(error) {
+      console.error("Erro ao buscar main infos:", error);
+    }
+  }  
 
   async getAccumulatedAssets() {
      let url = `${this.baseURL}/investor/accumulated-assets`;
@@ -481,17 +481,6 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       headers: this.getHeaders(true),
     });
 
-    // MOCKADO (mesma estrutura do seu exemplo)
-    return [
-      {
-        id: '1',
-        mes: '2025-09',
-        valor: 100,
-        rodada: "rodada 1",
-        status: "done"
-      },
-    ];
-
     return this.handleResponse(response);
   }
 
@@ -503,12 +492,6 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       method: 'GET',
       headers: this.getHeaders(true),
     });
-
-    return [
-      { id: 'w1', data: '01 Mai', valor: 5000, referencia: 'REF-001', status: 'Concluído' },
-      { id: 'w2', data: '05 Mai', valor: 2500, referencia: 'REF-002', status: 'Pendente' },
-      { id: 'w3', data: '10 Mai', valor: 10000, referencia: 'REF-003', status: 'Concluído' },
-    ];
 
     return this.handleResponse(response);
   }
@@ -522,29 +505,6 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       headers: this.getHeaders(true),
     });
 
-    return [
-      {
-        id: 'r1',
-        mes: 'Mai',
-        valorInicial: 100000,
-        rentabilidadePercent: 2.5,
-        lucro: 2500,
-        retiradas: 1500,
-        valorFinal: 101000,
-        referencia: 'MAY-REF-01',
-      },
-      {
-        id: 'r2',
-        mes: 'Jun',
-        valorInicial: 101000,
-        rentabilidadePercent: 1.8,
-        lucro: 1818,
-        retiradas: 2000,
-        valorFinal: 100818,
-        referencia: 'JUN-REF-01',
-      },
-    ];
-
     return this.handleResponse(response);
   }
 
@@ -557,14 +517,8 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       headers: this.getHeaders(true),
     });
 
-    return [
-      { id: 'p1', mes: 'Mai', evolucaoPatrimonial: 2500, lucro: 2500, retirada: 1500, acumulado: 2500 },
-      { id: 'p2', mes: 'Jun', evolucaoPatrimonial: -182, lucro: 1818, retirada: 2000, acumulado: 2318 },
-    ];
-
     return this.handleResponse(response);
-  }
-  
+  }  
 
   async getProfileInvestor() {
     let url = `${this.baseURL}/investor/profile`;

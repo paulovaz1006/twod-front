@@ -105,23 +105,27 @@ export default function DashboardInvestidorPage() {
   const [loading, setLoading] = useState(true);
   const [mainInfos, setMainInfos] = useState({
     totalInvestment: 0,
+    profitabilityPercentMonth: "0%",
+    profitabilityPercentTotal: "0%",
+    profitRound: 0,
+    profitTotal: 0,
+    totalWithdrawAvailable: 0,
     totalWithdraw: 0,
-    profit: 0,
     resultMonth: 0
   });
 
+  const [roundSelected, setRoundSelected] = useState<string>("")
+
   const [profitability, setProfitability] = useState([]);
-  const [accumulatedAssets,setAccumulatedAssets] = useState([])
+  const [roundsResults,setRoundsResults] = useState([])
   const [profileInvestor, setProfileInvestor] = useState<any>({})
 
   const fetchMainInfos = async () => {
     const dataMainInfos: any = await apiService.getMainInfos();
     setMainInfos(dataMainInfos);
-  }
-
-  const fetchAccumulatedAssets = async () => {
-    const dataMainInfos: any = await apiService.getAccumulatedAssets();
-    setAccumulatedAssets(dataMainInfos);
+    console.log(dataMainInfos)
+    setRoundsResults(dataMainInfos.profitRound || []);
+    setRoundSelected(dataMainInfos.profitRound?.length > 0 ? String(dataMainInfos.profitRound[0].round_id) : "");
   }
 
    const fetchProfiability = async () => {
@@ -134,15 +138,13 @@ export default function DashboardInvestidorPage() {
     setProfileInvestor(dataMainInfos[0]);
   }
 
-    useEffect(() => {
-     fetchProfileInvestor();
+  useEffect(() => {
+    fetchProfileInvestor();
   }, []);
 
   useEffect(() => {
     fetchMainInfos();
-    fetchAccumulatedAssets();
     fetchProfiability();
-   
     setLoading(false);
   }, []);
 
@@ -187,9 +189,14 @@ export default function DashboardInvestidorPage() {
       </div>
 
        <div className="space-y-6 fade-in">
-        <MetricsCardsInvestor data={mainInfos} />
+        <MetricsCardsInvestor 
+          data={mainInfos} 
+          rounds={roundsResults} 
+          selectedRound={roundSelected} 
+          onRoundChange={setRoundSelected} 
+        />
         <PerformanceChartsInvestor 
-          accumulatedAssets={accumulatedAssets} 
+          RoundsResults={[]} 
           profitability={profitability} 
         />
       </div>

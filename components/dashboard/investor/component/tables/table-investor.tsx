@@ -11,8 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ChevronUp, ChevronDown, ArrowUpDown, Globe } from 'lucide-react';
-import { formatCurrency } from '@/lib/utils';
+import { ChevronUp, ChevronDown, ArrowUpDown, Globe, TrendingUp, TrendingDown } from 'lucide-react';
+import { formatCurrency, formatMonth } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@radix-ui/react-tabs';
 import { apiService } from '@/lib/api';
@@ -68,20 +68,19 @@ interface Withdrawal {
 interface ResultMonth {
   id: string;
   mes: string;
-  valorInicial: number;
-  rentabilidadePercent: number;
-  lucro: number;
+  valor_inicial: number;
+  rentabilidade: number;
+  lucro_do_mes: number;
   retiradas: number;
-  valorFinal: number;
+  valor_final: number;
   referencia: string;
 }
-
 interface Patrimonial {
   id: string;
   mes: string;
-  evolucaoPatrimonial: number;
+  evolucao_patrimonial: number;
   lucro: number;
-  retirada: number;
+  retiradas: number;
   acumulado: number;
 }
 
@@ -350,16 +349,16 @@ export default function TableInvestor() {
                   <TableBody>
                     {sortedContas.map((conta: any) => (
                       <TableRow key={conta.id} className="hover:bg-muted/50">
-                        <TableCell className="font-medium">{conta.mes}</TableCell>
+                        <TableCell className="font-medium">{formatMonth(conta.date)}</TableCell>
 
-                        <TableCell className="font-medium">{conta.valor}</TableCell>
+                        <TableCell className="font-medium">{conta.value}</TableCell>
 
                         <TableCell>
-                          <code className="bg-muted px-2 py-1 rounded text-xs font-mono">{conta.rodada}</code>
+                          <code className="bg-muted px-2 py-1 rounded text-xs font-mono">{conta.round.round}</code>
                         </TableCell>
 
                         <TableCell>
-                         {conta.status}
+                         {conta.status.status}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -447,21 +446,21 @@ export default function TableInvestor() {
                         </div>
                       </TableHead>
 
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('valorInicial')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('valor_final')}>
                         <div className="flex items-center space-x-1">
                           <span>VALOR INICIAL</span>
                           {getSortIcon('valorInicial', sortColumnResult, sortDirectionResult)}
                         </div>
                       </TableHead>
 
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('rentabilidadePercent')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('rentabilidade')}>
                         <div className="flex items-center space-x-1">
                           <span>RENTABILIDADE %</span>
-                          {getSortIcon('rentabilidadePercent', sortColumnResult, sortDirectionResult)}
+                          {getSortIcon('rentabilidade', sortColumnResult, sortDirectionResult)}
                         </div>
                       </TableHead>
 
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('lucro')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('lucro_do_mes')}>
                         <div className="flex items-center space-x-1">
                           <span>LUCRO ($)</span>
                           {getSortIcon('lucro', sortColumnResult, sortDirectionResult)}
@@ -475,17 +474,10 @@ export default function TableInvestor() {
                         </div>
                       </TableHead>
 
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('valorFinal')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('valor_final')}>
                         <div className="flex items-center space-x-1">
                           <span>VALOR FINAL</span>
                           {getSortIcon('valorFinal', sortColumnResult, sortDirectionResult)}
-                        </div>
-                      </TableHead>
-
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortResult('referencia')}>
-                        <div className="flex items-center space-x-1">
-                          <span>REFERENCIA</span>
-                          {getSortIcon('referencia', sortColumnResult, sortDirectionResult)}
                         </div>
                       </TableHead>
                     </TableRow>
@@ -495,14 +487,11 @@ export default function TableInvestor() {
                     {sortedResults.map((r) => (
                       <TableRow key={r.id} className="hover:bg-muted/50">
                         <TableCell>{r.mes}</TableCell>
-                        <TableCell>{formatCurrency(r.valorInicial)}</TableCell>
-                        <TableCell>{r.rentabilidadePercent}%</TableCell>
-                        <TableCell>{formatCurrency(r.lucro)}</TableCell>
+                        <TableCell>{formatCurrency(r.valor_inicial)}</TableCell>
+                        <TableCell>{r.rentabilidade}%</TableCell>
+                        <TableCell>{formatCurrency(r.lucro_do_mes)}</TableCell>
                         <TableCell>{formatCurrency(r.retiradas)}</TableCell>
-                        <TableCell>{formatCurrency(r.valorFinal)}</TableCell>
-                        <TableCell>
-                          <code className="bg-muted px-2 py-1 rounded text-xs font-mono">{r.referencia}</code>
-                        </TableCell>
+                        <TableCell>{formatCurrency(r.valor_final)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -530,7 +519,7 @@ export default function TableInvestor() {
                         </div>
                       </TableHead>
 
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortPatr('evolucaoPatrimonial')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortPatr('evolucao_patrimonial')}>
                         <div className="flex items-center space-x-1">
                           <span>evolucao patrimonial</span>
                           {getSortIcon('evolucaoPatrimonial', sortColumnPatr, sortDirectionPatr)}
@@ -544,7 +533,7 @@ export default function TableInvestor() {
                         </div>
                       </TableHead>
 
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortPatr('retirada')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortPatr('retiradas')}>
                         <div className="flex items-center space-x-1">
                           <span>retirada</span>
                           {getSortIcon('retirada', sortColumnPatr, sortDirectionPatr)}
@@ -564,9 +553,28 @@ export default function TableInvestor() {
                     {sortedPatr.map((p) => (
                       <TableRow key={p.id} className="hover:bg-muted/50">
                         <TableCell>{p.mes}</TableCell>
-                        <TableCell>{formatCurrency(p.evolucaoPatrimonial)}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center space-x-2">
+                            {p.evolucao_patrimonial > 0 ? (
+                              <TrendingUp className="w-4 h-4 text-green-500" />
+                            ) : p.evolucao_patrimonial < 0 ? (
+                              <TrendingDown className="w-4 h-4 text-red-500" />
+                            ) : (
+                              <ArrowUpDown className="w-4 h-4 text-gray-500" />
+                            )}
+                            <span className={
+                              p.evolucao_patrimonial > 0 
+                                ? 'text-green-500' 
+                                : p.evolucao_patrimonial < 0 
+                                ? 'text-red-500' 
+                                : 'text-gray-500'
+                            }>
+                              {formatCurrency(p.evolucao_patrimonial)}
+                            </span>
+                          </div>
+                        </TableCell>
                         <TableCell>{formatCurrency(p.lucro)}</TableCell>
-                        <TableCell>{formatCurrency(p.retirada)}</TableCell>
+                        <TableCell>{formatCurrency(p.retiradas)}</TableCell>
                         <TableCell>{formatCurrency(p.acumulado)}</TableCell>
                       </TableRow>
                     ))}
