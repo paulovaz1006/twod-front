@@ -65,20 +65,20 @@ const handleEdit = (investor: any) => {
   setForm({
     name: investor.name,
     cpfCnpj: investor.cpfCnpj,
-    company: investor.company,
+    company: investor.company?.name || investor.company || "",
     monthlyReturn: investor.monthlyReturn,
     initialAmount: investor.initialAmount,
-    round: investor.round,  
-    password: investor.password,
+    round: String(investor.round?.id || investor.round || ""),  
+    password: investor.password || "",
     email: investor.email,
-    roundStatus: investor.roundStatus
+    roundStatus: String(investor.roundStatus?.id || investor.roundStatus || "")
   });
 };
 
 // Máscara CPF: 000.000.000-00
 const maskCPF = (v: string) => {
   return v
-    .replace(/\D/g, '')
+    .replace(/\D/g, '') 
     .replace(/(\d{3})(\d)/, "$1.$2")
     .replace(/(\d{3})(\d)/, "$1.$2")
     .replace(/(\d{3})(\d{1,2})$/, "$1-$2")
@@ -222,7 +222,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   }
 
   // Quando for CNPJ, exigir nome da empresa:
-  if (form.cpfCnpj.length >= 14 && !form.company.trim()) {
+  if (form.cpfCnpj.replace(/\D/g, '').length >= 14 && !form.company.trim()) {
     alert("O nome da empresa é obrigatório para CNPJ.");
     return;
   }
@@ -337,7 +337,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 
 
             {/* Empresa */}
-            {form.cpfCnpj.length >= 14 && (
+            {form.cpfCnpj.replace(/\D/g, '').length >= 14 && (
               <div className="space-y-2">
                 <Label>Nome da empresa</Label>
                 <Input
@@ -394,7 +394,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 <SelectContent>
                   {roundsList.map((item: any) => {
                     return (
-                     <SelectItem key={item.id} value={item.id}>{item.round}</SelectItem>
+                     <SelectItem key={item.id} value={String(item.id)}>{item.round}</SelectItem>
                     )
                   })}
                 </SelectContent>
@@ -416,7 +416,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                   {statusList.map((item: any) => {
                   
                     return (
-                    <SelectItem key={item.id} value={item.id}>{item.status}</SelectItem>
+                    <SelectItem key={item.id} value={String(item.id)}>{item.status}</SelectItem>
                     )
                   })}
                 </SelectContent>

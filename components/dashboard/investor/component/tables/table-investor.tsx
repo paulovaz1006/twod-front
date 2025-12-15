@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ChevronUp, ChevronDown, ArrowUpDown, Globe, TrendingUp, TrendingDown } from 'lucide-react';
-import { formatCurrency, formatMonth } from '@/lib/utils';
+import { formatCurrency, formatDate, formatMonth } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@radix-ui/react-tabs';
 import { apiService } from '@/lib/api';
@@ -58,11 +58,11 @@ interface ContaInvestimento {
 
 // New table types
 interface Withdrawal {
-  id: string;
-  data: string; // e.g. '01 Mai'
-  valor: number;
-  referencia: string;
-  status: string;
+  id: any;
+  date: any; // e.g. '01 Mai'
+  value: number;
+  round: any;
+  status: any;
 }
 
 interface ResultMonth {
@@ -130,7 +130,7 @@ export default function TableInvestor() {
   const [sortColumnConta, setSortColumnConta] = useState<keyof ContaInvestimento>('mes');
   const [sortDirectionConta, setSortDirectionConta] = useState<'asc' | 'desc'>('asc');
 
-  const [sortColumnWithdrawal, setSortColumnWithdrawal] = useState<keyof Withdrawal>('data');
+  const [sortColumnWithdrawal, setSortColumnWithdrawal] = useState<keyof Withdrawal>('date');
   const [sortDirectionWithdrawal, setSortDirectionWithdrawal] = useState<'asc' | 'desc'>('asc');
 
   const [sortColumnResult, setSortColumnResult] = useState<keyof ResultMonth>('mes');
@@ -380,21 +380,21 @@ export default function TableInvestor() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortWithdrawal('data')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortWithdrawal('date')}>
                         <div className="flex items-center space-x-1">
                           <span>DATA</span>
                           {getSortIcon('data', sortColumnWithdrawal, sortDirectionWithdrawal)}
                         </div>
                       </TableHead>
 
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortWithdrawal('valor')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortWithdrawal('value')}>
                         <div className="flex items-center space-x-1">
                           <span>VALOR</span>
                           {getSortIcon('valor', sortColumnWithdrawal, sortDirectionWithdrawal)}
                         </div>
                       </TableHead>
 
-                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortWithdrawal('referencia')}>
+                      <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSortWithdrawal('round')}>
                         <div className="flex items-center space-x-1">
                           <span>REFERENCIA</span>
                           {getSortIcon('referencia', sortColumnWithdrawal, sortDirectionWithdrawal)}
@@ -413,12 +413,12 @@ export default function TableInvestor() {
                   <TableBody>
                     {sortedWithdrawals.map((w) => (
                       <TableRow key={w.id} className="hover:bg-muted/50">
-                        <TableCell>{w.data}</TableCell>
-                        <TableCell>{formatCurrency(w.valor)}</TableCell>
+                        <TableCell>{formatDate(w.date)}</TableCell>
+                        <TableCell>{formatCurrency(w.value)}</TableCell>
                         <TableCell>
-                          <code className="bg-muted px-2 py-1 rounded text-xs font-mono">{w.referencia}</code>
+                          <code className="bg-muted px-2 py-1 rounded text-xs font-mono">{w.round.round}</code>
                         </TableCell>
-                        <TableCell>{w.status}</TableCell>
+                        <TableCell>{w.status.status}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

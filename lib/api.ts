@@ -415,7 +415,6 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
   async getMainInfos() {
     try {
     let url = `${this.baseURL}/investor/main-infos`;
-    console.log(url)
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(true)
@@ -434,23 +433,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       method: 'GET',
       headers: this.getHeaders(true)
     });
-    return [
-      {
-        name: "2025-11-16",
-        accumulated: 100.00,
-        investment: 200.90,
-      },
-      {
-        name: "2025-10-16",
-        accumulated: 300.00,
-        investment: 400.90,
-      },
-      {
-        name: "2025-12-16",
-        accumulated: 500.00,
-        investment: 400.90,
-      },
-    ]
+   
     return this.handleResponse(response);
   }
 
@@ -765,9 +748,18 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
     return this.handleResponse(response);
   }
+
+  async getProfiabilityMonth() {
+    let url = `${this.baseURL}/investor/profiability-month`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return this.handleResponse(response);
+  }
 }
-
-
 
 // Create singleton instance
 export const apiService = new ApiService(API_BASE_URL);

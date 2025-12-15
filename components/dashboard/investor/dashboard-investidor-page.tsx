@@ -38,7 +38,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { da, ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
@@ -117,20 +117,25 @@ export default function DashboardInvestidorPage() {
   const [roundSelected, setRoundSelected] = useState<string>("")
 
   const [profitability, setProfitability] = useState([]);
+  const [accumulatedAssets, setAccumulatedAssets] = useState([]);
   const [roundsResults,setRoundsResults] = useState([])
   const [profileInvestor, setProfileInvestor] = useState<any>({})
 
   const fetchMainInfos = async () => {
     const dataMainInfos: any = await apiService.getMainInfos();
     setMainInfos(dataMainInfos);
-    console.log(dataMainInfos)
     setRoundsResults(dataMainInfos.profitRound || []);
     setRoundSelected(dataMainInfos.profitRound?.length > 0 ? String(dataMainInfos.profitRound[0].round_id) : "");
   }
 
-   const fetchProfiability = async () => {
-    const dataMainInfos: any = await apiService.getProfiability();
+  const fetchProfiability = async () => {
+    const dataMainInfos: any = await apiService.getProfiabilityMonth();
     setProfitability(dataMainInfos);
+  }
+
+  const fetchAccumulatedAssets = async () => {
+    const dataMainInfos: any = await apiService.getAccumulatedAssets();
+    setAccumulatedAssets(dataMainInfos);
   }
 
   const fetchProfileInvestor = async () => {
@@ -140,6 +145,7 @@ export default function DashboardInvestidorPage() {
 
   useEffect(() => {
     fetchProfileInvestor();
+    fetchAccumulatedAssets();
   }, []);
 
   useEffect(() => {
@@ -196,7 +202,7 @@ export default function DashboardInvestidorPage() {
           onRoundChange={setRoundSelected} 
         />
         <PerformanceChartsInvestor 
-          RoundsResults={[]} 
+          accumulatedAssets={accumulatedAssets} 
           profitability={profitability} 
         />
       </div>

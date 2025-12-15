@@ -62,8 +62,7 @@ export default function PerformanceChartsInvestor({accumulatedAssets, profitabil
                   tick={{ fontSize: 12 }}
                   tickFormatter={(value) =>
                     new Date(value).toLocaleDateString('pt-BR', {
-                      day: '2-digit',
-                      month: '2-digit',
+                      month: 'short',
                     })
                   }
                 />
@@ -95,7 +94,7 @@ export default function PerformanceChartsInvestor({accumulatedAssets, profitabil
 
     <Card>
   <CardHeader>
-    <CardTitle>Rentabilidade mês a mês</CardTitle>
+    <CardTitle>Rentabilidade(%) mês a mês</CardTitle>
   </CardHeader>
   <CardContent>
     <ResponsiveContainer width="100%" height={300}>
@@ -106,8 +105,7 @@ export default function PerformanceChartsInvestor({accumulatedAssets, profitabil
           tick={{ fontSize: 12 }}
           tickFormatter={(value) =>
             new Date(value).toLocaleDateString('pt-BR', {
-              day: '2-digit',
-              month: '2-digit',
+              month: 'short',
             })
           }
         />
