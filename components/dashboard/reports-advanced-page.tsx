@@ -549,7 +549,7 @@ export default function ReportsAdvancedPage() {
 
   // Calculate summary totals from filtered and sorted data
   const summaryTotals = useMemo(() => {
-    return sortedData.reduce(
+    const totals = sortedData.reduce(
       (acc, item) => {
         // Helper function to safely convert to number
         const toNumber = (value: string | number | undefined): number => {
@@ -560,14 +560,16 @@ export default function ReportsAdvancedPage() {
 
         return {
           totalInvestment: acc.totalInvestment + toNumber(item.totalInvestment),
-          totalInvestmentCountries:
-            acc.totalInvestmentCountries +
-            toNumber(item.totalInvestmentCountries),
           totalRevenue: acc.totalRevenue + toNumber(item.totalRevenue),
         };
       },
-      { totalInvestment: 0, totalInvestmentCountries: 0, totalRevenue: 0 }
+      { totalInvestment: 0, totalRevenue: 0 }
     );
+
+    return {
+      ...totals,
+      profit: totals.totalInvestment - totals.totalRevenue,
+    };
   }, [sortedData]);
 
   // Current data for display (infinite scroll)
@@ -1273,22 +1275,7 @@ export default function ReportsAdvancedPage() {
               </CardContent>
             </Card>
 
-            {/* Card 2: Total Investment Countries */}
-            <Card className="metric-card hover:shadow-lg transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Investimento Total por Países
-                </CardTitle>
-                <Globe className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-blue-600">
-                  {formatCurrency(summaryTotals.totalInvestmentCountries)}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Card 3: Total Revenue */}
+            {/* Card 2: Total Revenue */}
             <Card className="metric-card hover:shadow-lg transition-all duration-200">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -1299,6 +1286,27 @@ export default function ReportsAdvancedPage() {
               <CardContent>
                 <div className="text-2xl font-bold text-green-600">
                   {formatCurrency(summaryTotals.totalRevenue)}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Card 3: Profit */}
+            <Card className="metric-card hover:shadow-lg transition-all duration-200">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Lucro
+                </CardTitle>
+                <Minus className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div
+                  className={`text-2xl font-bold ${
+                    summaryTotals.profit >= 0
+                      ? 'text-green-600'
+                      : 'text-red-600'
+                  }`}
+                >
+                  {formatCurrency(summaryTotals.profit)}
                 </div>
               </CardContent>
             </Card>
