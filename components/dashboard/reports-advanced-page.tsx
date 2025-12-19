@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useExport } from '@/hooks/use-export';
 import { useCurrency } from '@/hooks/use-currency';
@@ -546,6 +546,29 @@ export default function ReportsAdvancedPage() {
     const bNum = Number(bValue) || 0;
     return sortOrder === 'asc' ? aNum - bNum : bNum - aNum;
   });
+
+  // Calculate summary totals from filtered and sorted data
+  const summaryTotals = useMemo(() => {
+    return sortedData.reduce(
+      (acc, item) => {
+        // Helper function to safely convert to number
+        const toNumber = (value: string | number | undefined): number => {
+          if (value === undefined || value === null) return 0;
+          const num = typeof value === 'string' ? parseFloat(value) : value;
+          return isNaN(num) ? 0 : num;
+        };
+
+        return {
+          totalInvestment: acc.totalInvestment + toNumber(item.totalInvestment),
+          totalInvestmentCountries:
+            acc.totalInvestmentCountries +
+            toNumber(item.totalInvestmentCountries),
+          totalRevenue: acc.totalRevenue + toNumber(item.totalRevenue),
+        };
+      },
+      { totalInvestment: 0, totalInvestmentCountries: 0, totalRevenue: 0 }
+    );
+  }, [sortedData]);
 
   // Current data for display (infinite scroll)
   const currentData = sortedData.slice(0, displayedItems);
@@ -1224,6 +1247,61 @@ export default function ReportsAdvancedPage() {
               {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
               Hoje
             </button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Summary Cards */}
+      <Card className="w-full overflow-hidden mb-6">
+        <CardHeader>
+          <CardTitle>Resumo Geral</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 md:grid-cols-3">
+            {/* Card 1: Total Investment */}
+            <Card className="metric-card hover:shadow-lg transition-all duration-200">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Investimento Total
+                </CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-red-600">
+                  {formatCurrency(summaryTotals.totalInvestment)}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Card 2: Total Investment Countries */}
+            <Card className="metric-card hover:shadow-lg transition-all duration-200">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Investimento Total por Países
+                </CardTitle>
+                <Globe className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-600">
+                  {formatCurrency(summaryTotals.totalInvestmentCountries)}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Card 3: Total Revenue */}
+            <Card className="metric-card hover:shadow-lg transition-all duration-200">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Receita Total
+                </CardTitle>
+                <Receipt className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">
+                  {formatCurrency(summaryTotals.totalRevenue)}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </CardContent>
       </Card>
