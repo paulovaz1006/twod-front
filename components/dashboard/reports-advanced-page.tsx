@@ -122,6 +122,7 @@ interface ReportData {
   segment: string;
   totalInvestment: number;
   totalInvestmentCountries: number;
+  totalCtr: number;
   totalRevenue?: number;
   ctr: number;
   ecpm: number;
@@ -275,14 +276,14 @@ export default function ReportsAdvancedPage() {
 
     setErrorMessage('');
     setIsLoading(true);
-    setDisplayedItems(3);
+    setDisplayedItems(10);
     setDataLoaded(false);
     await loadCampaignData();
     setIsLoading(false);
   };
 
   const handleFilterCampaigns = () => {
-    setDisplayedItems(3);
+    setDisplayedItems(10);
     setDataLoaded(false);
   };
 
@@ -346,7 +347,7 @@ export default function ReportsAdvancedPage() {
 
   // Handle refresh button click
   const handleRefresh = () => {
-    setDisplayedItems(3);
+    setDisplayedItems(10);
     loadCampaignData(true);
   };
 
@@ -375,6 +376,7 @@ export default function ReportsAdvancedPage() {
       totalInvestment: campaign.totalInvestment,
       totalInvestmentCountries: campaign.totalInvestmentCountries,
       totalRevenue: campaign.totalRevenue,
+      totalCtr: campaign.totalCtr,
       ctr: campaign.ctr,
       ecpm: campaign.ecpm,
       impressions: campaign.impressions,
@@ -601,7 +603,7 @@ export default function ReportsAdvancedPage() {
         ) {
           setIsLoadingMore(true);
           setTimeout(() => {
-            setDisplayedItems((prev) => Math.min(prev + 3, sortedData.length));
+            setDisplayedItems((prev) => Math.min(prev + 10, sortedData.length));
             setIsLoadingMore(false);
           }, 300);
         }
@@ -629,7 +631,7 @@ export default function ReportsAdvancedPage() {
 
   // Reset displayed items when filters change
   useEffect(() => {
-    setDisplayedItems(3);
+    setDisplayedItems(10);
   }, [projectFilter, typeFilter, hideZeros, sortOrder]);
 
   // const handleMainRowClick = (row: ReportData) => {
@@ -1098,7 +1100,7 @@ export default function ReportsAdvancedPage() {
                 placeholder="Filtrar por PostID"
                 onChange={(e) => {
                   setPostIdSelected(e.target.value);
-                  setDisplayedItems(3);
+                  setDisplayedItems(10);
                 }}
               />
             </div>
@@ -1407,7 +1409,7 @@ export default function ReportsAdvancedPage() {
                         onClick={() => handleSort('ctr')}
                       >
                         <div className="flex items-center space-x-1">
-                          <span>CTR</span>
+                          <span>Total CTR</span>
                           {getSortIcon('ctr')}
                         </div>
                       </TableHead>
@@ -1503,7 +1505,7 @@ export default function ReportsAdvancedPage() {
                             {formatCurrency(row.totalInvestment)}
                           </TableCell>
                           <TableCell>{formatCurrency(row.cpc)}</TableCell>
-                          <TableCell>{formatCurrency(row.ctr)}</TableCell>
+                          <TableCell>{formatPercentage(row.ctr)}</TableCell>
                           <TableCell>{formatCurrency(row.ecpm)}</TableCell>
                           <TableCell>{row.impressions}</TableCell>
                           <TableCell>{formatCurrency(row.profit)}</TableCell>
@@ -1598,7 +1600,7 @@ export default function ReportsAdvancedPage() {
                                                 {formatCurrency(data.cpc)}
                                               </TableCell>
                                               <TableCell className="text-right text-orange-600 font-medium">
-                                                {formatCurrency(data.ctr)}
+                                                {formatPercentage(data.ctr)}
                                               </TableCell>
                                               <TableCell className="text-right text-orange-600 font-medium">
                                                 {formatCurrency(data.ecpm)}
