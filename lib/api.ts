@@ -96,6 +96,7 @@ export interface CampaignMetric {
   segment: string;
   totalInvestment: number;
   totalInvestmentCountries: number;
+  totalCtr: number;
   totalRevenue?: number;
   ctr: number;
   ecpm: number;
