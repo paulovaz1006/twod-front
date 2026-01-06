@@ -31,39 +31,12 @@ import {
 } from "lucide-react";
 
 import { useState, useMemo, useEffect } from "react";
+import { formatDate, formatOnlyDate } from '@/lib/utils';
+import { STATUS_TRANSLATIONS } from '@/lib/status-translations';
 
-// MOCK DATA – substitua pela API
-const withdrawalsMock = [
-  {
-    id: 1,
-    investorName: "João Pedro",
-    value: 2200,
-    status: "pending",
-    description: "Retirada mensal - Janeiro",
-    reference: "REF-09231",
-    createdAt: "2025-01-05",
-  },
-  {
-    id: 2,
-    investorName: "Lucas Ribeiro",
-    value: 1500,
-    status: "completed",
-    description: "Retirada mensal - Janeiro",
-    reference: "REF-09232",
-    createdAt: "2025-01-07",
-  },
-  {
-    id: 3,
-    investorName: "Marcos Vinícius",
-    value: 3700,
-    status: "pending",
-    description: "Retirada programada",
-    reference: "REF-09233",
-    createdAt: "2025-01-09",
-  }
-];
 
 export default function InvestorWithdrawalsPage() {
+    const [showFileInput, setShowFileInput] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedWithdrawal, setSelectedWithdrawal] = useState<any>(null);
@@ -72,7 +45,6 @@ export default function InvestorWithdrawalsPage() {
 const [loading, setLoading] = useState(true);
 const [uploadFile, setUploadFile] = useState<File | null>(null);
 
-
 useEffect(() => {
   fetchWithdrawals();
 }, []);
@@ -80,15 +52,7 @@ useEffect(() => {
 const fetchWithdrawals = async () => {
   try {
     setLoading(true);
-
-    // ❗ TROQUE pelo seu endpoint real
     const response: any = await apiService.getInvestorWithdrawals();
-
-    // exemplo esperado do retorno:
-    // [
-    //   { id, investorName, value, status, description, reference, createdAt }
-    // ]
-
     setWithdrawals(response);
   } catch (error) {
     console.error("Erro ao carregar retiradas:", error);
@@ -112,15 +76,12 @@ const filteredWithdrawals = useMemo(() => {
   // METRICS
 const totalWithdrawals = withdrawals.length;
 const totalValue = withdrawals.reduce((acc, w) => acc + w.value, 0);
-const pendingCount = withdrawals.filter((w) => w.status === "pending").length;
+const pendingCount = withdrawals.filter((w) => w.status === "awaiting_approval").length;
 const completedCount = withdrawals.filter((w) => w.status === "approved").length;
 
 const handleApprove = async (withdrawalId: number) => {
   try {
-    await apiService.updateWithdrawalStatus({
-      id: withdrawalId,
-      status: "aguardando_transferencia",
-    });
+    await apiService.updateWithdrawalStatus(withdrawalId    );
 
     setWithdrawals(prev =>
       prev.map(w =>
@@ -230,7 +191,7 @@ const handleUploadReceipt = async (withdrawalId: number) => {
                 Status:{" "}
                 {statusFilter === "all"
                   ? "Todos"
-                  : statusFilter === "pending"
+                  : statusFilter === "awaiting_approval"
                   ? "Pendente"
                   : "Concluído"}
               </Button>
@@ -239,7 +200,7 @@ const handleUploadReceipt = async (withdrawalId: number) => {
               <DropdownMenuItem onClick={() => setStatusFilter("all")}>
                 Todos
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStatusFilter("pending")}>
+              <DropdownMenuItem onClick={() => setStatusFilter("awaiting_approval")}>
                 Pendentes
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setStatusFilter("completed")}>
@@ -278,18 +239,23 @@ const handleUploadReceipt = async (withdrawalId: number) => {
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => {
                       setSelectedWithdrawal(w);
+                      if (w.status === 'awaiting_withdraw') {
+                        setShowFileInput(true);
+                      } else {
+                        setShowFileInput(false);
+                      }
                       setIsModalOpen(true);
                     }}
                   >
-                    <TableCell>{new Date(w.createdAt).toLocaleDateString("pt-BR")}</TableCell>
-                    <TableCell>{w.investorName}</TableCell>
+                    <TableCell>{formatOnlyDate(w.date)}</TableCell>
+                    <TableCell>{w.investor}</TableCell>
                     <TableCell>R$ {w.value.toLocaleString("pt-BR")}</TableCell>
                     <TableCell>{w.reference}</TableCell>
                     <TableCell>
-                      {w.status === "pending" ? (
-                        <span className="text-orange-600 font-medium">Pendente</span>
+                      {w.status === "withdrawn" ? (
+                        <span className="text-green-600 font-medium">{STATUS_TRANSLATIONS[w.status] || w.status}</span>
                       ) : (
-                        <span className="text-green-600 font-medium">Concluída</span>
+                        <span className="text-orange-600 font-medium">{STATUS_TRANSLATIONS[w.status] || w.status}</span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -322,16 +288,18 @@ const handleUploadReceipt = async (withdrawalId: number) => {
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          <p><strong>Investidor:</strong> {selectedWithdrawal.investorName}</p>
+          <p><strong>Investidor:</strong> {selectedWithdrawal.investor}</p>
           <p><strong>Valor:</strong> R$ {selectedWithdrawal.value.toLocaleString("pt-BR")}</p>
           <p><strong>Status:</strong> {selectedWithdrawal.status}</p>
           <p><strong>Criado em:</strong> {new Date(selectedWithdrawal.createdAt).toLocaleDateString("pt-BR")}</p>
-          <p><strong>Descrição:</strong> {selectedWithdrawal.description}</p>
-
+          <p><strong>Banco:</strong> {selectedWithdrawal.bank}</p>
+          <p><strong>Agência:</strong> {selectedWithdrawal.agency}</p>
+          <p><strong>Conta:</strong> {selectedWithdrawal.account}</p>
+          <p><strong>PIX:</strong> {selectedWithdrawal.pix}</p>
           <Separator />
 
           {/* 🔸 STATUS = PENDING → Botão APROVAR */}
-          {selectedWithdrawal.status === "pending" && (
+          {selectedWithdrawal.status === "awaiting_approval" && (
             <Button
               className="w-full"
               onClick={() => {
@@ -348,7 +316,7 @@ const handleUploadReceipt = async (withdrawalId: number) => {
           )}
 
           {/* 🔸 STATUS = AGUARDANDO TRANSFERÊNCIA → Mostrar upload */}
-          {selectedWithdrawal.status === "aguardando_transferencia" && (
+          {(selectedWithdrawal.status === "aguardando_transferencia" || showFileInput) && (
             <div className="space-y-3">
               <div>
                 <label className="font-medium">Enviar comprovante</label>
@@ -360,8 +328,14 @@ const handleUploadReceipt = async (withdrawalId: number) => {
 
               <Button
                 className="w-full"
-                variant="secondary"
-                onClick={() => handleUploadReceipt(selectedWithdrawal.id)}
+                variant="default"
+                onClick={async () => {
+                  await handleUploadReceipt(selectedWithdrawal.id);
+                  setShowFileInput(false);
+                  await fetchWithdrawals();
+                  setIsModalOpen(false);
+                }}
+                disabled={!uploadFile}
               >
                 Enviar comprovante
               </Button>

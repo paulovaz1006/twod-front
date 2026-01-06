@@ -1,8 +1,11 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { Select, SelectTrigger, SelectItem, SelectContent, SelectValue } from '@/components/ui/select';
 import { apiService } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
+import { STATUS_TRANSLATIONS } from '@/lib/status-translations';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -40,9 +43,9 @@ import {
   ChevronDown,
   ArrowUpDown,
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, set } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { cn } from '@/lib/utils';
+import { cn, formatDate, formatOnlyDate } from '@/lib/utils';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 import { Textarea } from '../../ui/textarea';
@@ -99,6 +102,7 @@ interface ContaInvestimento {
 }
 
 export default function InvestorWithdrawPage() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange>({
     from: new Date(2024, 11, 1), // December 1, 2024
@@ -139,41 +143,55 @@ const totalDisponivel = 12500.55;
 
 // Estado do formulário
 const [retiradaForm, setRetiradaForm] = useState({
-  banco: '',
-  agencia: '',
-  conta: '',
+  bank: '',
+  agency: '',
+  account: '',
   pix: '',
-  valor: '',
-  descricao: '',
+  value: '',
+  round_id: '',
 });
 
 // Envio da retirada
 const handleRetiradaSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
 
-  if (Number(retiradaForm.valor) > totalDisponivel) {
+
+  // Validate required fields
+  if (!retiradaForm.bank || !retiradaForm.agency || !retiradaForm.account || !retiradaForm.pix || !retiradaForm.value || !retiradaForm.round_id) {
+    alert('Por favor, preencha todos os campos obrigatórios para realizar a retirada.');
+    return;
+  }
+
+  const valorRetirada = Number(retiradaForm.value);
+  if (valorRetirada <= 0) {
+    alert('O valor da retirada deve ser maior que zero.');
+    return;
+  }
+  if (valorRetirada > totalWithdraw.value) {
     alert('O valor solicitado excede o disponível para retirada.');
     return;
   }
 
-  await apiService.postSendWithdraw(retiradaForm)
-  // Aqui você envia para sua API:
-  // await fetch('/api/retirada', {
-  //   method: 'POST',
-  //   body: JSON.stringify(retiradaForm),
-  // });
+  await apiService.postSendWithdraw({
+    ...retiradaForm,
+    round_id: Number(retiradaForm.round_id),
+  })
 
   alert('Solicitação de retirada enviada com sucesso!');
-  
   // Resetar o formulário
   setRetiradaForm({
-    banco: '',
-    agencia: '',
-    conta: '',
+    bank: '',
+    agency: '',
+    account: '',
     pix: '',
-    valor: '',
-    descricao: '',
+    value: '',
+    round_id: '',
   });
+  // Atualiza histórico e total disponível
+  await fetchHistoryWithdraw();
+  if (retiradaForm.round_id) {
+    await fetchTotalWithdraw(retiradaForm.round_id);
+  }
 };
   // Mock data for projetos
   const [projetosData] = useState<ProjetoInvestimento[]>([
@@ -278,23 +296,78 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
 
   // Mock data for contas
   const [historyWithdraw, setHistoryWithdraw] = useState<any[]>([]);
+  const [roundSelects, setRoundSelects] = useState<any[]>([]);
+  const [accountBankForm, setAccountBankForm] = useState({
+    bank: '',
+    agency: '',
+    account: '',
+    pix: '',
+  });
 
+  const fetchUserBankData = async () => {
+    if (!user?.id) return;
+    try {
+      const bankData: any = await apiService.getUserBankData();
+      if (bankData) {
+        setAccountBankForm(prev => ({
+          ...prev,
+          bank: bankData.bank || '',
+          agency: bankData.agency || '',
+          account: bankData.account || '',
+          pix: bankData.pix || '',
+        }));
+      }
+    } catch (error) {
+      // Trate o erro conforme necessário
+      console.error('Erro ao buscar dados bancários:', error);
+    }
+  };
   const fetchHistoryWithdraw = async () => {
-    const dataMainInfos = await apiService.getHistoryWithdraw();
-    setHistoryWithdraw(dataMainInfos as ContaInvestimento[]);
+    if (!user?.id) return;
+    const dataMainInfos: any = await apiService.getHistoryWithdraw(Number(user.id));
+    
+    const formatData = dataMainInfos.map((item: any) => ({
+      id: item.id,
+      data: item.date,
+      value: item.value,
+      round: item.reference,
+      invoice: item.invoice,
+      status: item.status,
+    }))
+
+    setHistoryWithdraw(formatData as ContaInvestimento[]);
   }
 
   const [totalWithdraw, setTotalWithdraw] = useState<any>(0)
-  const fetchTotalWithdraw = async () => {
-    const dataMainInfos: any = await apiService.getTotalWithdraw();
+  const fetchTotalWithdraw = async (roundId: string) => {
+    const dataMainInfos: any = await apiService.getTotalRoundWithdraw(Number(roundId));
     setTotalWithdraw(dataMainInfos);
   }
 
+  const fetchRoundsInvestor = async () => {
+    const response = await apiService.getRoundsInvestor();
+    setRoundSelects(response as any[]);
+  }
+
   useEffect(() => {
-    fetchTotalWithdraw();
     fetchHistoryWithdraw();
+    fetchRoundsInvestor();
+    fetchUserBankData();
     setLoading(false);
   }, []);
+
+  useEffect(() => {
+    if (roundSelects.length > 0 && !retiradaForm.round_id) {
+      setRetiradaForm(prev => ({ ...prev, round_id: roundSelects[0].id.toString() }));
+    }
+  }, [roundSelects]);
+
+  useEffect(() => {
+    if (retiradaForm.round_id && retiradaForm.round_id !== "0") {
+      fetchTotalWithdraw(retiradaForm.round_id);
+    }
+  }, [retiradaForm.round_id]);
+
   // Filter data based on search
   const filteredProjetos = projetosData.filter(
     (projeto) =>
@@ -489,9 +562,9 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
           <p>Banco *</p>
           <Input
             id="banco"
-            value={retiradaForm.banco}
+            value={retiradaForm.bank || accountBankForm.bank}
             onChange={(e) =>
-              setRetiradaForm(prev => ({ ...prev, banco: e.target.value }))
+              setRetiradaForm(prev => ({ ...prev, bank: e.target.value }))
             }
             placeholder="Ex: Nubank, Bradesco..."
             required
@@ -503,9 +576,9 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
           <p>Agência *</p>
           <Input
             id="agencia"
-            value={retiradaForm.agencia}
+            value={retiradaForm.agency || accountBankForm.agency}
             onChange={(e) =>
-              setRetiradaForm(prev => ({ ...prev, agencia: e.target.value }))
+              setRetiradaForm(prev => ({ ...prev, agency: e.target.value }))
             }
             placeholder="0001"
             required
@@ -517,9 +590,9 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
           <p>Conta *</p>
           <Input
             id="conta"
-            value={retiradaForm.conta}
+            value={retiradaForm.account || accountBankForm.account}
             onChange={(e) =>
-              setRetiradaForm(prev => ({ ...prev, conta: e.target.value }))
+              setRetiradaForm(prev => ({ ...prev, account: e.target.value }))
             }
             placeholder="123456-7"
             required
@@ -531,7 +604,7 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
           <p>Chave PIX *</p>
           <Input
             id="pix"
-            value={retiradaForm.pix}
+            value={retiradaForm.pix || accountBankForm.pix}
             onChange={(e) =>
               setRetiradaForm(prev => ({ ...prev, pix: e.target.value }))
             }
@@ -550,15 +623,40 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
               type="number"
               step="0.01"
               min="0"
-              value={retiradaForm.valor}
+              value={retiradaForm.value}
               onChange={(e) =>
-                setRetiradaForm(prev => ({ ...prev, valor: e.target.value }))
+                setRetiradaForm(prev => ({ ...prev, value: e.target.value }))
               }
               placeholder="0,00"
               className="pl-10"
               required
             />
           </div>
+        </div>
+
+        {/* Rodada */}
+        <div className="space-y-2">
+          <p>Rodada *</p>
+          <Select
+            value={retiradaForm.round_id}
+            onValueChange={(value) => {
+              setRetiradaForm(prev => ({ ...prev, round_id: value }));
+              if (value && value !== "0") {
+                fetchTotalWithdraw(value);
+              }
+            }}
+            required
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Selecione a rodada" />
+            </SelectTrigger>
+            <SelectContent>
+              {roundSelects.map(item => {
+                return <SelectItem key={item.id} value={item.id.toString()}>Rodada {item.id}</SelectItem>
+              })
+              }
+            </SelectContent>
+          </Select>
         </div>
       </div>
       {/* Botão */}
@@ -615,7 +713,7 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
           </TableHead>
 
           {/* STATUS */}
-           <TableHead
+           {/* <TableHead
             className="cursor-pointer hover:bg-muted/50"
             onClick={() => handleSortConta("gestor")}
           >
@@ -623,7 +721,7 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
               <span>Nota fiscal</span>
               {getSortIcon("gestor", sortColumnConta, sortDirectionConta)}
             </div>
-          </TableHead>
+          </TableHead> */}
           <TableHead
             className="cursor-pointer hover:bg-muted/50"
             onClick={() => handleSortConta("gestor")}
@@ -637,15 +735,16 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
       </TableHeader>
 
       <TableBody>
-        {historyWithdraw.map((conta) => (
+        {historyWithdraw.map((conta) => {
+          return (
           <TableRow key={conta.id}>
             {/* DATA */}
-            <TableCell className="font-medium">{conta.data}</TableCell>
+            <TableCell className="font-medium">{formatOnlyDate(conta.data)}</TableCell>
 
             {/* VALOR */}
             <TableCell>
               <div className="flex items-center space-x-1">
-                {getMoedaIcon(conta.moeda)}
+                {getMoedaIcon(conta.value)}
                 <span>{formatCurrency(conta.value)}</span>
               </div>
             </TableCell>
@@ -654,16 +753,17 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
             </TableCell>
 
             {/* RODADA */}
-            <TableCell className="text-sm text-muted-foreground">
-              {conta.invoice}
-            </TableCell>
+            {/* <TableCell className="text-sm text-muted-foreground">
+              -
+            </TableCell> */}
 
             {/* STATUS */}
             <TableCell>
-              {conta.status}
+              {STATUS_TRANSLATIONS[conta.status] || conta.status}
             </TableCell>
           </TableRow>
-        ))}
+          )
+        })}
       </TableBody>
     </Table>
   </CardContent>

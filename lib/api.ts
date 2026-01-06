@@ -185,6 +185,19 @@ class ApiService {
     return result;
   }
 
+  async getUserBankData(): Promise<{}> {
+    const url = `${this.baseURL}/investor/bank-account`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    const result = await this.handleResponse<{}>(response);
+
+    return result;
+  }
+
   // Campaign endpoints
 
 async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignMetric[]> {
@@ -376,14 +389,12 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
-  async updateWithdrawalStatus(payload: any) {
-    const id = payload.indexOf;
-    let url = `${this.baseURL}/investor/update-withdraws/${id}`;
+  async updateWithdrawalStatus(id: any) {
+    let url = `${this.baseURL}/investor/withdrawals/updated/${id}`;
 
     const response = await fetch(url, {
       method: 'PATCH',
-      headers: this.getHeaders(true),
-      body: JSON.stringify(status),
+      headers: this.getHeaders(true)
     });
 
     return this.handleResponse(response);
@@ -517,49 +528,15 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
   }
 
    async getInvestorWithdrawals() {
-    let url = `${this.baseURL}/investor/withdraws`;
+    let url = `${this.baseURL}/investor/withdrawals/list`;
 
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(true),
     });
 
-    return [
-  {
-    id: 1,
-    investorName: "João Pedro",
-    value: 2200,
-    status: "pending",
-    description: "Retirada mensal - Janeiro",
-    reference: "REF-09231",
-    createdAt: "2025-01-05",
-  },
-  {
-    id: 2,
-    investorName: "Lucas Ribeiro",
-    value: 1500,
-    status: "completed",
-    description: "Retirada mensal - Janeiro",
-    reference: "REF-09232",
-    createdAt: "2025-01-07",
-  },
-  {
-    id: 3,
-    investorName: "Marcos Vinícius",
-    value: 3700,
-    status: "pending",
-    description: "Retirada programada",
-    reference: "REF-09233",
-    createdAt: "2025-01-09",
-  }
-];
-
-
     return this.handleResponse(response);
   }
-
-
-  
 
     async postSendWithdraw(payload: any) {
     let url = `${this.baseURL}/investor/withdraw`;
@@ -571,6 +548,18 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     });
 
     return { id: 'p1', name: "Nome teste", company: "company name" }
+
+    return this.handleResponse(response);
+  }
+
+  async postAddDeposit(payload: any) {
+    let url = `${this.baseURL}/investor/add-deposit`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
 
     return this.handleResponse(response);
   }
@@ -606,23 +595,25 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
   
   
 
-  async getHistoryWithdraw() {
-    let url = `${this.baseURL}/investor/history-withdraw`;
+  async getHistoryWithdraw(userId: number) {
+    let url = `${this.baseURL}/investor/withdrawals/list/${userId}`;
 
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(true),
     });
 
-    return     [{
-      id: '1',
-      data: '2025-08',
-      value: 100,
-      round: "rodada 1",
-      invoice: "teste",
-      status: "done",
-    }]
 
+    return this.handleResponse(response);
+  }
+
+  async getExtract(userId: number) {
+    let url = `${this.baseURL}/investor/extract/${userId}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
     return this.handleResponse(response);
   }
 
@@ -715,15 +706,13 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
-  async getTotalWithdraw() {
-    let url = `${this.baseURL}/investor/total-withdraw`;
+  async getTotalRoundWithdraw(idRound: number) {
+    let url = `${this.baseURL}/investor/total-round-withdraw/${idRound}`;
 
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(true),
     });
-
-    return { value: 100000 }
 
     return this.handleResponse(response);
   }

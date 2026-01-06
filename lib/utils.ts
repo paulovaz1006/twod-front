@@ -32,6 +32,20 @@ export function formatDate(input: any) {
   return `${dd}-${mm}-${yyyy} ${HH}:${MM}:${SS}`;
 }
 
+export function formatOnlyDate(input: any) {
+  const date = input ? new Date(input) : new Date();
+
+  if (isNaN(date.getTime())) {
+    throw new Error("Data inválida");
+  }
+
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+
+  return `${dd}/${mm}/${yyyy}`;
+}
+
 export function formatMonth(input: any) {
   const date = input ? new Date(input) : new Date();
 

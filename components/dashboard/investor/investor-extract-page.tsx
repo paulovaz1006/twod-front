@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Select, SelectTrigger, SelectItem, SelectContent, SelectValue } from '@/components/ui/select';
 import { apiService } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,11 +42,12 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { cn } from '@/lib/utils';
+import { cn, formatOnlyDate } from '@/lib/utils';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 import { Textarea } from '../../ui/textarea';
 import { Label } from 'recharts';
+import { STATUS_TRANSLATIONS } from '@/lib/status-translations';
 
 interface CurrencyRate {
   rate: number;
@@ -98,6 +100,7 @@ interface ContaInvestimento {
 }
 
 export default function InvestorExtractPage() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange>({
     from: new Date(2024, 11, 1), // December 1, 2024
@@ -511,7 +514,8 @@ const handleRetiradaSubmit = (e: React.FormEvent) => {
   const [historyWithdraw, setHistoryWithdraw] = useState<any[]>([]);
   
   const fetchHistoryWithdraw = async () => {
-    const dataMainInfos = await apiService.getHistoryWithdraw();
+    if (!user?.id) return;
+    const dataMainInfos = await apiService.getExtract(Number(user.id));
     setHistoryWithdraw(dataMainInfos as ContaInvestimento[]);
   }
 
@@ -794,22 +798,14 @@ const handleRetiradaSubmit = (e: React.FormEvent) => {
           {getSortIcon("idConta", sortColumnConta, sortDirectionConta)}
         </div>
       </TableHead>
-      <TableHead
-        className="cursor-pointer hover:bg-muted/50"
-        onClick={() => handleSortConta("nomeConta")}
-      >
-        <div className="flex items-center space-x-1">
-          <span>Invoice</span>
-          {getSortIcon("nomeConta", sortColumnConta, sortDirectionConta)}
-        </div>
-      </TableHead>
+
       {/* STATUS */}
       <TableHead
         className="cursor-pointer hover:bg-muted/50"
         // onClick={() => handleSortConta("status")}
       >
         <div className="flex items-center space-x-1">
-          <span>Status</span>
+          <span>Ação</span>
           {getSortIcon("status", sortColumnConta, sortDirectionConta)}
         </div>
       </TableHead>
@@ -819,13 +815,12 @@ const handleRetiradaSubmit = (e: React.FormEvent) => {
   <TableBody>
     {historyWithdraw.map((conta) => (
       <TableRow key={conta.id}>
-        <TableCell>{conta.data}</TableCell>
-        <TableCell>{formatCurrency(conta.value)}</TableCell>
-        <TableCell>{conta.round}</TableCell>
-        <TableCell>{conta.invoice}</TableCell>
+        <TableCell>{formatOnlyDate(conta.data)}</TableCell>
+        <TableCell>{formatCurrency(conta.valor)}</TableCell>
+        <TableCell>{conta.rodada}</TableCell>
         <TableCell>
-          <span className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs font-semibold">
-             <TableCell>{conta.status}</TableCell>
+          <span className="px-2 py-1 text-xs font-semibold">
+             <TableCell>{STATUS_TRANSLATIONS[conta.status]}</TableCell>
           </span>
         </TableCell>
       </TableRow>

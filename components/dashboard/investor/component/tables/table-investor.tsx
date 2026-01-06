@@ -16,6 +16,7 @@ import { formatCurrency, formatDate, formatMonth } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@radix-ui/react-tabs';
 import { apiService } from '@/lib/api';
+import { STATUS_TRANSLATIONS } from '@/lib/status-translations';
 
 interface CurrencyRate {
   rate: number;
@@ -358,7 +359,7 @@ export default function TableInvestor() {
                         </TableCell>
 
                         <TableCell>
-                         {conta.status.status}
+                         {STATUS_TRANSLATIONS[conta.status.status]}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -418,7 +419,7 @@ export default function TableInvestor() {
                         <TableCell>
                           <code className="bg-muted px-2 py-1 rounded text-xs font-mono">{w.round.round}</code>
                         </TableCell>
-                        <TableCell>{w.status.status}</TableCell>
+                        <TableCell>{STATUS_TRANSLATIONS[w.status.status]}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

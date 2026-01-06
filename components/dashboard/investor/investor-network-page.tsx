@@ -17,8 +17,12 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuItem
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle,
+  DialogDescription, DialogFooter
+} from "@/components/ui/dialog";
 
-import { ChevronDown, ChevronRight, Edit, Search, Plus, MoreHorizontal } from "lucide-react";
+import { ChevronDown, ChevronRight, Edit, Search, Plus, MoreHorizontal, DollarSign } from "lucide-react";
 import PerformanceChartsInvestor from "./component/performance-charts-investor";
 // import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@radix-ui/react-select";
 import {
@@ -35,6 +39,14 @@ export default function InvestorsPage() {
   const [roundsList, setRoundsList] = useState<any>([]);
   const [statusList, setStatusList] = useState<any>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
+  const [selectedInvestorId, setSelectedInvestorId] = useState<number | null>(null);
+  const [depositForm, setDepositForm] = useState({
+    monthlyReturn: "",
+    value: "",
+    round: "",
+    status: ""
+  });
 
 
   const fetchListInvestor = async () => {
@@ -62,16 +74,20 @@ export default function InvestorsPage() {
 
 const handleEdit = (investor: any) => {
   setEditingId(investor.id);
+  
+  // Pegar o último investimento (mais recente) ou o primeiro se houver
+  const latestInvestment = investor.investment?.[0] || {};
+  
   setForm({
     name: investor.name,
-    cpfCnpj: investor.cpfCnpj,
-    company: investor.company?.name || investor.company || "",
-    monthlyReturn: investor.monthlyReturn,
-    initialAmount: investor.initialAmount,
-    round: String(investor.round?.id || investor.round || ""),  
-    password: investor.password || "",
+    cpfCnpj: investor.cpf || investor.company?.cnpj || "",
+    company: investor.company?.name || "",
+    monthlyReturn: latestInvestment.monthly_return ? `${latestInvestment.monthly_return}%` : "",
+    initialAmount: latestInvestment.value ? formatDollar(String(latestInvestment.value * 100)) : "",
+    round: latestInvestment.round_id ? String(latestInvestment.round_id) : "",  
+    password: "", // Deixar vazio por segurança - só atualiza se preenchido
     email: investor.email,
-    roundStatus: String(investor.roundStatus?.id || investor.roundStatus || "")
+    roundStatus: latestInvestment.status_id ? String(latestInvestment.status_id) : ""
   });
 };
 
@@ -140,18 +156,26 @@ const handleUpdate = async (e: React.FormEvent) => {
   if (!form.round.trim()) return alert("A rodada de investimento é obrigatória.");
   if (!form.email.trim()) return alert("O email é obrigatório.");
 
-  if (form.cpfCnpj.length >= 14 && !form.company.trim())
+  if (form.cpfCnpj.replace(/\D/g, '').length >= 14 && !form.company.trim())
     return alert("O nome da empresa é obrigatório com CNPJ.");
 
-  const payload = {
-  ...form,
-  id: editingId,
-  initialAmount: parseDollar(form.initialAmount)
-};
+  const payload: any = {
+    ...form,
+    id: editingId,
+    initialAmount: parseDollar(form.initialAmount)
+  };
+  
+  // Se a senha estiver vazia, remover do payload (não atualiza)
+  if (!form.password || form.password.trim() === "") {
+    delete payload.password;
+  }
 
   await apiService.postUpdateInvestor(payload);
 
   alert("Investidor atualizado com sucesso!");
+
+  // Recarregar lista de investidores
+  await fetchListInvestor();
 
   // reset
   setEditingId(null);
@@ -170,6 +194,64 @@ const handleUpdate = async (e: React.FormEvent) => {
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
+
+const handleOpenDepositModal = (investorId: number) => {
+  setSelectedInvestorId(investorId);
+  setIsDepositModalOpen(true);
+};
+
+const handleSaveDeposit = async () => {
+  if (!selectedInvestorId) return;
+
+  // Validações
+  if (!depositForm.monthlyReturn.trim()) {
+    alert("O rendimento mensal é obrigatório.");
+    return;
+  }
+
+  if (!depositForm.value.trim()) {
+    alert("O valor do investimento é obrigatório.");
+    return;
+  }
+
+  if (!depositForm.round.trim()) {
+    alert("A rodada de investimento é obrigatória.");
+    return;
+  }
+
+  if (!depositForm.status.trim()) {
+    alert("O status do investimento é obrigatório.");
+    return;
+  }
+
+  const payload = {
+    investor_id: selectedInvestorId,
+    monthlyReturn: Number(depositForm.monthlyReturn.replace("%", "")),
+    value: parseDollar(depositForm.value),
+    round_id: Number(depositForm.round),
+    status_id: Number(depositForm.status)
+  };
+
+  try {
+    await apiService.postAddDeposit(payload);
+    alert("Depósito adicionado com sucesso!");
+    
+    // Recarregar lista de investidores
+    await fetchListInvestor();
+    
+    setIsDepositModalOpen(false);
+    setSelectedInvestorId(null);
+    setDepositForm({
+      monthlyReturn: "",
+      value: "",
+      round: "",
+      status: ""
+    });
+  } catch (error) {
+    alert("Erro ao adicionar depósito. Tente novamente.");
+    console.error(error);
+  }
+};
 
 const [form, setForm] = useState({
   name: "",
@@ -324,20 +406,20 @@ const handleSubmit = async (e: React.FormEvent) => {
             </div>
 
             <div className="space-y-2">
-              <Label>Senha *</Label>
+              <Label>Senha {editingId ? "(deixe vazio para não alterar)" : "*"}</Label>
               <Input
                 type="password"
                 value={form.password || ""}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, password: e.target.value }))
                 }
-                placeholder="Senha do investidor"
+                placeholder={editingId ? "Deixe vazio para manter a senha atual" : "Senha do investidor"}
               />
             </div>
 
 
             {/* Empresa */}
-            {form.cpfCnpj.replace(/\D/g, '').length >= 14 && (
+            {form.cpfCnpj && form.cpfCnpj.replace(/\D/g, '').length >= 14 && (
               <div className="space-y-2">
                 <Label>Nome da empresa</Label>
                 <Input
@@ -506,7 +588,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 const isOpen = expandedId === investor.id;
                 return (
                   <>
-                    <TableRow key={investor.investment.id}>
+                    <TableRow key={investor.id}>
                       <TableCell className="cursor-pointer w-5"
                         onClick={() =>
                           setExpandedId(isOpen ? null : investor.id)
@@ -537,6 +619,10 @@ const handleSubmit = async (e: React.FormEvent) => {
                             <DropdownMenuItem onClick={() => handleEdit(investor)}>
                               <Edit className="mr-2 h-4 w-4" />
                               Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleOpenDepositModal(investor.id)}>
+                              <DollarSign className="mr-2 h-4 w-4" />
+                              Adicionar depósito
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -602,6 +688,106 @@ const handleSubmit = async (e: React.FormEvent) => {
           </Table>
         </CardContent>
       </Card>
+
+      {/* MODAL DE ADICIONAR DEPÓSITO */}
+      <Dialog open={isDepositModalOpen} onOpenChange={setIsDepositModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Adicionar Depósito</DialogTitle>
+            <DialogDescription>
+              Registre um novo depósito para este investidor
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Rendimento mensal (%) *</Label>
+              <Input
+                type="text"
+                value={depositForm.monthlyReturn}
+                onChange={(e) =>
+                  setDepositForm((p) => ({ ...p, monthlyReturn: formatPercentage(e.target.value) }))
+                }
+                placeholder="Ex: 5%"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Investimento *</Label>
+              <Input
+                type="text"
+                value={depositForm.value}
+                onChange={(e) =>
+                  setDepositForm((p) => ({ ...p, value: formatDollar(e.target.value) }))
+                }
+                placeholder="$0.00"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Rodada de investimento *</Label>
+              <Select
+                value={depositForm.round}
+                disabled={roundsList.length === 0}
+                onValueChange={(v) => setDepositForm((p) => ({ ...p, round: v }))}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecione a rodada" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roundsList.map((item: any) => (
+                    <SelectItem key={item.id} value={String(item.id)}>
+                      {item.round}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Status do investimento *</Label>
+              <Select
+                value={depositForm.status}
+                disabled={statusList.length === 0}
+                onValueChange={(v) => setDepositForm((p) => ({ ...p, status: v }))}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecione o status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {statusList.map((item: any) => (
+                    <SelectItem key={item.id} value={String(item.id)}>
+                      {item.status}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsDepositModalOpen(false);
+                setDepositForm({
+                  monthlyReturn: "",
+                  value: "",
+                  round: "",
+                  status: ""
+                });
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button type="button" onClick={handleSaveDeposit}>
+              <Plus className="w-4 h-4 mr-2" />
+              Salvar depósito
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
