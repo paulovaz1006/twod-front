@@ -165,7 +165,9 @@ export default function DashboardLayout() {
     <div className="min-h-screen bg-background flex">
       <Sidebar
         currentPage={currentPage}
-        onPageChange={setCurrentPage}
+        onPageChange={(page: DashboardPage) => {
+          setCurrentPage(page);
+        }}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
         mobileMenuOpen={mobileMenuOpen}
