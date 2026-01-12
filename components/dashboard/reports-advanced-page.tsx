@@ -833,7 +833,7 @@ export default function ReportsAdvancedPage() {
     return getCountryInfo(countryName).flag;
   };
 
-  const calcInfoCountriesTotal = (countries) => {
+  const calcInfoCountriesTotal = (countries: any[]) => {
     const totalInfosCountries = {
       cpc: 0,
       ctr:0,
@@ -1343,7 +1343,7 @@ export default function ReportsAdvancedPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-red-600">
-                  {formatCurrency(summaryTotals.totalInvestment)}
+                  {formatCurrency(Number(summaryTotals.totalInvestment))}
                 </div>
               </CardContent>
             </Card>
@@ -1358,7 +1358,7 @@ export default function ReportsAdvancedPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-green-600">
-                  {formatCurrency(summaryTotals.totalRevenue)}
+                  {formatCurrency(Number(summaryTotals.totalRevenue))}
                 </div>
               </CardContent>
             </Card>
@@ -1374,12 +1374,12 @@ export default function ReportsAdvancedPage() {
               <CardContent>
                 <div
                   className={`text-2xl font-bold ${
-                    summaryTotals.profit >= 0
+                    Number(summaryTotals.profit) >= 0
                       ? 'text-green-600'
                       : 'text-red-600'
                   }`}
                 >
-                  {formatCurrency(summaryTotals.profit)}
+                  {formatCurrency(Number(summaryTotals.profit))}
                 </div>
               </CardContent>
             </Card>
