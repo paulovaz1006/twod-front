@@ -549,28 +549,74 @@ export default function ReportsAdvancedPage() {
     return sortOrder === 'asc' ? aNum - bNum : bNum - aNum;
   });
 
-  // Calculate summary totals from filtered and sorted data
-  const summaryTotals = useMemo(() => {
-    const totals = sortedData.reduce(
-      (acc, item) => {
-        // Helper function to safely convert to number
-        const toNumber = (value: string | number | undefined): number => {
-          if (value === undefined || value === null) return 0;
-          const num = typeof value === 'string' ? parseFloat(value) : value;
-          return isNaN(num) ? 0 : num;
-        };
+  
+  // Função para calcular totais dos países
+  const calculateCountriesTotals = (countries: any[]) => {
+    if (!countries || countries.length === 0) {
+      return {
+        totalRevenue: 0,
+        totalInvestment: 0,
+        avgCpc: 0,
+        avgCtr: 0,
+        avgEcpm: 0,
+        totalImpressions: 0,
+        totalProfit: 0,
+        avgRoi: 0
+      };
+    }
 
-        return {
-          totalInvestment: acc.totalInvestment + toNumber(item.totalInvestment),
-          totalRevenue: acc.totalRevenue + toNumber(item.totalRevenue),
-        };
-      },
-      { totalInvestment: 0, totalRevenue: 0 }
-    );
+    const totals = countries.reduce((acc, country) => {
+      acc.totalRevenue += country.revenue || 0;
+      acc.totalInvestment += country.investment || 0;
+      acc.totalImpressions += country.impressions || 0;
+      acc.totalProfit += country.profit || 0;
+      // Para médias, vamos somar para calcular depois
+      acc.cpcSum += country.cpc || 0;
+      acc.ctrSum += country.ctr || 0;
+      acc.ecpmSum += country.ecpm || 0;
+      acc.roiSum += country.roi || 0;
+      acc.count += 1;
+      return acc;
+    }, {
+      totalRevenue: 0,
+      totalInvestment: 0,
+      totalImpressions: 0,
+      totalProfit: 0,
+      cpcSum: 0,
+      ctrSum: 0,
+      ecpmSum: 0,
+      roiSum: 0,
+      count: 0
+    });
 
     return {
-      ...totals,
-      profit: totals.totalInvestment - totals.totalRevenue,
+      totalRevenue: totals.totalRevenue,
+      totalInvestment: totals.totalInvestment,
+      avgCpc: totals.count > 0 ? totals.cpcSum / totals.count : 0,
+      avgCtr: totals.count > 0 ? totals.ctrSum / totals.count : 0,
+      avgEcpm: totals.count > 0 ? totals.ecpmSum / totals.count : 0,
+      totalImpressions: totals.totalImpressions,
+      totalProfit: totals.totalProfit,
+      avgRoi: totals.count > 0 ? totals.roiSum / totals.count : 0
+    };
+  };
+  
+  // Calculate summary totals from filtered and sorted data
+  const summaryTotals = useMemo(() => {
+    let totalRevenue = 0;
+    let totalInvestment = 0;
+    
+    sortedData.forEach((item) => {
+      // Calcular totais baseado nos countries de cada item
+      const countriesTotals = calculateCountriesTotals(item.countries);
+      totalRevenue += countriesTotals.totalRevenue || 0;
+      totalInvestment += countriesTotals.totalInvestment || 0;
+    })
+
+    return {
+      totalInvestment: totalInvestment.toFixed(2),
+      totalRevenue: totalRevenue.toFixed(2),
+      profit: (totalRevenue - totalInvestment).toFixed(2),
     };
   }, [sortedData]);
 
@@ -788,6 +834,29 @@ export default function ReportsAdvancedPage() {
     return getCountryInfo(countryName).flag;
   };
 
+  const calcInfoCountriesTotal = (countries) => {
+    console.log(countries)
+    const totalInfosCountries = {
+      cpc: 0,
+      ctr:0,
+      ecpm: 0,
+      impressions: 0,
+      profit: 0,
+      roi: 0
+    }
+
+    for (let country of countries) {
+      totalInfosCountries.cpc += country.cpc || 0;
+      totalInfosCountries.ctr += country.ctr || 0;
+      totalInfosCountries.ecpm += country.ecpm || 0;
+      totalInfosCountries.impressions += country.impressions || 0;
+      totalInfosCountries.profit += country.profit || 0;
+      totalInfosCountries.roi += country.roi || 0;
+    }
+
+    return totalInfosCountries;
+  }
+
   // Gerar dados do gráfico para um país
   const generateCountryChartData = (countryData: CountryData): ChartData[] => {
     const metrics = [
@@ -831,6 +900,7 @@ export default function ReportsAdvancedPage() {
     }
     return <ArrowUpDown className="w-3 h-3" />;
   };
+
 
   const renderEfficiencyRating = (rating: number) => {
     const fullStars = Math.floor(rating);
@@ -1455,7 +1525,10 @@ export default function ReportsAdvancedPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {currentData.map((row) => (
+                    {currentData.map((row) => {
+                      const countriesTotals = calculateCountriesTotals(row.countries);
+                      const sumTotalCountries = calcInfoCountriesTotal(row.countries);
+                      return (
                       <React.Fragment key={row.id}>
                         <TableRow
                           className={cn(
@@ -1497,22 +1570,22 @@ export default function ReportsAdvancedPage() {
                           </TableCell>
                           <TableCell
                             className={`${getValueColor(
-                              row.totalRevenue || 0
+                              countriesTotals.totalRevenue
                             )}`}
                           >
-                            {formatCurrency(row.totalRevenue || 0)}
+                            {formatCurrency(countriesTotals.totalRevenue)}
                           </TableCell>
                           <TableCell
-                            className={`${getValueColor(row.totalInvestment)}`}
+                            className={`${getValueColor(countriesTotals.totalInvestment)}`}
                           >
-                            {formatCurrency(row.totalInvestment)}
+                            {formatCurrency(countriesTotals.totalInvestment)}
                           </TableCell>
-                          <TableCell>{formatCurrency(row.cpc)}</TableCell>
-                          <TableCell>{formatPercentage(row.ctr)}</TableCell>
-                          <TableCell>{formatCurrency(row.ecpm)}</TableCell>
-                          <TableCell>{row.impressions}</TableCell>
-                          <TableCell>{formatCurrency(row.profit)}</TableCell>
-                          <TableCell>{Number(row.roi.toFixed(2))}%</TableCell>
+                          <TableCell>{formatCurrency(sumTotalCountries.cpc)}</TableCell>
+                          <TableCell>{formatPercentage(sumTotalCountries.ctr)}</TableCell>
+                          <TableCell>{formatCurrency(sumTotalCountries.ecpm)}</TableCell>
+                          <TableCell>{sumTotalCountries.impressions}</TableCell>
+                          <TableCell>{formatCurrency(sumTotalCountries.profit)}</TableCell>
+                          <TableCell>{Number(sumTotalCountries.roi.toFixed(2))}%</TableCell>
                         </TableRow>
                         {Number(expandedMainRowId) === Number(row.id) && (
                           <TableRow>
@@ -1710,7 +1783,8 @@ export default function ReportsAdvancedPage() {
                           </TableRow>
                         )}
                       </React.Fragment>
-                    ))}
+                      );
+                    })}
                   </TableBody>
                 </Table>
 
