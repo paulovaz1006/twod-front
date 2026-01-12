@@ -796,7 +796,6 @@ export default function ReportsAdvancedPage() {
 
   // Função para normalizar nome do país (lowercase, remover acentos opcional)
   const normalizeCountryName = (countryName: string): string => {
-    console.log(countryName)
     if (countryName === null || !countryName.trim()) return '';
 
     return countryName.toLowerCase().trim();
@@ -835,7 +834,6 @@ export default function ReportsAdvancedPage() {
   };
 
   const calcInfoCountriesTotal = (countries) => {
-    console.log(countries)
     const totalInfosCountries = {
       cpc: 0,
       ctr:0,
