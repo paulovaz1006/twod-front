@@ -200,7 +200,7 @@ class ApiService {
 
   // Campaign endpoints
 
-async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignMetric[]> {
+async getCampaignMetrics(idAccount?: string, dateRange?: any, orderId?: string, gamId?: string): Promise<CampaignMetric[]> {
 
   const from = dateRange.from
     ? format(dateRange.from, 'yyyy-MM-dd')
@@ -214,6 +214,8 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
   if (from) query.set('start_date', from)
   if (to) query.set('end_date', to)
+  if (orderId)  query.set('order_id', orderId);
+  if (gamId)  query.set('gam', gamId);
 
   const url = `${this.baseURL}/campaigns/metrics/${idAccount}?${query.toString()}`
   const response = await fetch(url, {

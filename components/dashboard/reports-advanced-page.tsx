@@ -141,6 +141,8 @@ interface Site {
   in_active_view: boolean;
   created_at: string;
   updated_at: string;
+  order_id: string;
+  gam: string;
 }
 
 interface ChartData {
@@ -307,9 +309,12 @@ export default function ReportsAdvancedPage() {
       }
       setError(null);
       if (siteSelected.trim() !== '') {
+        const activeViewSite = activeViewSites.find(site => site.site === siteSelected);
         const data = await apiService.getCampaignMetrics(
           siteSelected,
-          dateRange
+          dateRange,
+          activeViewSite?.order_id,
+          activeViewSite?.gam,
         );
         setApiData(data);
         setSiteSelected(siteSelected);
@@ -339,11 +344,11 @@ export default function ReportsAdvancedPage() {
   //   }
   // }, [siteSelected]);
 
-  useEffect(() => {
-    if (siteSelected && dateRange.from && dateRange.to) {
-      loadCampaignData();
-    }
-  }, [siteSelected]);
+  // useEffect(() => {
+  //   if (siteSelected && dateRange.from && dateRange.to) {
+  //     loadCampaignData();
+  //   }
+  // }, [siteSelected]);
 
   // Handle refresh button click
   const handleRefresh = () => {
@@ -1286,7 +1291,29 @@ export default function ReportsAdvancedPage() {
           {/* Linha dos períodos padrão */}
           <div className="flex items-center gap-3">
             <Label className="text-sm">Períodos padrão</Label>
-
+            <button
+              disabled={siteSelected.length === 0 || isLoading}
+              onClick={() => handleSelectRange(getTodayRange())}
+              className={cn(
+                'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
+                isLoading && 'cursor-not-allowed'
+              )}
+            >
+              {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
+              Hoje
+            </button>
+            <button
+              disabled={siteSelected.length === 0 || isLoading}
+              onClick={() => handleSelectRange(createRange(1))}
+              className={cn(
+                'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
+                isLoading && 'cursor-not-allowed'
+              )}
+            >
+              {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
+              Ontem
+            </button>
+            
             <button
               disabled={siteSelected.length === 0 || isLoading}
               onClick={() => handleSelectRange(createRange(7))}
@@ -1310,18 +1337,8 @@ export default function ReportsAdvancedPage() {
               {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
               Últimos 30 dias
             </button>
-
-            <button
-              disabled={siteSelected.length === 0 || isLoading}
-              onClick={() => handleSelectRange(getTodayRange())}
-              className={cn(
-                'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
-                isLoading && 'cursor-not-allowed'
-              )}
-            >
-              {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
-              Hoje
-            </button>
+            
+           
           </div>
         </CardContent>
       </Card>
