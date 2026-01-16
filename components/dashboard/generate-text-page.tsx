@@ -70,10 +70,10 @@ interface GeneratedPost {
 }
 
 interface FormData {
-  site: string; // ID do site selecionado (único)
+  selectedSites: string[]; // Array de IDs dos sites selecionados
   tema: string;
   contexto: string;
-  categoria: string;
+  categoriasPorSite: Record<string, string>; // { siteId: categoria }
   aplicativo: boolean;
   tipoPost?: string;
 }
@@ -100,15 +100,14 @@ export default function GenerateTextPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState<FormData>({
-    site: '',
+    selectedSites: [],
     tema: '',
     contexto: '',
-    categoria: '',
+    categoriasPorSite: {},
     aplicativo: false,
     tipoPost: undefined,
   });
 
-  const [selectedSite, setSelectedSite] = useState<Site | null>(null);
   const [queue, setQueue] = useState<GeneratedPost[]>([]);
   const [history, setHistory] = useState<GeneratedPost[]>([]);
   const [activeTab, setActiveTab] = useState('generate');
@@ -186,25 +185,6 @@ export default function GenerateTextPage() {
     }
   };
 
-  // Atualizar site selecionado quando formData.site mudar
-  useEffect(() => {
-    if (formData.site) {
-      const selected = sites.find((s) => String(s.id) === formData.site);
-      setSelectedSite(selected || null);
-    } else {
-      setSelectedSite(null);
-    }
-  }, [formData.site, sites]);
-
-  // Obter categorias do site selecionado
-  const getCategories = (): string[] => {
-    if (!selectedSite) return [];
-    if (selectedSite.category && Array.isArray(selectedSite.category)) {
-      return selectedSite.category.filter((cat) => cat && cat.trim() !== '');
-    }
-    return [];
-  };
-
   // Obter domínio do site
   const getSiteDomain = (site: Site | null): string => {
     if (!site) return '';
@@ -219,16 +199,25 @@ export default function GenerateTextPage() {
   };
 
   // Criar post na fila
-  const createPostInQueue = (site: Site, formData: FormData): GeneratedPost => {
+  const createPostInQueue = (
+    site: Site,
+    data: {
+      tema: string;
+      contexto: string;
+      categoria: string;
+      aplicativo: boolean;
+      tipoPost?: string;
+    }
+  ): GeneratedPost => {
     return {
       id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       site: site.site || site.domain || String(site.id),
       siteId: String(site.id),
-      tema: formData.tema,
-      contexto: formData.contexto,
-      categoria: formData.categoria,
-      tipoPost: formData.tipoPost,
-      aplicativo: formData.aplicativo,
+      tema: data.tema,
+      contexto: data.contexto,
+      categoria: data.categoria,
+      tipoPost: data.tipoPost,
+      aplicativo: data.aplicativo,
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
@@ -272,14 +261,9 @@ export default function GenerateTextPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validação básica
-    if (!formData.site) {
-      toast.error('Selecione um site');
-      return;
-    }
-
-    if (!selectedSite) {
-      toast.error('Site selecionado não encontrado');
+    // Validação: pelo menos um site selecionado
+    if (formData.selectedSites.length === 0) {
+      toast.error('Selecione pelo menos um site');
       return;
     }
 
@@ -292,79 +276,105 @@ export default function GenerateTextPage() {
       toast.error('Preencha o campo Contexto');
       return;
     }
-    if (!formData.categoria) {
-      toast.error('Selecione uma categoria');
-      return;
-    }
     if (formData.aplicativo && !formData.tipoPost) {
       toast.error('Selecione o tipo de post para aplicativo');
+      return;
+    }
+
+    // Verificar se todos os sites que POSSUEM categorias têm uma categoria selecionada
+    const sitesWithoutCategory = formData.selectedSites.filter((siteId) => {
+      const site = sites.find((s) => String(s.id) === siteId);
+      const siteCategories = (site?.category || []).filter(
+        (cat) => cat && cat.trim() !== ''
+      );
+      // Só exigir categoria se o site tiver categorias disponíveis
+      return siteCategories.length > 0 && !formData.categoriasPorSite[siteId];
+    });
+
+    if (sitesWithoutCategory.length > 0) {
+      const siteNames = sitesWithoutCategory.map((id) => {
+        const site = sites.find((s) => String(s.id) === id);
+        return site?.site || site?.domain || id;
+      });
+      toast.error(`Selecione categoria para: ${siteNames.join(', ')}`);
       return;
     }
 
     try {
       setSubmitting(true);
 
-      const siteDomain = getSiteDomain(selectedSite);
+      // Criar post para cada site selecionado
+      const newPosts: GeneratedPost[] = [];
 
-      if (!siteDomain) {
-        toast.error(
-          `Domínio não encontrado para o site ${
-            selectedSite.site || selectedSite.domain
-          }`
-        );
+      for (const siteId of formData.selectedSites) {
+        const site = sites.find((s) => String(s.id) === siteId);
+        if (!site) continue;
+
+        const siteDomain = getSiteDomain(site);
+
+        if (!siteDomain) {
+          console.warn(
+            `Domínio não encontrado para o site ${site.site || site.domain}`
+          );
+          continue;
+        }
+
+        // Obter categoria do site (pode ser vazia se o site não tiver categorias)
+        const categoria = formData.categoriasPorSite[siteId] || '';
+
+        // Criar post na fila
+        const post = createPostInQueue(site, {
+          tema: formData.tema,
+          contexto: formData.contexto,
+          categoria,
+          aplicativo: formData.aplicativo,
+          tipoPost: formData.tipoPost,
+        });
+
+        newPosts.push(post);
+
+        // Preparar e enviar dados para o webhook
+        const webhookData = {
+          Dominio: formatDomain(siteDomain),
+          Usuário: site.user_name || 'admin',
+          Key: site.wordpress_api_key || '',
+          Categoria: categoria,
+          tema: formData.tema,
+          contexto: formData.contexto,
+          aplicativo: formData.aplicativo,
+          tipoPost: formData.tipoPost,
+        };
+
+        // Enviar para webhook (não aguardar resposta)
+        fetch('https://delta.searchops.io/webhook/gen-content', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(webhookData),
+        }).catch((error) => {
+          console.error('Erro ao enviar webhook:', error);
+        });
+      }
+
+      // Adicionar todos os posts à fila
+      if (newPosts.length > 0) {
+        saveQueue([...queue, ...newPosts]);
+        toast.success(`${newPosts.length} post(s) adicionado(s) à fila!`);
+      } else {
+        toast.error('Nenhum post foi criado. Verifique os sites selecionados.');
         return;
       }
 
-      // Criar FormData temporário para criar o post (compatível com createPostInQueue)
-      const tempFormData: FormData = {
-        site: formData.site,
-        tema: formData.tema,
-        contexto: formData.contexto,
-        categoria: formData.categoria,
-        aplicativo: formData.aplicativo,
-        tipoPost: formData.tipoPost,
-      };
-
-      // Criar post na fila
-      const post = createPostInQueue(selectedSite, tempFormData);
-      const updatedQueue = [...queue, post];
-      saveQueue(updatedQueue);
-
-      // Preparar dados para o webhook
-      const webhookData = {
-        Dominio: formatDomain(siteDomain),
-        Usuário: selectedSite.user_name || 'admin',
-        Key: selectedSite.wordpress_api_key || '',
-        Categoria: formData.categoria,
-        tema: formData.tema,
-        contexto: formData.contexto,
-        aplicativo: formData.aplicativo,
-        tipoPost: formData.tipoPost,
-      };
-
-      // Enviar para webhook (não aguardar resposta)
-      fetch('https://delta.searchops.io/webhook/gen-content', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(webhookData),
-      }).catch((error) => {
-        console.error('Erro ao enviar webhook:', error);
-      });
-
-      toast.success('Post adicionado à fila de processamento!');
-
       // Resetar formulário
       setFormData({
-        site: '',
+        selectedSites: [],
         tema: '',
         contexto: '',
-        categoria: '',
+        categoriasPorSite: {},
         aplicativo: false,
         tipoPost: undefined,
       });
-      setSelectedSite(null);
 
       // Mudar para aba de fila
       setActiveTab('queue');
@@ -376,16 +386,41 @@ export default function GenerateTextPage() {
     }
   };
 
-  // Selecionar site
-  const handleSiteChange = (siteId: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      site: siteId,
-      categoria: '', // Resetar categoria ao mudar de site
-    }));
+  // Toggle de seleção de site
+  const handleSiteToggle = (
+    siteId: string,
+    checked: boolean | 'indeterminate'
+  ) => {
+    setFormData((prev) => {
+      const newSelectedSites =
+        checked === true
+          ? [...prev.selectedSites, siteId]
+          : prev.selectedSites.filter((id) => id !== siteId);
+
+      // Remover categoria do site se for desmarcado
+      const newCategorias = { ...prev.categoriasPorSite };
+      if (checked !== true) {
+        delete newCategorias[siteId];
+      }
+
+      return {
+        ...prev,
+        selectedSites: newSelectedSites,
+        categoriasPorSite: newCategorias,
+      };
+    });
   };
 
-  const categories = getCategories();
+  // Alterar categoria de um site específico
+  const handleCategoryChange = (siteId: string, categoria: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      categoriasPorSite: {
+        ...prev.categoriasPorSite,
+        [siteId]: categoria,
+      },
+    }));
+  };
 
   // Componente de Fila
   const PostsQueue = () => {
@@ -608,45 +643,95 @@ export default function GenerateTextPage() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Seleção de Site */}
+                {/* Seleção de Sites (múltiplos) */}
                 <div className="space-y-2">
-                  <Label htmlFor="site">Site *</Label>
-                  <Select
-                    value={formData.site}
-                    onValueChange={handleSiteChange}
-                    disabled={loading || sites.length === 0}
-                  >
-                    <SelectTrigger id="site">
-                      <SelectValue placeholder="Selecione um site" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {sites.map((site) => {
-                        const siteName =
-                          site.site || site.domain || String(site.id);
-                        return (
-                          <SelectItem key={site.id} value={String(site.id)}>
-                            {siteName}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  {loading && (
+                  <Label>
+                    Sites *{' '}
+                    {formData.selectedSites.length > 0 && (
+                      <Badge variant="secondary" className="ml-2">
+                        {formData.selectedSites.length} selecionado(s)
+                      </Badge>
+                    )}
+                  </Label>
+                  {loading ? (
                     <p className="text-sm text-muted-foreground">
                       Carregando sites...
                     </p>
-                  )}
-                  {!loading && sites.length === 0 && (
+                  ) : sites.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       Nenhum site disponível
                     </p>
+                  ) : (
+                    <div className="border rounded-md p-4 max-h-60 overflow-y-auto space-y-3">
+                      {sites.map((site) => {
+                        const siteName =
+                          site.site || site.domain || String(site.id);
+                        const siteId = String(site.id);
+                        const isSelected =
+                          formData.selectedSites.includes(siteId);
+                        const siteCategories = (site.category || []).filter(
+                          (cat) => cat && cat.trim() !== ''
+                        );
+
+                        return (
+                          <div key={site.id} className="flex flex-col gap-2">
+                            <div className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`site-${site.id}`}
+                                checked={isSelected}
+                                onCheckedChange={(checked) =>
+                                  handleSiteToggle(siteId, checked)
+                                }
+                              />
+                              <Label
+                                htmlFor={`site-${site.id}`}
+                                className="text-sm font-medium leading-none cursor-pointer"
+                              >
+                                {siteName}
+                              </Label>
+                            </div>
+
+                            {/* Dropdown de categoria inline quando selecionado */}
+                            {isSelected && (
+                              <div className="ml-6">
+                                {siteCategories.length > 0 ? (
+                                  <Select
+                                    value={
+                                      formData.categoriasPorSite[siteId] || ''
+                                    }
+                                    onValueChange={(value) =>
+                                      handleCategoryChange(siteId, value)
+                                    }
+                                  >
+                                    <SelectTrigger className="w-full max-w-xs h-8 text-sm">
+                                      <SelectValue placeholder="Selecione categoria" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {siteCategories.map((cat, idx) => (
+                                        <SelectItem key={idx} value={cat}>
+                                          {cat}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                ) : (
+                                  <p className="text-sm text-muted-foreground">
+                                    Nenhuma categoria disponível
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
 
                 {/* Formulário */}
-                {!formData.site ? (
+                {formData.selectedSites.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center py-8">
-                    Selecione um site para continuar
+                    Selecione pelo menos um site para continuar
                   </p>
                 ) : (
                   <>
@@ -682,34 +767,6 @@ export default function GenerateTextPage() {
                         placeholder="Descreva o contexto do texto a ser gerado"
                         rows={5}
                       />
-                    </div>
-
-                    {/* Categoria */}
-                    <div className="space-y-2">
-                      <Label htmlFor="categoria">Categoria *</Label>
-                      <Select
-                        value={formData.categoria}
-                        onValueChange={(value) =>
-                          setFormData((prev) => ({ ...prev, categoria: value }))
-                        }
-                        disabled={!selectedSite || categories.length === 0}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione uma categoria" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {categories.map((category, index) => (
-                            <SelectItem key={index} value={category}>
-                              {category}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {selectedSite && categories.length === 0 && (
-                        <p className="text-sm text-muted-foreground">
-                          Nenhuma categoria disponível para este site
-                        </p>
-                      )}
                     </div>
 
                     {/* Aplicativo */}
