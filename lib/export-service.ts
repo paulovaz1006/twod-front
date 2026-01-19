@@ -20,6 +20,14 @@ export interface ExportOptions {
   encoding?: string;
 }
 
+export interface ExportSheet {
+  name: string;
+  data: ExportableData[];
+  columns: ExportColumn[];
+}
+
+import * as XLSX from 'xlsx';
+
 export class ExportService {
   /**
    * Acessa propriedades aninhadas usando notação de ponto (ex: 'user.name')
@@ -149,6 +157,52 @@ export class ExportService {
   ): void {
     const csvContent = this.generateCSV(data, columns, options);
     this.downloadCSV(csvContent, options.filename, options);
+  }
+
+  /**
+   * Exporta dados para Excel (.xlsx) com múltiplas abas
+   */
+  static exportToExcelSheets(
+    sheets: ExportSheet[],
+    options: ExportOptions
+  ): void {
+    const { includeTimestamp = true, useBrazilianFormat = true } = options;
+
+    // Cria workbook
+    const wb = XLSX.utils.book_new();
+
+    sheets.forEach((sheet) => {
+      const headers = sheet.columns.map((c) => c.label);
+
+      const rows = sheet.data.map((row) => {
+        return sheet.columns.map((col) => {
+          let value = this.getNestedValue(row, col.key);
+          if (col.formatter) {
+            value = col.formatter(value);
+          } else {
+            value = this.formatValue(value, useBrazilianFormat);
+          }
+          return value;
+        });
+      });
+
+      const aoa = [headers, ...rows];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      XLSX.utils.book_append_sheet(wb, ws, sheet.name);
+    });
+
+    // Nome do arquivo com timestamp, extensão .xlsx
+    let filename = options.filename.endsWith('.xlsx')
+      ? options.filename
+      : `${options.filename.replace(/\.[^/.]+$/, '')}.xlsx`;
+
+    if (includeTimestamp) {
+      const timestamp = new Date().toISOString().split('T')[0];
+      const nameWithoutExt = filename.replace(/\.[^/.]+$/, '');
+      filename = `${nameWithoutExt}-${timestamp}.xlsx`;
+    }
+
+    XLSX.writeFile(wb, filename);
   }
 
   /**

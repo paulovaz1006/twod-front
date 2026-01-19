@@ -77,10 +77,56 @@ export type DashboardPage =
   | 'features';
 
 export default function DashboardLayout() {
-  const [currentPage, setCurrentPage] = useState<DashboardPage>('profile');
+  const [currentPage, setCurrentPage] = useState<DashboardPage>();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = useAuth();
+
+  // Lista de páginas válidas para validar hash
+  const validPages: DashboardPage[] = [
+    'dashboard',
+    'dashboard_investor',
+    'teams',
+    'usuarios',
+    'reports',
+    'tickets',
+    'creative',
+    'encurtador',
+    'elevenlabs',
+    'monitor',
+    'financeiro',
+    'resumo-operacao',
+    'resumo-investimentos',
+    'gestores',
+    'plugins',
+    'sites',
+    'compliance',
+    'campaigns',
+    'reports-legacy',
+    'admin',
+    'profile',
+    'register-user',
+    'network_teams',
+    'network_users',
+    'network_register_user',
+    'tools_creative',
+    'tools_creative_generate_text',
+    'tools_shorter',
+    'tools_elevenlabs',
+    'tools_monitor',
+    'finances_finance',
+    'finances_operation_resume',
+    'finances_investment_resume',
+    'finances_extract',
+    'finances_withdraw',
+    'manager',
+    'projects_plugins',
+    'projects_sites',
+    'investor_network',
+    'investor_withdraw',
+    'meta',
+    'features',
+  ];
 
   const renderPage = () => {
     switch (currentPage) {
@@ -153,12 +199,43 @@ export default function DashboardLayout() {
   };
 
   useEffect(() => {
+    // Tentar restaurar a página a partir do hash da URL
+    const hash = typeof window !== 'undefined' ? window.location.hash.slice(1) : '';
+    console.log('Restaurando página do hash:', hash);
+    if (hash && validPages.includes(hash as DashboardPage)) {
+      setCurrentPage(hash as DashboardPage);
+      return;
+    }
+
+    // Fallback: lógica atual baseada no perfil
     const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
     const profileName = userInfo['profile']['profile']['name'] || null;
 
     if (profileName === 'investor') {
       setCurrentPage('dashboard_investor');
     }
+  }, []);
+
+  // Sincronizar currentPage com o hash da URL para manter ao recarregar
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const currentHash = window.location.hash.slice(1);
+    if (currentHash !== currentPage) {
+      // Atualiza sem disparar navegação
+      window.history.replaceState(null, '', `#${currentPage}`);
+    }
+  }, [currentPage]);
+
+  // Atualizar currentPage quando o usuário usa back/forward do navegador
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash.slice(1);
+      if (hash && validPages.includes(hash as DashboardPage)) {
+        setCurrentPage(hash as DashboardPage);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   return (

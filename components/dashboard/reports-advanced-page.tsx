@@ -163,7 +163,7 @@ interface DetailedTableData {
 
 export default function ReportsAdvancedPage() {
   const { isAuthenticated } = useAuth();
-  const { exportToCSV, formatters } = useExport();
+  const { exportToCSV, formatters, exportToExcelSheets } = useExport();
   const { rates: currencyRates, loading: currencyLoading } = useCurrency();
   const [loading, setLoading] = useState(true);
   const [postIdSelected, setPostIdSelected] = useState('');
@@ -197,16 +197,21 @@ export default function ReportsAdvancedPage() {
   );
 
   const createRange = (days: number) => {
-    const end = new Date();
-    const start = new Date();
-    start.setDate(start.getDate() - days);
-    return { from: start, to: end };
+    const today = new Date();
+    const startDate = subDays(today, days);
+    return { from: startDate, to: today };
   };
 
   // Hoje
   const getTodayRange = () => {
     const today = new Date();
     return { from: today, to: today };
+  };
+
+  // Ontem
+  const getYesterdayRange = () => {
+    const yesterday = subDays(new Date(), 1);
+    return { from: yesterday, to: yesterday };
   };
 
   // Infinite scroll state
@@ -248,6 +253,22 @@ export default function ReportsAdvancedPage() {
 
     // CTR e ROI já estão convertidos, então:
     { key: 'impressions', label: 'Impressões', formatter: formatters.number },
+  ];
+
+  // Export columns for Countries sheet
+  const countryExportColumns = [
+    { key: 'campaignId', label: 'PostId' },
+    { key: 'url', label: 'URL', formatter: formatters.text },
+    { key: 'segment', label: 'Nicho', formatter: formatters.text },
+    { key: 'country', label: 'País', formatter: formatters.text },
+    { key: 'revenue', label: 'Receita', formatter: formatters.currency },
+    { key: 'investment', label: 'Investimento', formatter: formatters.currency },
+    { key: 'impressions', label: 'Impressões', formatter: formatters.number },
+    { key: 'cpc', label: 'CPC', formatter: formatters.currency },
+    { key: 'ctr', label: 'CTR', formatter: formatters.percentage },
+    { key: 'ecpm', label: 'eCPM', formatter: formatters.currency },
+    { key: 'profit', label: 'Lucro', formatter: formatters.currency },
+    { key: 'roi', label: 'ROI', formatter: formatters.currency },
   ];
 
   const handleSelectFilter = async (range?: any, typeSelect?: string) => {
@@ -368,6 +389,43 @@ export default function ReportsAdvancedPage() {
       includeTimestamp: true,
       useBrazilianFormat: true,
     });
+  };
+
+  // Handle Excel multi-sheet export (Campanhas + Países)
+  const handleExportExcel = () => {
+    if (!sortedData || sortedData.length === 0) {
+      console.warn('Nenhum dado para exportar');
+      return;
+    }
+
+    const countryRows = sortedData.flatMap((item) =>
+      (item.countries || []).map((c) => ({
+        campaignId: item.id,
+        url: item.url,
+        segment: item.segment,
+        country: c.country,
+        revenue: c.revenue,
+        investment: c.investment,
+        impressions: c.impressions,
+        cpc: c.cpc,
+        ctr: c.ctr,
+        ecpm: c.ecpm,
+        profit: c.profit,
+        roi: c.roi,
+      }))
+    );
+
+    exportToExcelSheets(
+      [
+        { name: 'Campanhas', data: sortedData, columns: exportColumns },
+        { name: 'Países', data: countryRows, columns: countryExportColumns },
+      ],
+      {
+        filename: 'relatorios.xlsx',
+        includeTimestamp: true,
+        useBrazilianFormat: true,
+      }
+    );
   };
 
   // Convert API data to ReportData format
@@ -701,7 +759,7 @@ export default function ReportsAdvancedPage() {
 
   const MAX_DAYS = 30;
 
-  const handleSelectRange = (range: any) => {
+  const handleSelectRange = async (range: any) => {
     if (!range?.from || !range?.to) return;
 
     const diff =
@@ -713,9 +771,31 @@ export default function ReportsAdvancedPage() {
 
     setErrorMessage('');
 
+    // Primeiro atualiza o filtro de data
     setDateRange(range);
 
-    handleSelectFilter();
+    // Depois chama a função de busca se houver site selecionado
+    if (siteSelected.trim() !== '') {
+      setIsLoading(true);
+      setDisplayedItems(10);
+      setDataLoaded(false);
+      
+      try {
+        const activeViewSite = activeViewSites.find(site => site.site === siteSelected);
+        const data = await apiService.getCampaignMetrics(
+          siteSelected,
+          range, // Usa a nova range diretamente
+          activeViewSite?.order_id,
+          activeViewSite?.gam,
+        );
+        setApiData(data);
+        setDataLoaded(true);
+      } catch (err) {
+        setError('Erro ao carregar dados das campanhas');
+      } finally {
+        setIsLoading(false);
+      }
+    }
   };
 
   const handleCountryRowClick = (countryId: string) => {
@@ -1053,25 +1133,16 @@ export default function ReportsAdvancedPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 md:gap-4">
+       
           <Button
-            variant="outline"
-            onClick={handleRefresh}
-            disabled={refreshing || loading}
-          >
-            <RefreshCw
-              className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`}
-            />
-            {refreshing ? 'Atualizando...' : 'Atualizar'}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={handleExport}
+            variant={loading || refreshing || reportData.length === 0 ? "outline" : "default"}
+            onClick={handleExportExcel}
             disabled={loading || refreshing || reportData.length === 0}
           >
             <Download className="w-4 h-4 mr-2" />
             Exportar
           </Button>
-
+         
           {/* Currency Rates - Real data */}
           <div className="flex flex-wrap items-center gap-2">
             {/* USD Rate */}
@@ -1138,6 +1209,16 @@ export default function ReportsAdvancedPage() {
               )}
             </div>
           </div>
+           <Button
+            variant="outline"
+            // onClick={handleRefresh}
+            disabled={refreshing || loading}
+          >
+            <RefreshCw
+              className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`}
+            />
+            {refreshing ? 'Atualizando...' : 'Atualizar cotação'}
+          </Button>
         </div>
       </div>
 
@@ -1304,7 +1385,7 @@ export default function ReportsAdvancedPage() {
             </button>
             <button
               disabled={siteSelected.length === 0 || isLoading}
-              onClick={() => handleSelectRange(createRange(1))}
+              onClick={() => handleSelectRange(getYesterdayRange())}
               className={cn(
                 'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
                 isLoading && 'cursor-not-allowed'
@@ -1470,7 +1551,7 @@ export default function ReportsAdvancedPage() {
                         onClick={() => handleSort('totalRevenue')}
                       >
                         <div className="flex items-center space-x-1">
-                          <span>Receita TOTAL</span>
+                          <span>Receita</span>
                           {getSortIcon('totalRevenue')}
                         </div>
                       </TableHead>
@@ -1479,7 +1560,7 @@ export default function ReportsAdvancedPage() {
                         onClick={() => handleSort('totalInvestment')}
                       >
                         <div className="flex items-center space-x-1">
-                          <span>Investimento TOTAL</span>
+                          <span>Investimento</span>
                           {getSortIcon('totalInvestment')}
                         </div>
                       </TableHead>
@@ -1497,7 +1578,7 @@ export default function ReportsAdvancedPage() {
                         onClick={() => handleSort('ctr')}
                       >
                         <div className="flex items-center space-x-1">
-                          <span>Total CTR</span>
+                          <span>CTR</span>
                           {getSortIcon('ctr')}
                         </div>
                       </TableHead>

@@ -4,6 +4,7 @@ import {
   ExportableData,
   ExportColumn,
   ExportOptions,
+  ExportSheet,
 } from '@/lib/export-service';
 
 /**
@@ -57,5 +58,11 @@ export function useExport() {
     generateCSV,
     downloadCSV,
     formatters: ExportService.formatters,
+    exportToExcelSheets: useCallback(
+      (sheets: ExportSheet[], options: ExportOptions) => {
+        ExportService.exportToExcelSheets(sheets, options);
+      },
+      []
+    ),
   };
 }
