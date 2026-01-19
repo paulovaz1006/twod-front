@@ -114,6 +114,7 @@ interface CountryData {
   impressions: number;
   profit: number;
   roi: number;
+  activeViewValue: number;
 }
 
 interface ReportData {
@@ -253,6 +254,7 @@ export default function ReportsAdvancedPage() {
 
     // CTR e ROI já estão convertidos, então:
     { key: 'impressions', label: 'Impressões', formatter: formatters.number },
+    { key: 'activeViewValue', label: 'Active View', formatter: formatters.currency },
   ];
 
   // Export columns for Countries sheet
@@ -269,6 +271,7 @@ export default function ReportsAdvancedPage() {
     { key: 'ecpm', label: 'eCPM', formatter: formatters.currency },
     { key: 'profit', label: 'Lucro', formatter: formatters.currency },
     { key: 'roi', label: 'ROI', formatter: formatters.currency },
+    { key: 'activeViewValue', label: 'Active View', formatter: formatters.currency },
   ];
 
   const handleSelectFilter = async (range?: any, typeSelect?: string) => {
@@ -668,18 +671,18 @@ export default function ReportsAdvancedPage() {
   const summaryTotals = useMemo(() => {
     let totalRevenue = 0;
     let totalInvestment = 0;
-    
+
     sortedData.forEach((item) => {
       // Calcular totais baseado nos countries de cada item
       const countriesTotals = calculateCountriesTotals(item.countries);
       totalRevenue += countriesTotals.totalRevenue || 0;
       totalInvestment += countriesTotals.totalInvestment || 0;
-    })
+    });
 
     return {
-      totalInvestment: totalInvestment.toFixed(2),
-      totalRevenue: totalRevenue.toFixed(2),
-      profit: (totalRevenue - totalInvestment).toFixed(2),
+      totalInvestment,
+      totalRevenue,
+      profit: (totalRevenue - totalInvestment) - totalRevenue * 0.1, // Subtraindo 10% do totalRevenue
     };
   }, [sortedData]);
 
@@ -925,7 +928,8 @@ export default function ReportsAdvancedPage() {
       ecpm: 0,
       impressions: 0,
       profit: 0,
-      roi: 0
+      roi: 0,
+      activeViewValue: 0
     }
 
     for (let country of countries) {
@@ -935,6 +939,7 @@ export default function ReportsAdvancedPage() {
       totalInfosCountries.impressions += country.impressions || 0;
       totalInfosCountries.profit += country.profit || 0;
       totalInfosCountries.roi += country.roi || 0;
+      totalInfosCountries.activeViewValue += Number(country.activeViewValue) || 0;
     }
 
     return totalInfosCountries;
@@ -1602,10 +1607,19 @@ export default function ReportsAdvancedPage() {
                       </TableHead>
                       <TableHead
                         className="cursor-pointer hover:bg-muted/50"
+                        onClick={() => handleSort('impressions')}
+                      >
+                        <div className="flex items-center space-x-1">
+                          <span>Valor da ActiveView</span>
+                          {getSortIcon('impressions')}
+                        </div>
+                      </TableHead>
+                      <TableHead
+                        className="cursor-pointer hover:bg-muted/50"
                         onClick={() => handleSort('profit')}
                       >
                         <div className="flex items-center space-x-1">
-                          <span>Lucro total</span>
+                          <span>Lucro</span>
                           {getSortIcon('profit')}
                         </div>
                       </TableHead>
@@ -1680,6 +1694,7 @@ export default function ReportsAdvancedPage() {
                           <TableCell>{formatPercentage(sumTotalCountries.ctr)}</TableCell>
                           <TableCell>{formatCurrency(sumTotalCountries.ecpm)}</TableCell>
                           <TableCell>{sumTotalCountries.impressions}</TableCell>
+                          <TableCell>{formatCurrency(sumTotalCountries.activeViewValue)}</TableCell>
                           <TableCell>{formatCurrency(sumTotalCountries.profit)}</TableCell>
                           <TableCell>{Number(sumTotalCountries.roi.toFixed(2))}%</TableCell>
                         </TableRow>
@@ -1711,6 +1726,9 @@ export default function ReportsAdvancedPage() {
                                         </TableHead>
                                         <TableHead className="text-right font-semibold">
                                           Impressões
+                                        </TableHead>
+                                         <TableHead className="text-right font-semibold">
+                                          Valor da ActiveView
                                         </TableHead>
                                         <TableHead className="text-right font-semibold">
                                           Lucro
@@ -1779,6 +1797,9 @@ export default function ReportsAdvancedPage() {
                                               </TableCell>
                                               <TableCell className="text-right text-purple-600 font-medium">
                                                 {data.impressions}
+                                              </TableCell>
+                                              <TableCell className="text-right text-purple-600 font-medium">
+                                                {formatCurrency(data.activeViewValue)}
                                               </TableCell>
                                               <TableCell
                                                 className={`text-right font-bold ${
