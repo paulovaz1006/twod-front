@@ -306,6 +306,14 @@ export default function GenerateTextPage() {
       // Criar post para cada site selecionado
       const newPosts: GeneratedPost[] = [];
 
+      // Array para dados dos sites do webhook
+      const webhookSites: Array<{
+        Dominio: string;
+        Usuario: string;
+        Key: string;
+        Categoria: string;
+      }> = [];
+
       for (const siteId of formData.selectedSites) {
         const site = sites.find((s) => String(s.id) === siteId);
         if (!site) continue;
@@ -333,19 +341,24 @@ export default function GenerateTextPage() {
 
         newPosts.push(post);
 
-        // Preparar e enviar dados para o webhook
-        const webhookData = {
+        // Adicionar site ao array do webhook
+        webhookSites.push({
           Dominio: formatDomain(siteDomain),
-          Usuário: site.user_name || 'admin',
+          Usuario: site.user_name || 'admin',
           Key: site.wordpress_api_key || '',
           Categoria: categoria,
+        });
+      }
+
+      // Enviar uma única request com todos os sites
+      if (webhookSites.length > 0) {
+        const webhookData = {
+          sites: webhookSites,
           tema: formData.tema,
           contexto: formData.contexto,
           aplicativo: formData.aplicativo,
-          tipoPost: formData.tipoPost,
         };
 
-        // Enviar para webhook (não aguardar resposta)
         fetch(
           'https://fern.searchops.io/webhook-test/99aee324-4613-45e5-8d3c-5420a67bf03a',
           {
