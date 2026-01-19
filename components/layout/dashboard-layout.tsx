@@ -77,7 +77,7 @@ export type DashboardPage =
   | 'features';
 
 export default function DashboardLayout() {
-  const [currentPage, setCurrentPage] = useState<DashboardPage>();
+  const [currentPage, setCurrentPage] = useState<DashboardPage>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = useAuth();
