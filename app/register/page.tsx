@@ -13,8 +13,13 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { apiService } from '@/lib/api';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { usePermissions } from '@/hooks/user-permissions';
+import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 // import { useRouter } from 'next/router';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -44,7 +49,7 @@ export default function UserRegister() {
   const [profileToInvite, setProfileToInvite] = useState("admin");
   const [infoToSave, setInfoToSave] = useState({
     fullName: '',
-    site: '',
+    site: [] as string[],
     email: '',
     cpf: '',
     whatsapp: '',
@@ -65,8 +70,11 @@ export default function UserRegister() {
     instagram: '',
     twitter: '',
     profilePhoto: '',
-    profile: 'admin'
+    profile: 'admin',
+    profitPercentage: ''
   });
+  
+  const [openSiteSelect, setOpenSiteSelect] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const {user} = useAuth();
@@ -78,8 +86,27 @@ export default function UserRegister() {
     if (['agency', 'accountNumber', 'accountDigit'].includes(name)) {
       value = value.replace(/\D/g, '');
     }
+    if (name === 'profitPercentage') {
+      value = value.replace(/\D/g, '').substring(0, 3);
+    }
 
     setInfoToSave((prev) => ({ ...prev, [name]: value }));
+  };
+  
+  const toggleSite = (siteValue: string) => {
+    setInfoToSave((prev) => ({
+      ...prev,
+      site: prev.site.includes(siteValue)
+        ? prev.site.filter((s) => s !== siteValue)
+        : [...prev.site, siteValue]
+    }));
+  };
+  
+  const removeSite = (siteValue: string) => {
+    setInfoToSave((prev) => ({
+      ...prev,
+      site: prev.site.filter((s) => s !== siteValue)
+    }));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -154,6 +181,7 @@ export default function UserRegister() {
         state: infoToSave.state,
         addres: infoToSave.address,
         site: infoToSave.site,
+        percent: infoToSave.profitPercentage ? parseFloat(infoToSave.profitPercentage) : 0,
         complement: infoToSave.complement,
         socialMediaLinks: [
           infoToSave.instagram
@@ -170,33 +198,44 @@ export default function UserRegister() {
     };
 
     const response = await apiService.registerUser(payload);
-    setInfoToSave({
-      fullName: '',
-      email: '',
-      cpf: '',
-      profile: '',
-      whatsapp: '',
-      password: '',
-      confirmPassword: '',
-      site:'',
-      bankCode: '',
-      bankType: 'national',
-      bank: '',
-      agency: '',
-      accountNumber: '',
-      accountDigit: '',
-      pixKey: '',
-      city: '',
-      state: '',
-      address: '',
-      complement: '',
-      facebook: '',
-      instagram: '',
-      twitter: '',
-      profilePhoto: '',
-    });
+    
+      setInfoToSave({
+        fullName: '',
+        email: '',
+        cpf: '',
+        profile: '',
+        whatsapp: '',
+        password: '',
+        confirmPassword: '',
+        site: [],
+        bankCode: '',
+        bankType: 'national',
+        bank: '',
+        agency: '',
+        accountNumber: '',
+        accountDigit: '',
+        pixKey: '',
+        city: '',
+        state: '',
+        address: '',
+        complement: '',
+        facebook: '',
+        instagram: '',
+        twitter: '',
+        profilePhoto: '',
+        profitPercentage: ''
+      });
 
-    toast.success('Gestor cadastrado com sucesso!');
+      // Fecha o seletor de sites e limpa seleção de arquivo
+      setOpenSiteSelect(false);
+      if (fileInputRef.current) {
+        try {
+          (fileInputRef.current as HTMLInputElement).value = '';
+        } catch {}
+      }
+
+      toast.success('Gestor cadastrado com sucesso!');
+    
   };
 
   const handleSubmitSendInvite = async () => {
@@ -391,31 +430,80 @@ export default function UserRegister() {
                   <Label htmlFor="confirmPassword">Confirmar Senha *</Label>
                   <Input id="confirmPassword" name="confirmPassword" type="password" value={infoToSave.confirmPassword} onChange={handleChange} />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="bank">Site*</Label>
-                  <Select
-                    value={infoToSave.site}
-                    onValueChange={(value) => {
-                      const payload = {
-                        target: {
-                          name: 'site',
-                          value: value as string
-                        }
-                      }
-                      handleChange(payload as unknown as React.ChangeEvent<HTMLInputElement>)
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeViewSites.map((site) => (
-                        <SelectItem key={site.id} value={site.site}>{site.site}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
+              {isAdmin && (
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Sites *</Label>
+                    <Popover open={openSiteSelect} onOpenChange={setOpenSiteSelect}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={openSiteSelect}
+                          className="w-full justify-between"
+                        >
+                          <span className="truncate">
+                            {infoToSave.site.length === 0
+                              ? "Selecione os sites..."
+                              : `${infoToSave.site.length} site(s) selecionado(s)`}
+                          </span>
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Buscar site..." />
+                          <CommandEmpty>Nenhum site encontrado.</CommandEmpty>
+                          <CommandGroup className="max-h-64 overflow-auto">
+                            {activeViewSites.map((site) => (
+                              <CommandItem
+                                key={site.id}
+                                onSelect={() => toggleSite(site.id)}
+                              >
+                                <Checkbox
+                                  checked={infoToSave.site.includes(site.id)}
+                                  className="mr-2"
+                                />
+                                {site.site}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    {infoToSave.site.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {infoToSave.site.map((siteId) => {
+                          const siteObj = activeViewSites.find((s) => s.id === siteId);
+                          const name = siteObj?.site || siteId;
+                          return (
+                            <Badge key={siteId} variant="secondary" className="gap-1">
+                              {name}
+                              <X
+                                className="h-3 w-3 cursor-pointer"
+                                onClick={() => removeSite(siteId)}
+                              />
+                            </Badge>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="profitPercentage">Porcentagem de Ganho (%)</Label>
+                    <Input
+                      id="profitPercentage"
+                      name="profitPercentage"
+                      type="text"
+                      value={infoToSave.profitPercentage}
+                      onChange={handleChange}
+                      placeholder="Ex: 10"
+                      maxLength={3}
+                    />
+                  </div>
+                </div>
+              )}
               <Separator />
             </CardContent>
             <CardHeader>
