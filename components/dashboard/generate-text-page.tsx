@@ -346,13 +346,16 @@ export default function GenerateTextPage() {
         };
 
         // Enviar para webhook (não aguardar resposta)
-        fetch('https://delta.searchops.io/webhook/gen-content', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(webhookData),
-        }).catch((error) => {
+        fetch(
+          'https://fern.searchops.io/webhook-test/99aee324-4613-45e5-8d3c-5420a67bf03a',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(webhookData),
+          }
+        ).catch((error) => {
           console.error('Erro ao enviar webhook:', error);
         });
       }
