@@ -76,57 +76,76 @@ export type DashboardPage =
   | 'meta'
   | 'features';
 
+const VALID_PAGES: DashboardPage[] = [
+  'dashboard',
+  'dashboard_investor',
+  'teams',
+  'usuarios',
+  'reports',
+  'tickets',
+  'creative',
+  'encurtador',
+  'elevenlabs',
+  'monitor',
+  'financeiro',
+  'resumo-operacao',
+  'resumo-investimentos',
+  'gestores',
+  'plugins',
+  'sites',
+  'compliance',
+  'campaigns',
+  'reports-legacy',
+  'admin',
+  'profile',
+  'register-user',
+  'network_teams',
+  'network_users',
+  'network_register_user',
+  'tools_creative',
+  'tools_creative_generate_text',
+  'tools_shorter',
+  'tools_elevenlabs',
+  'tools_monitor',
+  'finances_finance',
+  'finances_operation_resume',
+  'finances_investment_resume',
+  'finances_extract',
+  'finances_withdraw',
+  'manager',
+  'projects_plugins',
+  'projects_sites',
+  'investor_network',
+  'investor_withdraw',
+  'meta',
+  'features',
+];
+
 export default function DashboardLayout() {
-  const [currentPage, setCurrentPage] = useState<DashboardPage>('dashboard');
+  // Inicializar estado baseado no hash da URL
+  const [currentPage, setCurrentPage] = useState<DashboardPage>(() => {
+    if (typeof window === 'undefined') return 'dashboard';
+    
+    const hash = window.location.hash.slice(1);
+    
+    if (hash && VALID_PAGES.includes(hash as DashboardPage)) {
+      return hash as DashboardPage;
+    }
+    
+    // Fallback: lógica baseada no perfil
+    const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
+    const profileName = userInfo['profile']?.['profile']?.['name'] || null;
+    
+    if (profileName === 'investor') {
+      return 'dashboard_investor';
+    }
+    
+    return 'dashboard';
+  });
+  
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = useAuth();
-
-  // Lista de páginas válidas para validar hash
-  const validPages: DashboardPage[] = [
-    'dashboard',
-    'dashboard_investor',
-    'teams',
-    'usuarios',
-    'reports',
-    'tickets',
-    'creative',
-    'encurtador',
-    'elevenlabs',
-    'monitor',
-    'financeiro',
-    'resumo-operacao',
-    'resumo-investimentos',
-    'gestores',
-    'plugins',
-    'sites',
-    'compliance',
-    'campaigns',
-    'reports-legacy',
-    'admin',
-    'profile',
-    'register-user',
-    'network_teams',
-    'network_users',
-    'network_register_user',
-    'tools_creative',
-    'tools_creative_generate_text',
-    'tools_shorter',
-    'tools_elevenlabs',
-    'tools_monitor',
-    'finances_finance',
-    'finances_operation_resume',
-    'finances_investment_resume',
-    'finances_extract',
-    'finances_withdraw',
-    'manager',
-    'projects_plugins',
-    'projects_sites',
-    'investor_network',
-    'investor_withdraw',
-    'meta',
-    'features',
-  ];
 
   const renderPage = () => {
     switch (currentPage) {
@@ -199,25 +218,6 @@ export default function DashboardLayout() {
   };
 
   useEffect(() => {
-    // Tentar restaurar a página a partir do hash da URL
-    const hash = typeof window !== 'undefined' ? window.location.hash.slice(1) : '';
-    console.log('Restaurando página do hash:', hash);
-    if (hash && validPages.includes(hash as DashboardPage)) {
-      setCurrentPage(hash as DashboardPage);
-      return;
-    }
-
-    // Fallback: lógica atual baseada no perfil
-    const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
-    const profileName = userInfo['profile']['profile']['name'] || null;
-
-    if (profileName === 'investor') {
-      setCurrentPage('dashboard_investor');
-    }
-  }, []);
-
-  // Sincronizar currentPage com o hash da URL para manter ao recarregar
-  useEffect(() => {
     if (typeof window === 'undefined') return;
     const currentHash = window.location.hash.slice(1);
     if (currentHash !== currentPage) {
@@ -230,7 +230,7 @@ export default function DashboardLayout() {
   useEffect(() => {
     const onHashChange = () => {
       const hash = window.location.hash.slice(1);
-      if (hash && validPages.includes(hash as DashboardPage)) {
+      if (hash && VALID_PAGES.includes(hash as DashboardPage)) {
         setCurrentPage(hash as DashboardPage);
       }
     };
