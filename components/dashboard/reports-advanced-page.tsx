@@ -333,12 +333,9 @@ export default function ReportsAdvancedPage() {
       }
       setError(null);
       if (siteSelected.trim() !== '') {
-        const activeViewSite = activeViewSites.find(site => site.site === siteSelected);
         const data = await apiService.getCampaignMetrics(
           siteSelected,
           dateRange,
-          activeViewSite?.order_id,
-          activeViewSite?.gam,
         );
         setApiData(data);
         setSiteSelected(siteSelected);
@@ -784,12 +781,10 @@ export default function ReportsAdvancedPage() {
       setDataLoaded(false);
       
       try {
-        const activeViewSite = activeViewSites.find(site => site.site === siteSelected);
+
         const data = await apiService.getCampaignMetrics(
           siteSelected,
-          range, // Usa a nova range diretamente
-          activeViewSite?.order_id,
-          activeViewSite?.gam,
+          range,
         );
         setApiData(data);
         setDataLoaded(true);
