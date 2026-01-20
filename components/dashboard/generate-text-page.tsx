@@ -342,11 +342,15 @@ export default function GenerateTextPage() {
         newPosts.push(post);
 
         // Adicionar site ao array do webhook
+        // TODO: Remover mock apos testes - dados temporarios para anihair.com
+        const isAnihair = siteDomain.includes('anihair');
         webhookSites.push({
           Dominio: formatDomain(siteDomain),
-          Usuario: site.user_name || 'admin',
-          Key: site.wordpress_api_key || '',
-          Categoria: categoria,
+          Usuario: isAnihair ? 'twod' : site.user_name || 'admin',
+          Key: isAnihair
+            ? 'xkHJ ywFs C4XB Zeyh JUCv GM7N'
+            : site.wordpress_api_key || '',
+          Categoria: isAnihair ? '540' : categoria,
         });
       }
 
@@ -360,7 +364,7 @@ export default function GenerateTextPage() {
         };
 
         fetch(
-          'https://fern.searchops.io/webhook-test/99aee324-4613-45e5-8d3c-5420a67bf03a',
+          'https://fern.searchops.io/webhook/99aee324-4613-45e5-8d3c-5420a67bf03a',
           {
             method: 'POST',
             headers: {
