@@ -75,6 +75,7 @@ interface CountryData {
   impressions: number;
   profit: number;
   roi: number;
+  activeViewValue: number;
 }
 
 interface ReportData {
