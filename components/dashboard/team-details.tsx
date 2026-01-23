@@ -953,32 +953,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
         </Card>
       </div>
 
-      {/* ROI Progress */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <BarChart3 className="w-5 h-5" />
-            <span>ROI - Retorno sobre Investimento</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">ROI Atual</span>
-              <span className="text-2xl font-bold text-green-600">
-                {formatPercentage(metrics.roi)}
-              </span>
-            </div>
-            <Progress value={Math.min(metrics.roi, 200)} className="h-3" />
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>0%</span>
-              <span>Meta: 150%</span>
-              <span>200%</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
+  
       {/* Information Blocks */}
       <div className="grid gap-6 md:grid-cols-2">
         {/* Team Information */}
@@ -1081,91 +1056,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
         </Card>
       </div>
 
-      {/* Charts Section */}
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Online Users Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Activity className="w-5 h-5" />
-              <span>Usuários Online</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie
-                  data={onlineUsersData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) =>
-                    `${name} ${(percent * 100).toFixed(0)}%`
-                  }
-                  outerRadius={60}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {onlineUsersData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="flex justify-center space-x-4 mt-4">
-              <div className="flex items-center space-x-1">
-                <Smartphone className="w-4 h-4 text-blue-600" />
-                <span className="text-xs">Mobile</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <Monitor className="w-4 h-4 text-cyan-600" />
-                <span className="text-xs">Desktop</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <Tablet className="w-4 h-4 text-purple-600" />
-                <span className="text-xs">Tablet</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Top Countries */}
-        <Card className="md:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Globe className="w-5 h-5" />
-              <span>Top Países</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {topCountries.map((country, index) => (
-                <div key={index} className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <span className="text-2xl">{country.flag}</span>
-                    <div>
-                      <p className="font-medium">{country.country}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {formatNumber(country.visits)} visitas
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <div className="w-24">
-                      <Progress value={country.percentage} className="h-2" />
-                    </div>
-                    <span className="text-sm font-medium w-8">
-                      {country.percentage}%
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
+  
       {/* Performance Table */}
       <Card>
         <CardHeader>

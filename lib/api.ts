@@ -272,6 +272,17 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
     return this.handleResponse<MetaIsLogged>(response);
   }
+
+  async getManagers(): Promise<unknown[]> {
+    const url = `${this.baseURL}/managers/list-all`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return this.handleResponse(response);
+  }
   
 
    async getMetaAccounts(): Promise<MetaAccounts[]> {

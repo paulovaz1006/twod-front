@@ -16,13 +16,15 @@ import {
 
 interface MetricsCardsProps {
   data: CampaignData[];
+  hideCostMetrics?: boolean;
 }
 
-export default function MetricsCards({ data }: MetricsCardsProps) {
+export default function MetricsCards({ data, hideCostMetrics }: MetricsCardsProps) {
   const metrics = calculateMetrics(data);
-
+  console.log("hideCostMetrics", hideCostMetrics)
   const cards = [
     {
+      key: 'impressions',
       title: 'Impressões Totais',
       value: formatNumber(metrics.totalImpressions),
       icon: Eye,
@@ -31,6 +33,7 @@ export default function MetricsCards({ data }: MetricsCardsProps) {
       description: 'vs. período anterior',
     },
     {
+      key: 'clicks',
       title: 'Cliques Totais',
       value: formatNumber(metrics.totalClicks),
       icon: MousePointer,
@@ -39,6 +42,7 @@ export default function MetricsCards({ data }: MetricsCardsProps) {
       description: 'vs. período anterior',
     },
     {
+      key: 'conversions',
       title: 'Conversões',
       value: formatNumber(metrics.totalConversions),
       icon: Target,
@@ -47,6 +51,7 @@ export default function MetricsCards({ data }: MetricsCardsProps) {
       description: 'vs. período anterior',
     },
     {
+      key: 'cost',
       title: 'Custo Total',
       value: formatCurrency(metrics.totalCost),
       icon: DollarSign,
@@ -55,6 +60,7 @@ export default function MetricsCards({ data }: MetricsCardsProps) {
       description: 'vs. período anterior',
     },
     {
+      key: 'ctr',
       title: 'CTR Médio',
       value: formatPercentage(metrics.avgCtr),
       icon: Activity,
@@ -63,6 +69,7 @@ export default function MetricsCards({ data }: MetricsCardsProps) {
       description: 'vs. período anterior',
     },
     {
+      key: 'cpc',
       title: 'CPC Médio',
       value: formatCurrency(metrics.avgCpc),
       icon: BarChart3,
@@ -71,6 +78,7 @@ export default function MetricsCards({ data }: MetricsCardsProps) {
       description: 'vs. período anterior',
     },
     {
+      key: 'cpa',
       title: 'CPA Médio',
       value: formatCurrency(metrics.avgCpa),
       icon: Target,
@@ -79,6 +87,7 @@ export default function MetricsCards({ data }: MetricsCardsProps) {
       description: 'vs. período anterior',
     },
     {
+      key: 'roi',
       title: 'ROI Médio',
       value: formatPercentage(metrics.avgRoi),
       icon: TrendingUp,
@@ -88,9 +97,13 @@ export default function MetricsCards({ data }: MetricsCardsProps) {
     },
   ];
 
+  const visibleCards = hideCostMetrics
+    ? cards.filter((card) => !['cost', 'cpc', 'cpa', 'roi'].includes(card.key))
+    : cards;
+
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {cards.map((card, index) => (
+      {visibleCards.map((card, index) => (
         <Card
           key={index}
           className="metric-card hover:shadow-lg transition-all duration-200"

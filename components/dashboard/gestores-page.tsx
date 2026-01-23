@@ -38,6 +38,7 @@ import {
   Users,
 } from 'lucide-react';
 import { formatCurrency, formatPercentage } from '@/lib/utils';
+import { apiService } from '@/lib/api';
 import TeamsPage from './teams-page';
 import { DateRange } from 'react-day-picker';
 import { CurrencyRates } from '@/types';
@@ -69,160 +70,51 @@ export default function GestoresPage() {
   const [currentView, setCurrentView] = useState<'list' | 'details'>('list');
 
   // Mock data for gestores
-  const [gestores, setGestores] = useState<Gestor[]>([
-    {
-      id: '1',
-      nome: 'Ana Silva',
-      cargo: 'Gerente de Marketing',
-      email: 'ana.silva@empresa.com',
-      receita: 125000,
-      investimento: 45000,
-      lucro: 80000,
-      comissao: 12500,
-      roi: 177.8,
-      roiData: [
-        { mes: 'Jul', valor: 155.2 },
-        { mes: 'Ago', valor: 162.8 },
-        { mes: 'Set', valor: 148.5 },
-        { mes: 'Out', valor: 159.3 },
-        { mes: 'Nov', valor: 168.7 },
-        { mes: 'Dez', valor: 177.8 },
-      ],
-    },
-    {
-      id: '2',
-      nome: 'Pedro Almeida',
-      cargo: 'Especialista em Campanhas',
-      email: 'pedro.almeida@empresa.com',
-      receita: 89000,
-      investimento: 32000,
-      lucro: 57000,
-      comissao: 8900,
-      roi: 178.1,
-      roiData: [
-        { mes: 'Jul', valor: 145.6 },
-        { mes: 'Ago', valor: 152.3 },
-        { mes: 'Set', valor: 160.8 },
-        { mes: 'Out', valor: 165.2 },
-        { mes: 'Nov', valor: 172.5 },
-        { mes: 'Dez', valor: 178.1 },
-      ],
-    },
-    {
-      id: '3',
-      nome: 'Juliana Mendes',
-      cargo: 'Analista de Performance',
-      email: 'juliana.mendes@empresa.com',
-      receita: 156000,
-      investimento: 68000,
-      lucro: 88000,
-      comissao: 15600,
-      roi: 129.4,
-      roiData: [
-        { mes: 'Jul', valor: 110.2 },
-        { mes: 'Ago', valor: 115.8 },
-        { mes: 'Set', valor: 118.5 },
-        { mes: 'Out', valor: 122.3 },
-        { mes: 'Nov', valor: 125.7 },
-        { mes: 'Dez', valor: 129.4 },
-      ],
-    },
-    {
-      id: '4',
-      nome: 'Carlos Santos',
-      cargo: 'Coordenador de Mídia',
-      email: 'carlos.santos@empresa.com',
-      receita: 112000,
-      investimento: 42000,
-      lucro: 70000,
-      comissao: 11200,
-      roi: 166.7,
-      roiData: [
-        { mes: 'Jul', valor: 140.5 },
-        { mes: 'Ago', valor: 148.2 },
-        { mes: 'Set', valor: 153.6 },
-        { mes: 'Out', valor: 158.9 },
-        { mes: 'Nov', valor: 162.3 },
-        { mes: 'Dez', valor: 166.7 },
-      ],
-    },
-    {
-      id: '5',
-      nome: 'Maria Oliveira',
-      cargo: 'Especialista em SEO',
-      email: 'maria.oliveira@empresa.com',
-      receita: 78000,
-      investimento: 28000,
-      lucro: 50000,
-      comissao: 7800,
-      roi: 178.6,
-      roiData: [
-        { mes: 'Jul', valor: 150.3 },
-        { mes: 'Ago', valor: 158.7 },
-        { mes: 'Set', valor: 162.4 },
-        { mes: 'Out', valor: 168.9 },
-        { mes: 'Nov', valor: 173.2 },
-        { mes: 'Dez', valor: 178.6 },
-      ],
-    },
-    {
-      id: '6',
-      nome: 'Rafael Lima',
-      cargo: 'Analista de Dados',
-      email: 'rafael.lima@empresa.com',
-      receita: 95000,
-      investimento: 38000,
-      lucro: 57000,
-      comissao: 9500,
-      roi: 150.0,
-      roiData: [
-        { mes: 'Jul', valor: 132.5 },
-        { mes: 'Ago', valor: 138.9 },
-        { mes: 'Set', valor: 142.3 },
-        { mes: 'Out', valor: 145.8 },
-        { mes: 'Nov', valor: 148.2 },
-        { mes: 'Dez', valor: 150.0 },
-      ],
-    },
-    {
-      id: '7',
-      nome: 'Fernanda Costa',
-      cargo: 'Gerente de Contas',
-      email: 'fernanda.costa@empresa.com',
-      receita: 135000,
-      investimento: 52000,
-      lucro: 83000,
-      comissao: 13500,
-      roi: 159.6,
-      roiData: [
-        { mes: 'Jul', valor: 138.2 },
-        { mes: 'Ago', valor: 142.7 },
-        { mes: 'Set', valor: 148.3 },
-        { mes: 'Out', valor: 152.9 },
-        { mes: 'Nov', valor: 156.4 },
-        { mes: 'Dez', valor: 159.6 },
-      ],
-    },
-    {
-      id: '8',
-      nome: 'Bruno Martins',
-      cargo: 'Especialista em PPC',
-      email: 'bruno.martins@empresa.com',
-      receita: 105000,
-      investimento: 40000,
-      lucro: 65000,
-      comissao: 10500,
-      roi: 162.5,
-      roiData: [
-        { mes: 'Jul', valor: 142.8 },
-        { mes: 'Ago', valor: 148.3 },
-        { mes: 'Set', valor: 153.7 },
-        { mes: 'Out', valor: 157.2 },
-        { mes: 'Nov', valor: 160.1 },
-        { mes: 'Dez', valor: 162.5 },
-      ],
-    },
-  ]);
+  const [gestores, setGestores] = useState<Gestor[]>([]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const fetchGestores = async () => {
+      try {
+        setLoading(true);
+        const data = await apiService.getManagers();
+
+        if (!isActive) return;
+
+        if (Array.isArray(data)) {
+          setGestores(
+            data.map((manager: any, index: number): Gestor => ({
+              id: String(manager.id ?? manager.uuid ?? index),
+              nome: manager.fullName ?? manager.nome ?? 'Gestor sem nome',
+              cargo: manager.role ?? manager.cargo ?? 'Gestor',
+              email: manager.email ?? manager.mail ?? 'sem-email@dominio.com',
+              receita: Number(manager.revenue ?? manager.receita ?? 0),
+              investimento: Number(manager.investment ?? manager.investimento ?? 0),
+              lucro: Number(manager.profit ?? manager.lucro ?? 0),
+              comissao: Number(manager.commission ?? manager.comissao ?? 0),
+              roi: Number(manager.roi ?? 0),
+              roiData:
+                Array.isArray(manager.roiData) && manager.roiData.length > 0
+                  ? manager.roiData
+                  : [{ mes: 'Jan', valor: Number(manager.roi ?? 0) }],
+              avatar: manager.avatar,
+            }))
+          );
+        }
+      } catch (error) {
+        console.error('Erro ao buscar gestores', error);
+      } finally {
+        if (isActive) setLoading(false);
+      }
+    };
+
+    fetchGestores();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const meses = [
     'janeiro',
@@ -296,8 +188,8 @@ export default function GestoresPage() {
   };
 
   const handleGestorClick = (gestorId: string) => {
-    setSelectedGestorId(gestorId);
-    setCurrentView('details');
+    // setSelectedGestorId(gestorId);
+    // setCurrentView('details');
   };
 
   const handleBackToGestores = () => {

@@ -27,6 +27,7 @@ export default function DashboardOverview() {
   const [campaignData, setCampaignData] = useState<CampaignData[]>([]);
   const [filteredData, setFilteredData] = useState<CampaignData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedChannel, setSelectedChannel] = useState<string>('all');
 
   useEffect(() => {
     // Simulate loading data
@@ -41,6 +42,11 @@ export default function DashboardOverview() {
   const handleFilterChange = (filters: any) => {
     let filtered = [...campaignData];
 
+    const channel = (filters.channel ?? 'all').toLowerCase();
+    console.log('Channel recebido nos filtros:', filters.channel);
+    console.log('Channel normalizado:', channel);
+    setSelectedChannel(channel);
+
     if (filters.dateRange?.from && filters.dateRange?.to) {
       filtered = filtered.filter((item) => {
         const itemDate = new Date(item.date);
@@ -50,8 +56,10 @@ export default function DashboardOverview() {
       });
     }
 
-    if (filters.channel && filters.channel !== 'all') {
-      filtered = filtered.filter((item) => item.channel === filters.channel);
+    if (channel && channel !== 'all') {
+      filtered = filtered.filter(
+        (item) => (item.channel ?? '').toLowerCase() === channel
+      );
     }
 
     if (filters.client && filters.client !== 'all') {
@@ -103,6 +111,7 @@ export default function DashboardOverview() {
       </div>
     );
   }
+  console.log('selectedChannel atual:', selectedChannel, 'hideCostMetrics:', selectedChannel === 'gam')
 
   return (
     <div className="space-y-6 fade-in">
@@ -118,9 +127,13 @@ export default function DashboardOverview() {
       <DashboardFilters
         data={campaignData}
         onFilterChange={handleFilterChange}
+        propsChannel={selectedChannel}
       />
 
-      <MetricsCards data={filteredData} />
+      <MetricsCards
+        data={filteredData}
+        hideCostMetrics={selectedChannel === 'gam'}
+      />
 
       <PerformanceCharts data={filteredData} />
     </div>

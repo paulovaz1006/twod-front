@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
@@ -19,19 +19,25 @@ import { type CampaignData } from '@/lib/mock-data';
 interface DashboardFiltersProps {
   data: CampaignData[];
   onFilterChange: (filters: any) => void;
+  propsChannel?: string;
 }
 
 export default function DashboardFilters({
   data,
   onFilterChange,
+  propsChannel = 'all',
 }: DashboardFiltersProps) {
   const [dateRange, setDateRange] = useState<DateRange>({
     from: undefined,
     to: undefined,
   });
-  const [channel, setChannel] = useState<string>('all');
+  const [channel, setChannel] = useState<string>(propsChannel);
   const [client, setClient] = useState<string>('all');
   const [status, setStatus] = useState<string>('all');
+
+  useEffect(() => {
+    setChannel(propsChannel);
+  }, [propsChannel]);
 
   const uniqueClients = Array.from(
     new Set(data.map((item) => item.client))
@@ -94,7 +100,7 @@ export default function DashboardFilters({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os canais</SelectItem>
-              <SelectItem value="google">Google Ads</SelectItem>
+              <SelectItem value="gam">Google Ads</SelectItem>
               <SelectItem value="facebook">Facebook Ads</SelectItem>
             </SelectContent>
           </Select>
