@@ -917,7 +917,7 @@ export default function ReportsAdvancedPage() {
   };
 
   const calcInfoCountriesTotal = (countries: any[]) => {
-    const totalInfosCountries = {
+    let totalInfosCountries = {
       cpc: 0,
       ctr:0,
       ecpm: 0,
@@ -928,14 +928,18 @@ export default function ReportsAdvancedPage() {
     }
 
     for (let country of countries) {
-      totalInfosCountries.cpc += country.cpc || 0;
-      totalInfosCountries.ctr += country.ctr || 0;
-      totalInfosCountries.ecpm += country.ecpm || 0;
-      totalInfosCountries.impressions += country.impressions || 0;
-      totalInfosCountries.profit += country.profit || 0;
-      totalInfosCountries.roi += country.roi || 0;
+      totalInfosCountries.cpc += Number(country.cpc) || 0;
+      totalInfosCountries.ctr += Number(country.ctr) || 0;
+      totalInfosCountries.ecpm += Number(country.ecpm) || 0;
+      totalInfosCountries.impressions += Number(country.impressions) || 0;
+      totalInfosCountries.profit += Number(country.profit) || 0;
+      totalInfosCountries.roi += Number(country.roi) || 0;
       totalInfosCountries.activeViewValue += Number(country.activeViewValue) || 0;
     }
+
+    totalInfosCountries.cpc = totalInfosCountries.cpc / countries.length;
+    totalInfosCountries.ctr = totalInfosCountries.ctr / countries.length;
+    totalInfosCountries.ecpm = totalInfosCountries.ecpm / countries.length;
 
     return totalInfosCountries;
   }
