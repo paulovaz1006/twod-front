@@ -96,6 +96,9 @@ import {
   Download,
   RefreshCw,
   Activity,
+  Edit,
+  Save,
+  X,
 } from 'lucide-react';
 import { format, addDays, subDays, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -196,6 +199,9 @@ export default function ReportsAdvancedPage() {
   const [expandedCountryId, setExpandedCountryId] = useState<string | null>(
     null
   );
+  const [editingCountryId, setEditingCountryId] = useState<string | null>(null);
+  const [editingValue, setEditingValue] = useState<string>('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const createRange = (days: number) => {
     const today = new Date();
@@ -470,6 +476,44 @@ export default function ReportsAdvancedPage() {
     // Resetar expansão de país quando colapsar campanha
     if (isCurrentlyExpanded) {
       setExpandedCountryId(null);
+    }
+  };
+
+  // Funções para edição do campo investimento
+  const handleEditInvestment = (countryId: string, currentValue: number) => {
+    setEditingCountryId(countryId);
+    setEditingValue(currentValue.toString());
+  };
+
+  const handleCancelEdit = () => {
+    setEditingCountryId(null);
+    setEditingValue('');
+  };
+
+  const handleSaveInvestment = async (countryId: string) => {
+    setIsSaving(true);
+    try {
+      const adsetId = '987654321'; // Você pode extrair isso do countryId ou passar como parâmetro
+      const newValue = parseFloat(editingValue);
+      
+      if (isNaN(newValue) || newValue < 0) {
+        alert('Por favor, insira um valor válido');
+        setIsSaving(false);
+        return;
+      }
+
+      await apiService.updateAdsetInvestment(adsetId, newValue);
+
+      // Atualizar os dados locais
+      await loadCampaignData(true);
+      
+      setEditingCountryId(null);
+      setEditingValue('');
+    } catch (error) {
+      console.error('Erro ao salvar investimento:', error);
+      alert('Erro ao salvar investimento. Tente novamente.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -1687,7 +1731,64 @@ export default function ReportsAdvancedPage() {
                           <TableCell
                             className={`${getValueColor(countriesTotals.totalInvestment)}`}
                           >
-                            {formatCurrency(countriesTotals.totalInvestment)}
+                            {/* {formatCurrency(countriesTotals.totalInvestment)} */}
+                            {editingCountryId === row.id ? (
+                              <>
+                                <Input
+                                  type="number"
+                                  value={editingValue}
+                                  onChange={(e) => setEditingValue(e.target.value)}
+                                  className="w-24 h-8 text-right"
+                                  disabled={isSaving}
+                                  onClick={(e) => e.stopPropagation()}
+                                />
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-8 w-8"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleSaveInvestment(row.id);
+                                  }}
+                                  disabled={isSaving}
+                                >
+                                  {isSaving ? (
+                                    <RefreshCw className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Save className="h-4 w-4 text-green-600" />
+                                  )}
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-8 w-8"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleCancelEdit();
+                                  }}
+                                  disabled={isSaving}
+                                >
+                                  <X className="h-4 w-4 text-red-600" />
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <span>
+                                  {formatCurrency(countriesTotals.totalInvestment)}
+                                </span>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-8 w-8"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleEditInvestment(row.id, countriesTotals.totalInvestment);
+                                  }}
+                                >
+                                  <Edit className="h-4 w-4 text-blue-600" />
+                                </Button>
+                              </>
+                            )}
                           </TableCell>
                           <TableCell>{formatCurrency(sumTotalCountries.cpc)}</TableCell>
                           <TableCell>{formatPercentage(sumTotalCountries.ctr)}</TableCell>
@@ -1781,9 +1882,9 @@ export default function ReportsAdvancedPage() {
                                                 {formatCurrency(data.revenue)}
                                               </TableCell>
                                               <TableCell className="text-right text-blue-600 font-medium">
-                                                {formatCurrency(
-                                                  data.investment
-                                                )}
+                                                <div className="flex items-center justify-end gap-2">
+                                                  {formatCurrency(data.investment)}
+                                                </div>
                                               </TableCell>
                                               <TableCell className="text-right text-green-600 font-medium">
                                                 {formatCurrency(data.cpc)}

@@ -436,6 +436,18 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
+  async updateAdsetInvestment(adsetId: string, investment: number) {
+    let url = `${this.baseURL}/meta/adset/${adsetId}`;
+
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: this.getHeaders(true),
+      body: JSON.stringify({ investment }),
+    });
+
+    return this.handleResponse(response);
+  }
+
   async getMainInfos() {
     try {
     let url = `${this.baseURL}/investor/main-infos`;
