@@ -1731,64 +1731,7 @@ export default function ReportsAdvancedPage() {
                           <TableCell
                             className={`${getValueColor(countriesTotals.totalInvestment)}`}
                           >
-                            {/* {formatCurrency(countriesTotals.totalInvestment)} */}
-                            {editingCountryId === row.id ? (
-                              <>
-                                <Input
-                                  type="number"
-                                  value={editingValue}
-                                  onChange={(e) => setEditingValue(e.target.value)}
-                                  className="w-24 h-8 text-right"
-                                  disabled={isSaving}
-                                  onClick={(e) => e.stopPropagation()}
-                                />
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-8 w-8"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleSaveInvestment(row.id);
-                                  }}
-                                  disabled={isSaving}
-                                >
-                                  {isSaving ? (
-                                    <RefreshCw className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <Save className="h-4 w-4 text-green-600" />
-                                  )}
-                                </Button>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-8 w-8"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleCancelEdit();
-                                  }}
-                                  disabled={isSaving}
-                                >
-                                  <X className="h-4 w-4 text-red-600" />
-                                </Button>
-                              </>
-                            ) : (
-                              <>
-                                <span>
-                                  {formatCurrency(countriesTotals.totalInvestment)}
-                                </span>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-8 w-8"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleEditInvestment(row.id, countriesTotals.totalInvestment);
-                                  }}
-                                >
-                                  <Edit className="h-4 w-4 text-blue-600" />
-                                </Button>
-                              </>
-                            )}
+                            {formatCurrency(countriesTotals.totalInvestment)}
                           </TableCell>
                           <TableCell>{formatCurrency(sumTotalCountries.cpc)}</TableCell>
                           <TableCell>{formatPercentage(sumTotalCountries.ctr)}</TableCell>
@@ -1883,7 +1826,63 @@ export default function ReportsAdvancedPage() {
                                               </TableCell>
                                               <TableCell className="text-right text-blue-600 font-medium">
                                                 <div className="flex items-center justify-end gap-2">
-                                                  {formatCurrency(data.investment)}
+                                                  {editingCountryId === countryId ? (
+                                                    <>
+                                                      <Input
+                                                        type="number"
+                                                        value={editingValue}
+                                                        onChange={(e) => setEditingValue(e.target.value)}
+                                                        className="w-24 h-8 text-right"
+                                                        disabled={isSaving}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                      />
+                                                      <Button
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="h-8 w-8"
+                                                        onClick={(e) => {
+                                                          e.stopPropagation();
+                                                          handleSaveInvestment(countryId);
+                                                        }}
+                                                        disabled={isSaving}
+                                                      >
+                                                        {isSaving ? (
+                                                          <RefreshCw className="h-4 w-4 animate-spin" />
+                                                        ) : (
+                                                          <Save className="h-4 w-4 text-green-600" />
+                                                        )}
+                                                      </Button>
+                                                      <Button
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="h-8 w-8"
+                                                        onClick={(e) => {
+                                                          e.stopPropagation();
+                                                          handleCancelEdit();
+                                                        }}
+                                                        disabled={isSaving}
+                                                      >
+                                                        <X className="h-4 w-4 text-red-600" />
+                                                      </Button>
+                                                    </>
+                                                  ) : (
+                                                    <>
+                                                      <span>
+                                                        {formatCurrency(data.investment)}
+                                                      </span>
+                                                      <Button
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="h-8 w-8"
+                                                        onClick={(e) => {
+                                                          e.stopPropagation();
+                                                          handleEditInvestment(countryId, data.investment);
+                                                        }}
+                                                      >
+                                                        <Edit className="h-4 w-4 text-blue-600" />
+                                                      </Button>
+                                                    </>
+                                                  )}
                                                 </div>
                                               </TableCell>
                                               <TableCell className="text-right text-green-600 font-medium">
