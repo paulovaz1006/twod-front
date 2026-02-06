@@ -51,7 +51,7 @@ export default function CampaignsTable() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortColumn, setSortColumn] = useState<string>('id');
+  const [sortColumn, setSortColumn] = useState<keyof CampaignMetric | 'activeViewValue'>('id');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(
@@ -114,15 +114,26 @@ export default function CampaignsTable() {
   useEffect(() => {
     let filtered = campaignData.filter(
       (campaign) =>
-        campaign.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        campaign.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        campaign.channel.toLowerCase().includes(searchTerm.toLowerCase())
+        campaign.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (campaign.url?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false) ||
+        campaign.segment.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     // Sort data
     filtered.sort((a, b) => {
-      const aValue = a[sortColumn];
-      const bValue = b[sortColumn];
+      let aValue: string | number | undefined;
+      let bValue: string | number | undefined;
+
+      if (sortColumn === 'activeViewValue') {
+        aValue = calculateActiveViewValue(a);
+        bValue = calculateActiveViewValue(b);
+      } else {
+        const aRaw = a[sortColumn] as unknown;
+        const bRaw = b[sortColumn] as unknown;
+        // Only use values that are string or number (exclude arrays/objects)
+        aValue = typeof aRaw === 'string' || typeof aRaw === 'number' ? aRaw : undefined;
+        bValue = typeof bRaw === 'string' || typeof bRaw === 'number' ? bRaw : undefined;
+      }
 
       if (typeof aValue === 'string' && typeof bValue === 'string') {
         return sortDirection === 'asc'
@@ -141,13 +152,22 @@ export default function CampaignsTable() {
     setCurrentPage(1);
   }, [campaignData, searchTerm, sortColumn, sortDirection]);
 
-  const handleSort = (column: keyof CampaignData) => {
+  const handleSort = (column: keyof CampaignMetric | 'activeViewValue') => {
     if (column === sortColumn) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
       setSortColumn(column);
       setSortDirection('asc');
     }
+  };
+
+  const getSortIcon = (column: keyof CampaignMetric | 'activeViewValue') => {
+    if (sortColumn !== column) return null;
+    return sortDirection === 'asc' ? (
+      <ArrowUp className="ml-2 h-4 w-4" />
+    ) : (
+      <ArrowDown className="ml-2 h-4 w-4" />
+    );
   };
 
   const paginatedData = filteredData.slice(
