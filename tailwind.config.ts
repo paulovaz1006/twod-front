@@ -16,6 +16,9 @@ const config: Config = {
     'text-purple-500',
     'text-blue-500',
     'text-green-500',
+    'text-green-600',
+    'text-red-600',
+    'text-gray-600',
   ],
   theme: {
     extend: {

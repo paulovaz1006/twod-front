@@ -27,6 +27,7 @@ import {
   formatPercentage,
   isFacebookUrl,
   getPercentageColor,
+  getProfitColor,
 } from '@/lib/utils';
 import {
   Search,
@@ -432,7 +433,7 @@ export default function CampaignsTable() {
                             {formatCurrency(campaign.totalInvestment)}
                           </TableCell>
                           <TableCell className="text-right whitespace-nowrap">
-                            <span className={getPercentageColor(profitPercentage)}>
+                            <span className={getProfitColor(campaign.profit)}>
                               {formatCurrency(campaign.profit)}
                             </span>
                           </TableCell>

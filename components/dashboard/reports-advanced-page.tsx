@@ -104,7 +104,7 @@ import {
 import { format, addDays, subDays, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { formatCurrency, formatNumber, formatPercentage, isFacebookUrl, getPercentageColor } from '@/lib/utils';
+import { formatCurrency, formatNumber, formatPercentage, isFacebookUrl, getPercentageColor, getProfitColor } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 
 interface CountryData {
@@ -1833,11 +1833,7 @@ export default function ReportsAdvancedPage() {
                           <TableCell>{sumTotalCountries.impressions}</TableCell>
                           <TableCell>{formatCurrency(sumTotalCountries.activeViewValue)}</TableCell>
                           <TableCell>
-                            <span className={getPercentageColor(
-                              row.totalInvestment > 0 
-                                ? (sumTotalCountries.profit / row.totalInvestment) * 100 
-                                : 0
-                            )}>
+                            <span className={getProfitColor(sumTotalCountries.profit)}>
                               {formatCurrency(sumTotalCountries.profit)}
                             </span>
                           </TableCell>
@@ -2006,20 +2002,12 @@ export default function ReportsAdvancedPage() {
                                               <TableCell className="text-right text-purple-600 font-medium">
                                                 {formatCurrency(data.activeViewValue)}
                                               </TableCell>
-                                              <TableCell
-                                                className={`text-right font-bold ${
-                                                  Number(data.profit) > 50
-                                                    ? 'text-blue-600'
-                                                    : Number(data.profit) > 30
-                                                    ? 'text-orange-600'
-                                                    : Number(data.profit) > 20
-                                                    ? 'text-red-600'
-                                                    : 'text-gray-600'
-                                                }`}
-                                              >
-                                                {formatCurrency(
-                                                  data.profit || 0
-                                                )}
+                                              <TableCell className="text-right font-bold">
+                                                <span className={getProfitColor(data.profit || 0)}>
+                                                  {formatCurrency(
+                                                    data.profit || 0
+                                                  )}
+                                                </span>
                                               </TableCell>
                                               <TableCell
                                                 className={`text-right font-bold ${

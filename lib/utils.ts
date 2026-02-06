@@ -146,3 +146,22 @@ export function getPercentageColor(percentage: number | string): string {
     return 'text-green-500'; // Verde para >= 100%
   }
 }
+
+export function getProfitColor(profit: number | string): string {
+  // Garantir que o valor seja convertido para número
+  const numValue = typeof profit === 'string' ? Number(profit) : profit;
+  
+  // Se não for um número válido, retornar cor padrão
+  if (isNaN(numValue) || numValue === null || numValue === undefined) {
+    return 'text-gray-600';
+  }
+  
+  // Aplicar cores baseadas no valor do lucro
+  if (numValue > 0) {
+    return 'text-green-600'; // Verde para valores positivos
+  } else if (numValue === 0) {
+    return 'text-gray-600'; // Cinza para valores zero
+  } else {
+    return 'text-red-600'; // Vermelho para valores negativos
+  }
+}
