@@ -102,11 +102,21 @@ export function getChannelColor(channel: string): string {
 
 export function isFacebookUrl(url: string | undefined): boolean {
   if (!url) return false;
+  const urlLower = url.toLowerCase();
+  
+  // Check for common Facebook URL patterns
+  if (urlLower.includes('facebook.com') || urlLower.includes('fb.com') || urlLower.includes('fb.me')) {
+    return true;
+  }
+  
+  // Try to parse as URL and check hostname
   try {
     const urlObj = new URL(url);
-    return urlObj.hostname.includes('facebook.com');
+    const hostname = urlObj.hostname.toLowerCase();
+    return hostname.includes('facebook.com') || hostname.includes('fb.com') || hostname.includes('fb.me');
   } catch {
-    return url.toLowerCase().includes('facebook.com');
+    // If URL parsing fails, check if string contains Facebook patterns
+    return urlLower.includes('facebook.com') || urlLower.includes('fb.com') || urlLower.includes('fb.me');
   }
 }
 

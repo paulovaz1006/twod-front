@@ -1772,14 +1772,34 @@ export default function ReportsAdvancedPage() {
                             <span className="truncate">{row.id}</span>
                           </TableCell>
                           <TableCell className="font-medium max-w-[200px] min-w-0">
-                            <a
-                              href={row.url}
-                              target="_blank"
-                              className="block truncate"
-                              title={row.url}
-                            >
-                              {row.url}
-                            </a>
+                            <div className="flex items-center gap-2">
+                              {isFacebookUrl(row.url) && row.url && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    window.open(row.url, '_blank');
+                                  }}
+                                  className="flex-shrink-0 hover:opacity-80 transition-opacity"
+                                  aria-label="Abrir URL do Facebook"
+                                >
+                                  <Facebook className="h-4 w-4 text-blue-600" />
+                                </button>
+                              )}
+                              {row.url ? (
+                                <a
+                                  href={row.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="truncate text-blue-600 hover:underline"
+                                  title={row.url}
+                                >
+                                  {row.url}
+                                </a>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell className="font-medium max-w-[150px] min-w-0">
                             <span
