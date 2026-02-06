@@ -2009,21 +2009,13 @@ export default function ReportsAdvancedPage() {
                                                   )}
                                                 </span>
                                               </TableCell>
-                                              <TableCell
-                                                className={`text-right font-bold ${
-                                                  Number(data.roi) > 50
-                                                    ? 'text-blue-600'
-                                                    : Number(data.roi) > 30
-                                                    ? 'text-orange-600'
-                                                    : Number(data.roi) > 20
-                                                    ? 'text-red-600'
-                                                    : 'text-gray-600'
-                                                }`}
-                                              >
-                                                {Number(data.roi || 0).toFixed(
-                                                  2
-                                                )}
-                                                %
+                                              <TableCell className="text-right font-bold">
+                                                <span className={getPercentageColor(data.roi || 0)}>
+                                                  {Number(data.roi || 0).toFixed(
+                                                    2
+                                                  )}
+                                                  %
+                                                </span>
                                               </TableCell>
                                             </TableRow>
                                             {isCountryExpanded && (
