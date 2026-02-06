@@ -1280,6 +1280,7 @@ export default function ReportsAdvancedPage() {
               <Select
                 value={siteSelected}
                 onValueChange={(v) => handleSelectFilter(v, 'site')}
+                disabled={activeViewSites.length === 0}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione um site" />
@@ -1552,7 +1553,9 @@ export default function ReportsAdvancedPage() {
                 </div>
               </div>
             ) : apiData.length === 0 ? (
-              <p>Selecione uma conta</p>
+              <p className="text-center py-8 text-muted-foreground">
+                {siteSelected.trim() === '' ? 'Selecione uma conta' : 'Sem resultado de campanhas na data selecionada'}
+              </p>
             ) : (
               <>
                 <Table className="w-full">
