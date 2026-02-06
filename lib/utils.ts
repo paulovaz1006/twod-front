@@ -120,22 +120,29 @@ export function isFacebookUrl(url: string | undefined): boolean {
   }
 }
 
-export function getPercentageColor(percentage: number): string {
-  if (percentage < 0) {
-    return 'text-red-900';
-  } else if (percentage >= 0 && percentage < 0.99) {
-    return 'text-red-900';
-  } else if (percentage >= 0.99 && percentage < 25) {
-    return 'text-yellow-500';
-  } else if (percentage >= 25 && percentage < 50) {
-    return 'text-amber-800';
-  } else if (percentage >= 50 && percentage < 75) {
-    return 'text-orange-500';
-  } else if (percentage >= 75 && percentage < 90) {
-    return 'text-purple-500';
-  } else if (percentage >= 90 && percentage < 100) {
-    return 'text-blue-500';
+export function getPercentageColor(percentage: number | string): string {
+  // Garantir que o valor seja convertido para número
+  const numValue = typeof percentage === 'string' ? Number(percentage) : percentage;
+  
+  // Se não for um número válido, retornar cor padrão
+  if (isNaN(numValue) || numValue === null || numValue === undefined) {
+    return 'text-gray-600';
+  }
+  
+  // Aplicar os intervalos conforme a tabela de percentuais
+  if (numValue < 0.99) {
+    return 'text-red-900'; // Vermelho escuro (Burgundy) para < 0.99%
+  } else if (numValue >= 0.99 && numValue < 25) {
+    return 'text-yellow-500'; // Amarelo para 0.99% a 24.99%
+  } else if (numValue >= 25 && numValue < 50) {
+    return 'text-amber-900'; // Marrom para 25% a 49.99%
+  } else if (numValue >= 50 && numValue < 75) {
+    return 'text-orange-500'; // Laranja para 50% a 74.99%
+  } else if (numValue >= 75 && numValue < 90) {
+    return 'text-purple-500'; // Roxo para 75% a 89.99%
+  } else if (numValue >= 90 && numValue < 100) {
+    return 'text-blue-500'; // Azul para 90% a 99.99%
   } else {
-    return 'text-green-500';
+    return 'text-green-500'; // Verde para >= 100%
   }
 }
