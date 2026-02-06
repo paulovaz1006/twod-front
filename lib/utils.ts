@@ -99,3 +99,33 @@ export function getChannelColor(channel: string): string {
       return 'bg-gray-100 text-gray-800';
   }
 }
+
+export function isFacebookUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const urlObj = new URL(url);
+    return urlObj.hostname.includes('facebook.com');
+  } catch {
+    return url.toLowerCase().includes('facebook.com');
+  }
+}
+
+export function getPercentageColor(percentage: number): string {
+  if (percentage < 0) {
+    return 'text-red-900';
+  } else if (percentage >= 0 && percentage < 0.99) {
+    return 'text-red-900';
+  } else if (percentage >= 0.99 && percentage < 25) {
+    return 'text-yellow-500';
+  } else if (percentage >= 25 && percentage < 50) {
+    return 'text-amber-800';
+  } else if (percentage >= 50 && percentage < 75) {
+    return 'text-orange-500';
+  } else if (percentage >= 75 && percentage < 90) {
+    return 'text-purple-500';
+  } else if (percentage >= 90 && percentage < 100) {
+    return 'text-blue-500';
+  } else {
+    return 'text-green-500';
+  }
+}

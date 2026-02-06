@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,35 +19,38 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { generateMockCampaignData, type CampaignData } from '@/lib/mock-data';
+import { type CampaignMetric } from '@/lib/api';
+import { useApi } from '@/hooks/use-api';
 import {
   formatCurrency,
   formatNumber,
   formatPercentage,
-  getStatusColor,
-  getChannelColor,
+  isFacebookUrl,
+  getPercentageColor,
 } from '@/lib/utils';
 import {
   Search,
   MoreHorizontal,
   ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   Download,
   Eye,
   Edit,
-  Pause,
-  Play,
   Trash,
+  Facebook,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import CampaignDetails from './campaign-details';
 import CampaignEdit from './campaign-edit';
 
 export default function CampaignsTable() {
-  const [campaignData, setCampaignData] = useState<CampaignData[]>([]);
-  const [filteredData, setFilteredData] = useState<CampaignData[]>([]);
+  const [campaignData, setCampaignData] = useState<CampaignMetric[]>([]);
+  const [filteredData, setFilteredData] = useState<CampaignMetric[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortColumn, setSortColumn] = useState<keyof CampaignData>('date');
+  const [sortColumn, setSortColumn] = useState<string>('id');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(
@@ -57,15 +60,55 @@ export default function CampaignsTable() {
     'list'
   );
   const itemsPerPage = 10;
+  const loadingRef = useRef(false);
+  const { getCampaignMetrics, isAuthenticated } = useApi();
+
+  // Helper function to calculate activeViewValue from countries
+  const calculateActiveViewValue = (campaign: CampaignMetric): number => {
+    if (!campaign.countries || campaign.countries.length === 0) return 0;
+    return campaign.countries.reduce(
+      (sum, country) => sum + (Number(country.activeViewValue) || 0),
+      0
+    );
+  };
+
+  // Helper function to calculate profit percentage
+  const calculateProfitPercentage = (campaign: CampaignMetric): number => {
+    if (!campaign.totalInvestment || campaign.totalInvestment === 0) return 0;
+    return (campaign.profit / campaign.totalInvestment) * 100;
+  };
 
   useEffect(() => {
-    setTimeout(() => {
-      const data = generateMockCampaignData();
-      setCampaignData(data);
-      setFilteredData(data);
+    if (!isAuthenticated) {
       setLoading(false);
-    }, 1000);
-  }, []);
+      return;
+    }
+
+    const loadCampaignData = async () => {
+      if (loadingRef.current) return;
+
+      try {
+        setLoading(true);
+        setError(null);
+        loadingRef.current = true;
+
+        const data = await getCampaignMetrics();
+        setCampaignData(data);
+        setFilteredData(data);
+      } catch (err) {
+        console.error('Error loading campaign data:', err);
+        setError('Erro ao carregar dados das campanhas');
+        toast.error('Erro ao carregar dados', {
+          description: 'Não foi possível carregar os dados das campanhas',
+        });
+      } finally {
+        setLoading(false);
+        loadingRef.current = false;
+      }
+    };
+
+    loadCampaignData();
+  }, [isAuthenticated, getCampaignMetrics]);
 
   useEffect(() => {
     let filtered = campaignData.filter(
@@ -113,7 +156,7 @@ export default function CampaignsTable() {
 
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-  const handleAction = (action: string, campaign: CampaignData) => {
+  const handleAction = (action: string, campaign: CampaignMetric) => {
     if (action === 'visualizar') {
       setSelectedCampaignId(campaign.id);
       setCurrentView('details');
@@ -121,7 +164,7 @@ export default function CampaignsTable() {
       setSelectedCampaignId(campaign.id);
       setCurrentView('edit');
     } else {
-      toast.success(`Ação "${action}" executada para ${campaign.name}`);
+      toast.success(`Ação "${action}" executada para ${campaign.id}`);
     }
   };
 
@@ -172,6 +215,21 @@ export default function CampaignsTable() {
     );
   }
 
+  if (error) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Campanhas</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">
+            <p className="text-red-600">{error}</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -207,48 +265,38 @@ export default function CampaignsTable() {
         <CardContent>
           {/* Container com rolagem horizontal apenas para a tabela */}
           <div className="w-full overflow-x-auto">
-            <div className="min-w-[1200px]">
+            <div className="min-w-[1400px]">
               <Table className="table-zebra">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[250px]">
+                    <TableHead className="w-[150px]">
                       <Button
                         variant="ghost"
-                        onClick={() => handleSort('name')}
+                        onClick={() => handleSort('id')}
                         className="h-auto p-0 font-medium"
                       >
                         Campanha
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        {getSortIcon('id')}
                       </Button>
                     </TableHead>
-                    <TableHead className="w-[120px]">
+                    <TableHead className="w-[200px]">
                       <Button
                         variant="ghost"
-                        onClick={() => handleSort('channel')}
+                        onClick={() => handleSort('url')}
                         className="h-auto p-0 font-medium"
                       >
-                        Canal
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        URL
+                        {getSortIcon('url')}
                       </Button>
                     </TableHead>
                     <TableHead className="w-[140px]">
                       <Button
                         variant="ghost"
-                        onClick={() => handleSort('client')}
+                        onClick={() => handleSort('segment')}
                         className="h-auto p-0 font-medium"
                       >
-                        Cliente
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
-                      </Button>
-                    </TableHead>
-                    <TableHead className="w-[100px]">
-                      <Button
-                        variant="ghost"
-                        onClick={() => handleSort('status')}
-                        className="h-auto p-0 font-medium"
-                      >
-                        Status
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        Nicho
+                        {getSortIcon('segment')}
                       </Button>
                     </TableHead>
                     <TableHead className="text-right w-[120px]">
@@ -258,47 +306,47 @@ export default function CampaignsTable() {
                         className="h-auto p-0 font-medium"
                       >
                         Impressões
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        {getSortIcon('impressions')}
+                      </Button>
+                    </TableHead>
+                    <TableHead className="text-right w-[140px]">
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort('activeViewValue')}
+                        className="h-auto p-0 font-medium"
+                      >
+                        Valor da ActiveView
+                        {getSortIcon('activeViewValue')}
                       </Button>
                     </TableHead>
                     <TableHead className="text-right w-[100px]">
-                      <Button
-                        variant="ghost"
-                        onClick={() => handleSort('clicks')}
-                        className="h-auto p-0 font-medium"
-                      >
-                        Cliques
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
-                      </Button>
-                    </TableHead>
-                    <TableHead className="text-right w-[80px]">
                       <Button
                         variant="ghost"
                         onClick={() => handleSort('ctr')}
                         className="h-auto p-0 font-medium"
                       >
                         CTR
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        {getSortIcon('ctr')}
                       </Button>
                     </TableHead>
                     <TableHead className="text-right w-[100px]">
                       <Button
                         variant="ghost"
-                        onClick={() => handleSort('cost')}
+                        onClick={() => handleSort('totalInvestment')}
                         className="h-auto p-0 font-medium"
                       >
-                        Custo
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        Investimento
+                        {getSortIcon('totalInvestment')}
                       </Button>
                     </TableHead>
                     <TableHead className="text-right w-[100px]">
                       <Button
                         variant="ghost"
-                        onClick={() => handleSort('conversions')}
+                        onClick={() => handleSort('profit')}
                         className="h-auto p-0 font-medium"
                       >
-                        Conversões
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        Lucro
+                        {getSortIcon('profit')}
                       </Button>
                     </TableHead>
                     <TableHead className="text-right w-[80px]">
@@ -308,129 +356,127 @@ export default function CampaignsTable() {
                         className="h-auto p-0 font-medium"
                       >
                         ROI
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                        {getSortIcon('roi')}
                       </Button>
                     </TableHead>
                     <TableHead className="w-[60px]"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedData.map((campaign) => (
-                    <TableRow key={campaign.id}>
-                      <TableCell className="font-medium">
-                        <div className="min-w-0">
-                          <div className="font-medium truncate">
-                            {campaign.name}
-                          </div>
-                          <div className="text-sm text-muted-foreground whitespace-nowrap">
-                            {new Date(campaign.date).toLocaleDateString(
-                              'pt-BR'
-                            )}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          className={`${getChannelColor(
-                            campaign.channel
-                          )} whitespace-nowrap`}
-                        >
-                          {campaign.channel === 'google'
-                            ? 'Google Ads'
-                            : 'Facebook Ads'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="truncate">
-                        {campaign.client}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          className={`${getStatusColor(
-                            campaign.status
-                          )} whitespace-nowrap`}
-                        >
-                          {campaign.status === 'active'
-                            ? 'Ativo'
-                            : campaign.status === 'paused'
-                            ? 'Pausado'
-                            : 'Finalizado'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        {formatNumber(campaign.impressions)}
-                      </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        {formatNumber(campaign.clicks)}
-                      </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        {formatPercentage(campaign.ctr)}
-                      </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        {formatCurrency(campaign.cost)}
-                      </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        {formatNumber(campaign.conversions)}
-                      </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        <span
-                          className={
-                            campaign.roi >= 0
-                              ? 'text-green-600'
-                              : 'text-red-600'
-                          }
-                        >
-                          {formatPercentage(campaign.roi)}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() =>
-                                handleAction('visualizar', campaign)
-                              }
-                            >
-                              <Eye className="mr-2 h-4 w-4" />
-                              Visualizar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleAction('editar', campaign)}
-                            >
-                              <Edit className="mr-2 h-4 w-4" />
-                              Editar
-                            </DropdownMenuItem>
-                            {campaign.status === 'active' ? (
-                              <DropdownMenuItem
-                                onClick={() => handleAction('pausar', campaign)}
-                              >
-                                <Pause className="mr-2 h-4 w-4" />
-                                Pausar
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem
-                                onClick={() => handleAction('ativar', campaign)}
-                              >
-                                <Play className="mr-2 h-4 w-4" />
-                                Ativar
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                              onClick={() => handleAction('excluir', campaign)}
-                              className="text-red-600"
-                            >
-                              <Trash className="mr-2 h-4 w-4" />
-                              Excluir
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                  {paginatedData.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={10} className="text-center py-8">
+                        <p className="text-muted-foreground">
+                          Nenhuma campanha encontrada
+                        </p>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    paginatedData.map((campaign) => {
+                      const activeViewValue = calculateActiveViewValue(campaign);
+                      const profitPercentage = calculateProfitPercentage(campaign);
+                      const isFacebook = isFacebookUrl(campaign.url);
+
+                      return (
+                        <TableRow key={campaign.id}>
+                          <TableCell className="font-medium">
+                            <div className="min-w-0">
+                              <div className="font-medium truncate">
+                                {campaign.id}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-[200px] min-w-0">
+                            <div className="flex items-center gap-2">
+                              {isFacebook && campaign.url && (
+                                <button
+                                  onClick={() =>
+                                    window.open(campaign.url, '_blank')
+                                  }
+                                  className="flex-shrink-0 hover:opacity-80 transition-opacity"
+                                  aria-label="Abrir URL do Facebook"
+                                >
+                                  <Facebook className="h-4 w-4 text-blue-600" />
+                                </button>
+                              )}
+                              {campaign.url ? (
+                                <a
+                                  href={campaign.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="truncate text-sm text-blue-600 hover:underline"
+                                  title={campaign.url}
+                                >
+                                  {campaign.url}
+                                </a>
+                              ) : (
+                                <span className="text-sm text-muted-foreground">
+                                  -
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="truncate">
+                            {campaign.segment || '-'}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            {formatNumber(campaign.impressions)}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            {formatCurrency(activeViewValue)}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            {formatPercentage(campaign.ctr)}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            {formatCurrency(campaign.totalInvestment)}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            <span className={getPercentageColor(profitPercentage)}>
+                              {formatCurrency(campaign.profit)}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            <span className={getPercentageColor(campaign.roi)}>
+                              {formatPercentage(campaign.roi)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    handleAction('visualizar', campaign)
+                                  }
+                                >
+                                  <Eye className="mr-2 h-4 w-4" />
+                                  Visualizar
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleAction('editar', campaign)}
+                                >
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Editar
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleAction('excluir', campaign)}
+                                  className="text-red-600"
+                                >
+                                  <Trash className="mr-2 h-4 w-4" />
+                                  Excluir
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
                 </TableBody>
               </Table>
             </div>

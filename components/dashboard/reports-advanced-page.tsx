@@ -99,11 +99,12 @@ import {
   Edit,
   Save,
   X,
+  Facebook,
 } from 'lucide-react';
 import { format, addDays, subDays, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
+import { formatCurrency, formatNumber, formatPercentage, isFacebookUrl, getPercentageColor } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 
 interface CountryData {
@@ -189,7 +190,7 @@ export default function ReportsAdvancedPage() {
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [sortColumn, setSortColumn] = useState<keyof ReportData>('id');
+  const [sortColumn, setSortColumn] = useState<keyof ReportData | 'activeViewValue'>('id');
   const [hideZeros, setHideZeros] = useState(false);
   const [selectedRow, setSelectedRow] = useState<ReportData | null>(null);
   const [selectedMetric, setSelectedMetric] = useState<string>('');
@@ -623,15 +624,94 @@ export default function ReportsAdvancedPage() {
     return true;
   });
 
+  // Função para calcular totais agregados dos países (deve estar antes de sortedData)
+  const calcInfoCountriesTotal = (countries: any[]) => {
+    if (!countries || countries.length === 0) {
+      return {
+        cpc: 0,
+        ctr: 0,
+        ecpm: 0,
+        impressions: 0,
+        profit: 0,
+        roi: 0,
+        activeViewValue: 0
+      };
+    }
+
+    let totalInfosCountries = {
+      cpc: 0,
+      ctr: 0,
+      ecpm: 0,
+      impressions: 0,
+      profit: 0,
+      roi: 0,
+      activeViewValue: 0
+    };
+
+    for (let country of countries) {
+      totalInfosCountries.cpc += Number(country.cpc) || 0;
+      totalInfosCountries.ctr += Number(country.ctr) || 0;
+      totalInfosCountries.ecpm += Number(country.ecpm) || 0;
+      totalInfosCountries.impressions += Number(country.impressions) || 0;
+      totalInfosCountries.profit += Number(country.profit) || 0;
+      totalInfosCountries.roi += Number(country.roi) || 0;
+      totalInfosCountries.activeViewValue += Number(country.activeViewValue) || 0;
+    }
+
+    if (countries.length > 0) {
+      totalInfosCountries.cpc = totalInfosCountries.cpc / countries.length;
+      totalInfosCountries.ctr = totalInfosCountries.ctr / countries.length;
+      totalInfosCountries.ecpm = totalInfosCountries.ecpm / countries.length;
+    }
+
+    return totalInfosCountries;
+  };
+
   const sortedData = [...filteredData].sort((a, b) => {
-    const aValue = a[sortColumn];
-    const bValue = b[sortColumn];
+    let aValue: any;
+    let bValue: any;
+
+    // Handle special case for activeViewValue (calculated value)
+    if (sortColumn === 'activeViewValue') {
+      const calcActiveViewA = calcInfoCountriesTotal(a.countries).activeViewValue;
+      const calcActiveViewB = calcInfoCountriesTotal(b.countries).activeViewValue;
+      aValue = calcActiveViewA;
+      bValue = calcActiveViewB;
+    } else if (sortColumn === 'profit') {
+      // Use aggregated profit from countries
+      const sumTotalA = calcInfoCountriesTotal(a.countries);
+      const sumTotalB = calcInfoCountriesTotal(b.countries);
+      aValue = sumTotalA.profit;
+      bValue = sumTotalB.profit;
+    } else if (sortColumn === 'roi') {
+      // Use aggregated roi from countries
+      const sumTotalA = calcInfoCountriesTotal(a.countries);
+      const sumTotalB = calcInfoCountriesTotal(b.countries);
+      aValue = sumTotalA.roi;
+      bValue = sumTotalB.roi;
+    } else if (sortColumn === 'impressions') {
+      // Use aggregated impressions from countries
+      const sumTotalA = calcInfoCountriesTotal(a.countries);
+      const sumTotalB = calcInfoCountriesTotal(b.countries);
+      aValue = sumTotalA.impressions;
+      bValue = sumTotalB.impressions;
+    } else {
+      aValue = a[sortColumn as keyof ReportData];
+      bValue = b[sortColumn as keyof ReportData];
+    }
 
     // Handle string values
     if (typeof aValue === 'string' && typeof bValue === 'string') {
-      return sortOrder === 'asc'
+      const comparison = sortOrder === 'asc'
         ? aValue.localeCompare(bValue)
         : bValue.localeCompare(aValue);
+      // If values are equal, use ID as tiebreaker
+      if (comparison === 0) {
+        return sortOrder === 'asc'
+          ? a.id.localeCompare(b.id)
+          : b.id.localeCompare(a.id);
+      }
+      return comparison;
     }
 
     // Handle object values (like projeto, gestor)
@@ -643,17 +723,34 @@ export default function ReportsAdvancedPage() {
     ) {
       // Use nome property if available
       if ('nome' in aValue && 'nome' in bValue) {
-        return sortOrder === 'asc'
+        const comparison = sortOrder === 'asc'
           ? (aValue.nome as string).localeCompare(bValue.nome as string)
           : (bValue.nome as string).localeCompare(aValue.nome as string);
+        // If values are equal, use ID as tiebreaker
+        if (comparison === 0) {
+          return sortOrder === 'asc'
+            ? a.id.localeCompare(b.id)
+            : b.id.localeCompare(a.id);
+        }
+        return comparison;
       }
-      return 0;
+      // If objects are equal, use ID as tiebreaker
+      return sortOrder === 'asc'
+        ? a.id.localeCompare(b.id)
+        : b.id.localeCompare(a.id);
     }
 
     // Default numeric comparison
     const aNum = Number(aValue) || 0;
     const bNum = Number(bValue) || 0;
-    return sortOrder === 'asc' ? aNum - bNum : bNum - aNum;
+    const comparison = sortOrder === 'asc' ? aNum - bNum : bNum - aNum;
+    // If values are equal, use ID as tiebreaker for consistent ordering
+    if (comparison === 0) {
+      return sortOrder === 'asc'
+        ? a.id.localeCompare(b.id)
+        : b.id.localeCompare(a.id);
+    }
+    return comparison;
   });
 
   
@@ -960,34 +1057,6 @@ export default function ReportsAdvancedPage() {
     return getCountryInfo(countryName).flag;
   };
 
-  const calcInfoCountriesTotal = (countries: any[]) => {
-    let totalInfosCountries = {
-      cpc: 0,
-      ctr:0,
-      ecpm: 0,
-      impressions: 0,
-      profit: 0,
-      roi: 0,
-      activeViewValue: 0
-    }
-
-    for (let country of countries) {
-      totalInfosCountries.cpc += Number(country.cpc) || 0;
-      totalInfosCountries.ctr += Number(country.ctr) || 0;
-      totalInfosCountries.ecpm += Number(country.ecpm) || 0;
-      totalInfosCountries.impressions += Number(country.impressions) || 0;
-      totalInfosCountries.profit += Number(country.profit) || 0;
-      totalInfosCountries.roi += Number(country.roi) || 0;
-      totalInfosCountries.activeViewValue += Number(country.activeViewValue) || 0;
-    }
-
-    totalInfosCountries.cpc = totalInfosCountries.cpc / countries.length;
-    totalInfosCountries.ctr = totalInfosCountries.ctr / countries.length;
-    totalInfosCountries.ecpm = totalInfosCountries.ecpm / countries.length;
-
-    return totalInfosCountries;
-  }
-
   // Gerar dados do gráfico para um país
   const generateCountryChartData = (countryData: CountryData): ChartData[] => {
     const metrics = [
@@ -1012,16 +1081,16 @@ export default function ReportsAdvancedPage() {
     }));
   };
 
-  const handleSort = (column: keyof ReportData) => {
+  const handleSort = (column: keyof ReportData | 'activeViewValue') => {
     if (sortColumn === column) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
     } else {
-      setSortColumn(column);
+      setSortColumn(column as keyof ReportData | 'activeViewValue');
       setSortOrder('desc');
     }
   };
 
-  const getSortIcon = (column: keyof ReportData) => {
+  const getSortIcon = (column: keyof ReportData | 'activeViewValue') => {
     if (sortColumn === column) {
       return sortOrder === 'asc' ? (
         <ChevronUp className="w-3 h-3" />
@@ -1653,11 +1722,11 @@ export default function ReportsAdvancedPage() {
                       </TableHead>
                       <TableHead
                         className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('impressions')}
+                        onClick={() => handleSort('activeViewValue')}
                       >
                         <div className="flex items-center space-x-1">
                           <span>Valor da ActiveView</span>
-                          {getSortIcon('impressions')}
+                          {getSortIcon('activeViewValue')}
                         </div>
                       </TableHead>
                       <TableHead
@@ -1681,11 +1750,13 @@ export default function ReportsAdvancedPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {currentData.map((row) => {
+                    {currentData.map((row, index) => {
                       const countriesTotals = calculateCountriesTotals(row.countries);
                       const sumTotalCountries = calcInfoCountriesTotal(row.countries);
+                      // Create unique key combining id and index to avoid duplicate key errors
+                      const uniqueKey = `${row.id}-${index}`;
                       return (
-                      <React.Fragment key={row.id}>
+                      <React.Fragment key={uniqueKey}>
                         <TableRow
                           className={cn(
                             'hover:bg-muted/50 cursor-pointer transition-colors border-b'
@@ -1741,8 +1812,20 @@ export default function ReportsAdvancedPage() {
                           <TableCell>{formatCurrency(sumTotalCountries.ecpm)}</TableCell>
                           <TableCell>{sumTotalCountries.impressions}</TableCell>
                           <TableCell>{formatCurrency(sumTotalCountries.activeViewValue)}</TableCell>
-                          <TableCell>{formatCurrency(sumTotalCountries.profit)}</TableCell>
-                          <TableCell>{Number(sumTotalCountries.roi.toFixed(2))}%</TableCell>
+                          <TableCell>
+                            <span className={getPercentageColor(
+                              row.totalInvestment > 0 
+                                ? (sumTotalCountries.profit / row.totalInvestment) * 100 
+                                : 0
+                            )}>
+                              {formatCurrency(sumTotalCountries.profit)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <span className={getPercentageColor(sumTotalCountries.roi)}>
+                              {Number(sumTotalCountries.roi.toFixed(2))}%
+                            </span>
+                          </TableCell>
                         </TableRow>
                         {Number(expandedMainRowId) === Number(row.id) && (
                           <TableRow>
