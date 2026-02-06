@@ -200,6 +200,8 @@ export default function ReportsAdvancedPage() {
   const [expandedCountryId, setExpandedCountryId] = useState<string | null>(
     null
   );
+  const [countrySortColumn, setCountrySortColumn] = useState<'profit' | 'roi' | null>(null);
+  const [countrySortOrder, setCountrySortOrder] = useState<'asc' | 'desc'>('desc');
   const [editingCountryId, setEditingCountryId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
@@ -1101,6 +1103,54 @@ export default function ReportsAdvancedPage() {
     return <ArrowUpDown className="w-3 h-3" />;
   };
 
+  const handleSortCountries = (column: 'profit' | 'roi') => {
+    if (countrySortColumn === column) {
+      setCountrySortOrder(countrySortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setCountrySortColumn(column);
+      setCountrySortOrder('desc');
+    }
+  };
+
+  const getCountrySortIcon = (column: 'profit' | 'roi') => {
+    if (countrySortColumn === column) {
+      return countrySortOrder === 'asc' ? (
+        <ChevronUp className="w-3 h-3" />
+      ) : (
+        <ChevronDown className="w-3 h-3" />
+      );
+    }
+    return <ArrowUpDown className="w-3 h-3 opacity-50" />;
+  };
+
+  const getSortedCountries = React.useCallback((countries: CountryData[]) => {
+    if (!countrySortColumn) return countries;
+    
+    return [...countries].sort((a, b) => {
+      let aValue: number = 0;
+      let bValue: number = 0;
+      
+      if (countrySortColumn === 'profit') {
+        aValue = Number(a.profit) || 0;
+        bValue = Number(b.profit) || 0;
+      } else if (countrySortColumn === 'roi') {
+        aValue = Number(a.roi) || 0;
+        bValue = Number(b.roi) || 0;
+      }
+      
+      const comparison = countrySortOrder === 'asc' 
+        ? aValue - bValue 
+        : bValue - aValue;
+      
+      // Critério secundário: país para ordenação estável
+      if (comparison === 0) {
+        return a.country.localeCompare(b.country);
+      }
+      
+      return comparison;
+    });
+  }, [countrySortColumn, countrySortOrder]);
+
 
   const renderEfficiencyRating = (rating: number) => {
     const fullStars = Math.floor(rating);
@@ -1876,20 +1926,44 @@ export default function ReportsAdvancedPage() {
                                           Valor da ActiveView
                                         </TableHead>
                                         <TableHead className="text-right font-semibold">
-                                          Lucro
+                                          <Button
+                                            variant="ghost"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleSortCountries('profit');
+                                            }}
+                                            className="h-auto p-0 font-semibold hover:bg-transparent"
+                                          >
+                                            <div className="flex items-center gap-1">
+                                              Lucro
+                                              {getCountrySortIcon('profit')}
+                                            </div>
+                                          </Button>
                                         </TableHead>
                                         <TableHead className="text-right font-semibold">
-                                          ROI
+                                          <Button
+                                            variant="ghost"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleSortCountries('roi');
+                                            }}
+                                            className="h-auto p-0 font-semibold hover:bg-transparent"
+                                          >
+                                            <div className="flex items-center gap-1">
+                                              ROI
+                                              {getCountrySortIcon('roi')}
+                                            </div>
+                                          </Button>
                                         </TableHead>
                                       </TableRow>
                                     </TableHeader>
-                                    <TableBody>
-                                      {row.countries.map((data, index) => {
+                                    <TableBody key={`countries-${countrySortColumn}-${countrySortOrder}`}>
+                                      {getSortedCountries(row.countries).map((data, index) => {
                                         const countryId = `${row.id}-${data.country}`;
                                         const isCountryExpanded =
                                           expandedCountryId === countryId;
                                         return (
-                                          <React.Fragment key={countryId}>
+                                          <React.Fragment key={`${countryId}-${countrySortColumn}-${countrySortOrder}`}>
                                             <TableRow
                                               className="hover:bg-muted/30 cursor-pointer"
                                               onClick={(e) => {
