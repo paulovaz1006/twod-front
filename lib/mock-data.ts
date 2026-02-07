@@ -15,6 +15,10 @@ export interface CampaignData {
   cpc: number;
   cpa: number;
   roi: number;
+  key?: string;
+  title?: string;
+  value?:string | number;
+  format: 'currency' | 'percentage';
 }
 
 export interface DashboardMetrics {
@@ -26,6 +30,8 @@ export interface DashboardMetrics {
   avgCpc: number;
   avgCpa: number;
   avgRoi: number;
+  title: string;
+  value: number;
 }
 
 const clients = [

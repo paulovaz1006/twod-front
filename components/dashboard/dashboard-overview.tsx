@@ -2,75 +2,191 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  generateMockCampaignData,
-  calculateMetrics,
-  getChartData,
-  type CampaignData,
-} from '@/lib/mock-data';
+import { type CampaignData } from '@/lib/mock-data';
 import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
+import { apiService } from '@/lib/api';
+import { subDays } from 'date-fns';
+import { usePermissions } from '@/hooks/user-permissions';
 import {
-  Eye,
-  MousePointer,
-  Target,
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Activity,
-  BarChart3,
-} from 'lucide-react';
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import MetricsCards from './metrics-cards';
 import PerformanceCharts from './performance-charts';
 import DashboardFilters from './dashboard-filters';
 
+interface DashboardChartSeries {
+  name: string;
+  data: number[];
+}
+
+interface DashboardChart {
+  key: string;
+  title: string;
+  type: string;
+  labels: string[];
+  series: DashboardChartSeries[];
+}
+
+interface DashboardTableRow {
+  domain: string;
+  revenue: number;
+  investment: number;
+  profit: number;
+  roi: number;
+  cpc: number;
+  ctr: number;
+  ecpm: number;
+  impressions: number;
+}
+
+interface DashboardDateRange {
+  from?: Date;
+  to?: Date;
+}
+
+interface Site {
+  site?: string;
+  domain?: string;
+}
+
 export default function DashboardOverview() {
-  const [campaignData, setCampaignData] = useState<CampaignData[]>([]);
-  const [filteredData, setFilteredData] = useState<CampaignData[]>([]);
+  const { hasPermission } = usePermissions();
+  const isAdmin = hasPermission('dashboard', 'create', 'admin');
+  const [cardsData, setCardsData] = useState<CampaignData[]>([]);
+  const [chartsData, setChartsData] = useState<DashboardChart[]>([]);
+  const [tableData, setTableData] = useState<DashboardTableRow[]>([]);
+  const [allSites, setAllSites] = useState<string[]>([]);
+  const [filteredCardsData, setFilteredCardsData] = useState<CampaignData[]>([]);
+  const [filteredChartsData, setFilteredChartsData] = useState<DashboardChart[]>([]);
+  const [filteredTableData, setFilteredTableData] = useState<DashboardTableRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedChannel, setSelectedChannel] = useState<string>('all');
+  const [activeDateRange, setActiveDateRange] = useState<DashboardDateRange>({
+    from: subDays(new Date(), 7),
+    to: new Date(),
+  });
+
+  const fetchCardsData = async (filters?: any): Promise<CampaignData[]> => {
+    return (await apiService.getDashboardCards(
+      filters?.dateRange,
+      filters?.sites
+    )) as CampaignData[];
+  };
+
+  const fetchChartsData = async (filters?: any): Promise<DashboardChart[]> => {
+    const sitesToUse =
+      filters?.sites && filters.sites.length > 0 ? filters.sites : allSites;
+    return (await apiService.getDashboardCharts(
+      filters?.dateRange,
+      sitesToUse
+    )) as DashboardChart[];
+  };
+
+  const fetchTableData = async (filters?: any): Promise<DashboardTableRow[]> => {
+    const sitesToUse =
+      filters?.sites && filters.sites.length > 0 ? filters.sites : allSites;
+    return (await apiService.getDashboardTable(
+      filters?.dateRange,
+      sitesToUse
+    )) as DashboardTableRow[];
+  };
+
+  const applyTableFilters = (data: DashboardTableRow[], filters?: any) => {
+    let filtered = [...data];
+
+    if (!filters) {
+      return filtered;
+    }
+
+    if (filters.sites && filters.sites.length > 0) {
+      filtered = filtered.filter((item) => filters.sites.includes(item.domain));
+    }
+
+    return filtered;
+  };
+
+  const fetchAvailableSites = async (): Promise<string[]> => {
+    let response = (await apiService.getListSitesForUser()) as Site[];
+
+    if (isAdmin) {
+      response = (await apiService.getListSitesActiveView()) as Site[];
+    } else {
+      response = (await apiService.getListSitesForUser()) as Site[];
+    }
+
+    return response
+      .map((site) => site.site || site.domain || '')
+      .filter((site) => site.trim().length > 0);
+  };
+
 
   useEffect(() => {
-    // Simulate loading data
-    setTimeout(() => {
-      const data = generateMockCampaignData();
-      setCampaignData(data);
-      setFilteredData(data);
-      setLoading(false);
-    }, 1000);
+    let isMounted = true;
+
+    const loadDashboardData = async () => {
+      try {
+        const sitesList = await fetchAvailableSites();
+        const filters = { dateRange: activeDateRange, sites: sitesList };
+        const [cards, charts, table] = await Promise.all([
+          fetchCardsData(filters),
+          fetchChartsData(filters),
+          fetchTableData(filters),
+        ]);
+
+        if (!isMounted) return;
+
+        setAllSites(sitesList);
+        setCardsData(cards);
+        setChartsData(charts);
+        setTableData(table);
+        setFilteredCardsData(cards);
+        setFilteredChartsData(charts);
+        setFilteredTableData(table);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDashboardData();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const handleFilterChange = (filters: any) => {
-    let filtered = [...campaignData];
-
+  const handleFilterChange = async (filters: any) => {
     const channel = (filters.channel ?? 'all').toLowerCase();
     console.log('Channel recebido nos filtros:', filters.channel);
     console.log('Channel normalizado:', channel);
     setSelectedChannel(channel);
 
-    if (filters.dateRange?.from && filters.dateRange?.to) {
-      filtered = filtered.filter((item) => {
-        const itemDate = new Date(item.date);
-        return (
-          itemDate >= filters.dateRange.from && itemDate <= filters.dateRange.to
-        );
-      });
-    }
+    const nextDateRange = filters?.dateRange ?? activeDateRange;
+    setActiveDateRange(nextDateRange);
+    const nextFilters = { ...filters, dateRange: nextDateRange };
 
-    if (channel && channel !== 'all') {
-      filtered = filtered.filter(
-        (item) => (item.channel ?? '').toLowerCase() === channel
-      );
-    }
+    try {
+      const [cards, charts, table] = await Promise.all([
+        fetchCardsData(nextFilters),
+        fetchChartsData(nextFilters),
+        fetchTableData(nextFilters),
+      ]);
 
-    if (filters.client && filters.client !== 'all') {
-      filtered = filtered.filter((item) => item.client === filters.client);
+      setCardsData(cards);
+      setChartsData(charts);
+      setTableData(table);
+      setFilteredCardsData(cards);
+      setFilteredChartsData(charts);
+      setFilteredTableData(applyTableFilters(table, nextFilters));
+    } catch (error) {
+      console.error('Erro ao aplicar filtros do dashboard:', error);
     }
-
-    if (filters.status && filters.status !== 'all') {
-      filtered = filtered.filter((item) => item.status === filters.status);
-    }
-
-    setFilteredData(filtered);
   };
 
   if (loading) {
@@ -113,6 +229,10 @@ export default function DashboardOverview() {
   }
   console.log('selectedChannel atual:', selectedChannel, 'hideCostMetrics:', selectedChannel === 'gam')
 
+  const siteRows = [...filteredTableData].sort(
+    (a, b) => b.revenue - a.revenue
+  );
+
   return (
     <div className="space-y-6 fade-in">
       <div className="flex items-center justify-between">
@@ -125,17 +245,77 @@ export default function DashboardOverview() {
       </div>
 
       <DashboardFilters
-        data={campaignData}
+        data={cardsData}
+        sites={allSites}
         onFilterChange={handleFilterChange}
         propsChannel={selectedChannel}
       />
 
       <MetricsCards
-        data={filteredData}
-        hideCostMetrics={selectedChannel === 'gam'}
+        data={filteredCardsData}
+        // hideCostMetrics={selectedChannel === 'gam'}
       />
 
-      <PerformanceCharts data={filteredData} />
+      <PerformanceCharts charts={filteredChartsData} />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Sites</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="w-full overflow-x-auto">
+            <div className="min-w-[1100px]">
+              <Table className="table-zebra">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[220px]">Site</TableHead>
+                    <TableHead className="text-right">Impressões</TableHead>
+                    <TableHead className="text-right">CTR</TableHead>
+                    <TableHead className="text-right">CPC</TableHead>
+                    <TableHead className="text-right">eCPM</TableHead>
+                    <TableHead className="text-right">Investimento</TableHead>
+                    <TableHead className="text-right">Faturamento</TableHead>
+                    <TableHead className="text-right">Lucro</TableHead>
+                    <TableHead className="text-right">ROI</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {siteRows.map((row) => (
+                    <TableRow key={row.domain}>
+                      <TableCell className="font-medium">{row.domain}</TableCell>
+                      <TableCell className="text-right">
+                        {formatNumber(row.impressions)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatPercentage(row.ctr)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(row.cpc)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(row.ecpm)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(row.investment)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(row.revenue)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(row.profit)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatPercentage(row.roi)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
     </div>
   );
 }

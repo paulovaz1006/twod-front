@@ -216,6 +216,9 @@ export default function Sidebar({
 
           if (existPermission) {
             if (curr.children?.length) {
+              if (profileName !== 'admin' && curr.id === 'investor') {
+                continue;
+              }
               const newChildren = [];
               for (let j = 0; j < curr.children.length; j++) {
                 if (existModules[curr.children[j].id]) {
@@ -234,9 +237,13 @@ export default function Sidebar({
             } else {
               if (existModules[curr.id]) {
                 if (profileName != 'admin') {
-                  curr['comingSoon'] = getFeatureFlag(curr.id);
+                  if (curr.id !== 'dashboard') {
+                    curr['comingSoon'] = getFeatureFlag(curr.id);
+                  }
                 }
-                mainMenu.add(curr);
+                if (profileName === 'admin' || curr.id !== 'investor') {
+                  mainMenu.add(curr);
+                }
               }
             }
           }

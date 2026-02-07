@@ -225,6 +225,79 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
   return this.handleResponse<CampaignMetric[]>(response)
 }
 
+  async getDashboardCards(dateRange?: any, sites?: string[]): Promise<any[]> {
+    console.log("dateRange", dateRange)
+    const from = dateRange?.from
+      ? format(dateRange.from, 'yyyy-MM-dd')
+      : undefined
+
+    const to = dateRange?.to
+      ? format(dateRange.to, 'yyyy-MM-dd')
+      : undefined
+
+    const query = new URLSearchParams()
+
+    if (from) query.set('start_date', from)
+    if (to) query.set('end_date', to)
+    if (sites && sites.length > 0) query.set('sites', sites.join(','))
+
+    const url = `${this.baseURL}/dashboard/cards?${query.toString()}`
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    })
+
+    return this.handleResponse<any[]>(response)
+  }
+
+  async getDashboardCharts(dateRange?: any, sites?: string[]): Promise<any[]> {
+    const from = dateRange?.from
+      ? format(dateRange.from, 'yyyy-MM-dd')
+      : undefined
+
+    const to = dateRange?.to
+      ? format(dateRange.to, 'yyyy-MM-dd')
+      : undefined
+
+    const query = new URLSearchParams()
+
+    if (from) query.set('start_date', from)
+    if (to) query.set('end_date', to)
+    if (sites && sites.length > 0) query.set('sites', sites.join(','))
+
+    const url = `${this.baseURL}/dashboard/charts?${query.toString()}`
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    })
+
+    return this.handleResponse<any[]>(response)
+  }
+
+  async getDashboardTable(dateRange?: any, sites?: string[]): Promise<any[]> {
+    const from = dateRange?.from
+      ? format(dateRange.from, 'yyyy-MM-dd')
+      : undefined
+
+    const to = dateRange?.to
+      ? format(dateRange.to, 'yyyy-MM-dd')
+      : undefined
+
+    const query = new URLSearchParams()
+
+    if (from) query.set('start_date', from)
+    if (to) query.set('end_date', to)
+    if (sites && sites.length > 0) query.set('sites', sites.join(','))
+
+    const url = `${this.baseURL}/dashboard/table?${query.toString()}`
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    })
+
+    return this.handleResponse<any[]>(response)
+  }
+
 
   async registerUser(payload: any): Promise<void> {
     // const response = await fetch(url, {

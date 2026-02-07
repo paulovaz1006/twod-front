@@ -19,17 +19,63 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { getChartData, type CampaignData } from '@/lib/mock-data';
-import { formatCurrency, formatNumber } from '@/lib/utils';
+import { formatNumber } from '@/lib/utils';
 
 interface PerformanceChartsProps {
-  data: CampaignData[];
+  charts: DashboardChart[];
 }
 
-export default function PerformanceCharts({ data }: PerformanceChartsProps) {
-  const dailyData = getChartData(data, 'date').slice(0, 14).reverse();
-  const channelData = getChartData(data, 'channel');
-  const clientData = getChartData(data, 'client');
+interface DashboardChartSeries {
+  name: string;
+  data: number[];
+}
+
+interface DashboardChart {
+  key: string;
+  title: string;
+  type: string;
+  labels: string[];
+  series: DashboardChartSeries[];
+}
+
+const buildChartData = (chart?: DashboardChart) => {
+  if (!chart) {
+    return [] as Array<Record<string, number | string>>;
+  }
+
+  return chart.labels.map((label, index) => {
+    const row: Record<string, number | string> = { label };
+    chart.series.forEach((serie) => {
+      row[serie.name] = serie.data[index] ?? 0;
+    });
+    return row;
+  });
+};
+
+const formatLabelDate = (value: string) => {
+  if (!value) {
+    return '';
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  const date = new Date(`${value}T12:00:00`);
+  return date.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+  });
+};
+
+export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
+  const roiChart = charts.find((chart) => chart.key === 'roi_historico');
+  const compareChart = charts.find(
+    (chart) => chart.key === 'comparativo_sites_faturamento'
+  );
+
+  const roiData = buildChartData(roiChart);
+  const compareData = buildChartData(compareChart);
 
   const colors = ['#3b82f6', '#06b6d4', '#8b5cf6', '#f59e0b', '#ef4444'];
 
@@ -41,9 +87,7 @@ export default function PerformanceCharts({ data }: PerformanceChartsProps) {
           {payload.map((entry: any, index: number) => (
             <p key={index} style={{ color: entry.color }}>
               {entry.name}:{' '}
-              {entry.dataKey === 'cost'
-                ? formatCurrency(entry.value)
-                : formatNumber(entry.value)}
+              {formatNumber(entry.value)}
             </p>
           ))}
         </div>
@@ -56,52 +100,45 @@ export default function PerformanceCharts({ data }: PerformanceChartsProps) {
     <div className="space-y-6">
       <Tabs defaultValue="daily" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="daily">Performance Diária</TabsTrigger>
-          <TabsTrigger value="channel">Por Canal</TabsTrigger>
-          <TabsTrigger value="client">Por Cliente</TabsTrigger>
+          <TabsTrigger value="daily">Performance das campanhas</TabsTrigger>
+          {/* <TabsTrigger value="channel">Por Canal</TabsTrigger> */}
+          {/* <TabsTrigger value="client">Por Cliente</TabsTrigger> */}
         </TabsList>
 
         <TabsContent value="daily" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Impressões e Cliques (Últimos 14 dias)</CardTitle>
+                <CardTitle>Histórico de ROI</CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={dailyData}>
+                  <AreaChart data={roiData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis
-                      dataKey="name"
+                      dataKey="label"
                       tick={{ fontSize: 12 }}
-                      tickFormatter={(value) =>
-                        new Date(value).toLocaleDateString('pt-BR', {
-                          day: '2-digit',
-                          month: '2-digit',
-                        })
-                      }
+                      interval={0}
+                      angle={-90}
+                      textAnchor="end"
+                      height={80}
+                      tickFormatter={formatLabelDate}
                     />
                     <YAxis tick={{ fontSize: 12 }} />
                     <Tooltip content={<CustomTooltip />} />
                     <Legend />
-                    <Area
-                      type="monotone"
-                      dataKey="impressions"
-                      stackId="1"
-                      stroke="#3b82f6"
-                      fill="#3b82f6"
-                      fillOpacity={0.6}
-                      name="Impressões"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="clicks"
-                      stackId="2"
-                      stroke="#06b6d4"
-                      fill="#06b6d4"
-                      fillOpacity={0.6}
-                      name="Cliques"
-                    />
+                    {(roiChart?.series ?? []).map((serie, index) => (
+                      <Area
+                        key={serie.name}
+                        type="monotone"
+                        dataKey={serie.name}
+                        stackId="1"
+                        stroke={colors[index % colors.length]}
+                        fill={colors[index % colors.length]}
+                        fillOpacity={0.6}
+                        name={serie.name}
+                      />
+                    ))}
                   </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -109,46 +146,34 @@ export default function PerformanceCharts({ data }: PerformanceChartsProps) {
 
             <Card>
               <CardHeader>
-                <CardTitle>Conversões e Custo</CardTitle>
+                <CardTitle>Comparativos dos sites em faturamento dolar</CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={dailyData}>
+                  <LineChart data={compareData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis
-                      dataKey="name"
+                      dataKey="label"
                       tick={{ fontSize: 12 }}
-                      tickFormatter={(value) =>
-                        new Date(value).toLocaleDateString('pt-BR', {
-                          day: '2-digit',
-                          month: '2-digit',
-                        })
-                      }
+                      interval={0}
+                      angle={-90}
+                      textAnchor="end"
+                      height={80}
+                      tickFormatter={formatLabelDate}
                     />
-                    <YAxis yAxisId="left" tick={{ fontSize: 12 }} />
-                    <YAxis
-                      yAxisId="right"
-                      orientation="right"
-                      tick={{ fontSize: 12 }}
-                    />
+                    <YAxis tick={{ fontSize: 12 }} />
                     <Tooltip content={<CustomTooltip />} />
                     <Legend />
-                    <Line
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="conversions"
-                      stroke="#8b5cf6"
-                      strokeWidth={2}
-                      name="Conversões"
-                    />
-                    <Line
-                      yAxisId="right"
-                      type="monotone"
-                      dataKey="cost"
-                      stroke="#f59e0b"
-                      strokeWidth={2}
-                      name="Custo (R$)"
-                    />
+                    {(compareChart?.series ?? []).map((serie, index) => (
+                      <Line
+                        key={serie.name}
+                        type="monotone"
+                        dataKey={serie.name}
+                        stroke={colors[index % colors.length]}
+                        strokeWidth={2}
+                        name={serie.name}
+                      />
+                    ))}
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -156,7 +181,7 @@ export default function PerformanceCharts({ data }: PerformanceChartsProps) {
           </div>
         </TabsContent>
 
-        <TabsContent value="channel" className="space-y-4">
+        {/* <TabsContent value="channel" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
@@ -247,7 +272,7 @@ export default function PerformanceCharts({ data }: PerformanceChartsProps) {
               </ResponsiveContainer>
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent> */}
       </Tabs>
     </div>
   );

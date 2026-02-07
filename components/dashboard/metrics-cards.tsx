@@ -20,90 +20,29 @@ interface MetricsCardsProps {
 }
 
 export default function MetricsCards({ data, hideCostMetrics }: MetricsCardsProps) {
+  console.log("data in MetricsCards", data)
   const metrics = calculateMetrics(data);
   console.log("hideCostMetrics", hideCostMetrics)
-  const cards = [
-    {
-      key: 'impressions',
-      title: 'Impressões Totais',
-      value: formatNumber(metrics.totalImpressions),
-      icon: Eye,
-      trend: '+12.5%',
-      trendUp: true,
-      description: 'vs. período anterior',
-    },
-    {
-      key: 'clicks',
-      title: 'Cliques Totais',
-      value: formatNumber(metrics.totalClicks),
-      icon: MousePointer,
-      trend: '+8.2%',
-      trendUp: true,
-      description: 'vs. período anterior',
-    },
-    {
-      key: 'conversions',
-      title: 'Conversões',
-      value: formatNumber(metrics.totalConversions),
-      icon: Target,
-      trend: '+15.3%',
-      trendUp: true,
-      description: 'vs. período anterior',
-    },
-    {
-      key: 'cost',
-      title: 'Custo Total',
-      value: formatCurrency(metrics.totalCost),
-      icon: DollarSign,
-      trend: '-3.1%',
-      trendUp: false,
-      description: 'vs. período anterior',
-    },
-    {
-      key: 'ctr',
-      title: 'CTR Médio',
-      value: formatPercentage(metrics.avgCtr),
-      icon: Activity,
-      trend: '+0.8%',
-      trendUp: true,
-      description: 'vs. período anterior',
-    },
-    {
-      key: 'cpc',
-      title: 'CPC Médio',
-      value: formatCurrency(metrics.avgCpc),
-      icon: BarChart3,
-      trend: '-5.2%',
-      trendUp: false,
-      description: 'vs. período anterior',
-    },
-    {
-      key: 'cpa',
-      title: 'CPA Médio',
-      value: formatCurrency(metrics.avgCpa),
-      icon: Target,
-      trend: '-2.4%',
-      trendUp: false,
-      description: 'vs. período anterior',
-    },
-    {
-      key: 'roi',
-      title: 'ROI Médio',
-      value: formatPercentage(metrics.avgRoi),
-      icon: TrendingUp,
-      trend: '+18.7%',
-      trendUp: true,
-      description: 'vs. período anterior',
-    },
-  ];
+  
+  const cards =  data.map((metrics) => {
+        return {
+          key: metrics.key,
+          title: metrics.title,
+          value: metrics.format === 'currency' ? formatCurrency(Number(metrics.value)) : formatPercentage(Number(metrics.value)),
+          icon: Eye,
+          // trend: '+12.5%',
+          // trendUp: true,
+          // description: 'vs. período anterior',
+        };
+      });
 
-  const visibleCards = hideCostMetrics
-    ? cards.filter((card) => !['cost', 'cpc', 'cpa', 'roi'].includes(card.key))
-    : cards;
+  // const visibleCards = hideCostMetrics
+  //   ? cards.filter((card) => !['cost', 'cpc', 'cpa', 'roi'].includes(card.key))
+  //   : cards;
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {visibleCards.map((card, index) => (
+      {cards.map((card, index) => ( 
         <Card
           key={index}
           className="metric-card hover:shadow-lg transition-all duration-200"
@@ -116,7 +55,7 @@ export default function MetricsCards({ data, hideCostMetrics }: MetricsCardsProp
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{card.value}</div>
-            <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+            {/* <div className="flex items-center space-x-1 text-xs text-muted-foreground">
               {card.trendUp ? (
                 <TrendingUp className="h-3 w-3 text-green-500" />
               ) : (
@@ -128,10 +67,10 @@ export default function MetricsCards({ data, hideCostMetrics }: MetricsCardsProp
                 {card.trend}
               </span>
               <span>{card.description}</span>
-            </div>
+            </div> */}
           </CardContent>
         </Card>
-      ))}
+    ))} 
     </div>
   );
 }

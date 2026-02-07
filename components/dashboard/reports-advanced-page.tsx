@@ -136,6 +136,7 @@ interface ReportData {
   countriesTotals: number;
   roi: number;
   profit: number;
+  activeViewValue: number;
 }
 
 interface Site {
@@ -438,23 +439,32 @@ export default function ReportsAdvancedPage() {
   const convertApiDataToReportData = (
     apiData: CampaignMetric[]
   ): ReportData[] => {
-    return apiData.map((campaign, index) => ({
-      id: campaign.id,
-      url: campaign.url,
-      segment: campaign.segment,
-      totalInvestment: campaign.totalInvestment,
-      totalInvestmentCountries: campaign.totalInvestmentCountries,
-      totalRevenue: campaign.totalRevenue,
-      totalCtr: campaign.totalCtr,
-      ctr: campaign.ctr,
-      ecpm: campaign.ecpm,
-      impressions: campaign.impressions,
-      cpc: campaign.cpc,
-      countriesTotals: campaign.countriesTotals,
-      countries: campaign.countries,
-      roi: campaign.roi,
-      profit: campaign.profit,
-    }));
+    return apiData.map((campaign, index) => {
+      // Calcula o total de activeViewValue dos países
+      const totalActiveViewValue = campaign.countries.reduce(
+        (sum, country) => sum + (Number(country.activeViewValue) || 0),
+        0
+      );
+
+      return {
+        id: campaign.id,
+        url: campaign.url,
+        segment: campaign.segment,
+        totalInvestment: campaign.totalInvestment,
+        totalInvestmentCountries: campaign.totalInvestmentCountries,
+        totalRevenue: campaign.totalRevenue,
+        totalCtr: campaign.totalCtr,
+        ctr: campaign.ctr,
+        ecpm: campaign.ecpm,
+        impressions: campaign.impressions,
+        cpc: campaign.cpc,
+        countriesTotals: campaign.countriesTotals,
+        countries: campaign.countries,
+        roi: campaign.roi,
+        profit: campaign.profit,
+        activeViewValue: totalActiveViewValue,
+      };
+    });
   };
 
   const reportData = convertApiDataToReportData(apiData);
@@ -1726,23 +1736,23 @@ export default function ReportsAdvancedPage() {
                           </TableCell>
                           <TableCell
                             className={`${getValueColor(
-                              countriesTotals.totalRevenue
+                              row.totalRevenue || 0
                             )}`}
                           >
-                            {formatCurrency(countriesTotals.totalRevenue)}
+                            {formatCurrency(row.totalRevenue || 0)}
                           </TableCell>
                           <TableCell
-                            className={`${getValueColor(countriesTotals.totalInvestment)}`}
+                            className={`${getValueColor(row.totalInvestment)}`}
                           >
-                            {formatCurrency(countriesTotals.totalInvestment)}
+                            {formatCurrency(row.totalInvestment)}
                           </TableCell>
-                          <TableCell>{formatCurrency(sumTotalCountries.cpc)}</TableCell>
-                          <TableCell>{formatPercentage(sumTotalCountries.ctr)}</TableCell>
-                          <TableCell>{formatCurrency(sumTotalCountries.ecpm)}</TableCell>
-                          <TableCell>{sumTotalCountries.impressions}</TableCell>
-                          <TableCell>{formatCurrency(sumTotalCountries.activeViewValue)}</TableCell>
-                          <TableCell>{formatCurrency(sumTotalCountries.profit)}</TableCell>
-                          <TableCell>{Number(sumTotalCountries.roi.toFixed(2))}%</TableCell>
+                          <TableCell>{formatCurrency(row.cpc)}</TableCell>
+                          <TableCell>{formatPercentage(row.ctr)}</TableCell>
+                          <TableCell>{formatCurrency(row.ecpm)}</TableCell>
+                          <TableCell>{row.impressions}</TableCell>
+                          <TableCell>{formatCurrency(row.activeViewValue)}</TableCell>
+                          <TableCell>{formatCurrency(row.profit)}</TableCell>
+                          <TableCell>{Number(row.roi.toFixed(2))}%</TableCell>
                         </TableRow>
                         {Number(expandedMainRowId) === Number(row.id) && (
                           <TableRow>
