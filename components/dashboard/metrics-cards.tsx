@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { calculateMetrics, type CampaignData } from '@/lib/mock-data';
+
 import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
 import {
   Eye,
@@ -15,15 +15,11 @@ import {
 } from 'lucide-react';
 
 interface MetricsCardsProps {
-  data: CampaignData[];
+  data: any[];
   hideCostMetrics?: boolean;
 }
 
 export default function MetricsCards({ data, hideCostMetrics }: MetricsCardsProps) {
-  console.log("data in MetricsCards", data)
-  const metrics = calculateMetrics(data);
-  console.log("hideCostMetrics", hideCostMetrics)
-  
   const cards =  data.map((metrics) => {
         return {
           key: metrics.key,
