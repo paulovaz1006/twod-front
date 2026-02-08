@@ -67,7 +67,7 @@ import {
   ChevronsRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiService } from '@/lib/api';
+import { apiService, type TicketItem } from '@/lib/api';
 import { usePermissions } from '@/hooks/user-permissions';
 
 interface TicketData {
@@ -108,19 +108,6 @@ interface TicketEditFormData {
 interface TicketTypeItem {
   id: number | string;
   name: string;
-}
-
-interface TicketApiItem {
-  id: string;
-  title: string;
-  description: string;
-  status_id: number;
-  user_id_created: string;
-  user_name?: string;
-  type_id: number;
-  type_name?: string;
-  created_at: string;
-  updated_at?: string;
 }
 
 export default function TicketsPage() {
@@ -166,7 +153,7 @@ export default function TicketsPage() {
     return 'pendente';
   };
 
-  const mapApiTicketToUi = (ticket: TicketApiItem): TicketData => {
+  const mapApiTicketToUi = (ticket: TicketItem): TicketData => {
     console.log("ticket", ticket)
     return {
     id: ticket.id,
@@ -191,9 +178,7 @@ export default function TicketsPage() {
           apiService.getTickets(),
           apiService.getTicketTypes(),
         ]);
-        const mapped = (ticketsResponse as TicketApiItem[]).map(
-          mapApiTicketToUi
-        );
+        const mapped = ticketsResponse.map(mapApiTicketToUi);
         setTickets(mapped);
         setFilteredTickets(mapped);
         setTicketTypes(typesResponse as TicketTypeItem[]);
@@ -290,7 +275,7 @@ export default function TicketsPage() {
         typeId: formData.type,
       });
 
-      const mappedTicket = mapApiTicketToUi(newTicket as TicketApiItem);
+      const mappedTicket = mapApiTicketToUi(newTicket as TicketItem);
       setTickets((prev) => [mappedTicket, ...prev]);
       setFormData({ type: '', title: '', description: '' });
       toast.success('Ticket criado com sucesso!');
@@ -345,7 +330,7 @@ export default function TicketsPage() {
         typeId: editForm.typeId,
       });
 
-      const mapped = mapApiTicketToUi(updated as TicketApiItem);
+      const mapped = mapApiTicketToUi(updated as TicketItem);
       setTickets((prev) =>
         prev.map((item) => (item.id === mapped.id ? mapped : item))
       );

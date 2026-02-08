@@ -120,11 +120,13 @@ export interface TicketItem {
   id: string;
   title: string;
   description: string;
-  statusId: number;
-  userIdCreated: string;
-  typeId: number;
-  createdAt: string;
-  updatedAt: string;
+  status_id: number;
+  user_id_created: string;
+  user_name?: string;
+  type_id: number;
+  type_name?: string;
+  created_at: string;
+  updated_at?: string;
 }
 
 export interface TicketTypeItem {
