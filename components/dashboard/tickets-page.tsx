@@ -42,6 +42,13 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   Search,
   Plus,
   MoreHorizontal,
@@ -60,6 +67,8 @@ import {
   ChevronsRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiService } from '@/lib/api';
+import { usePermissions } from '@/hooks/user-permissions';
 
 interface TicketData {
   id: string;
@@ -69,16 +78,18 @@ interface TicketData {
     name: string;
     avatar?: string;
   };
-  responsible: {
-    id: string;
-    name: string;
-    avatar?: string;
-  };
-  type: 'problema' | 'sugestao' | 'novidade';
+  type:
+    | 'problema'
+    | 'sugestao'
+    | 'Em progresso'
+    | 'Agurdando análise'
+    | 'Fechado'
+    | 'Nao identificado';
+  typeId: number;
   title: string;
   description: string;
   status: 'finalizado' | 'pendente';
-  priority: 'normal' | 'alta' | 'baixa';
+  statusId: number;
 }
 
 interface TicketFormData {
@@ -87,8 +98,35 @@ interface TicketFormData {
   description: string;
 }
 
+interface TicketEditFormData {
+  typeId: string;
+  statusId: string;
+  title: string;
+  description: string;
+}
+
+interface TicketTypeItem {
+  id: number | string;
+  name: string;
+}
+
+interface TicketApiItem {
+  id: string;
+  title: string;
+  description: string;
+  status_id: number;
+  user_id_created: string;
+  user_name?: string;
+  type_id: number;
+  type_name?: string;
+  created_at: string;
+  updated_at?: string;
+}
+
 export default function TicketsPage() {
   const { user } = useAuth();
+  const { hasPermission } = usePermissions();
+  const isAdmin = hasPermission('tickets', 'update', 'admin');
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -97,6 +135,15 @@ export default function TicketsPage() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [tickets, setTickets] = useState<TicketData[]>([]);
   const [filteredTickets, setFilteredTickets] = useState<TicketData[]>([]);
+  const [ticketTypes, setTicketTypes] = useState<TicketTypeItem[]>([]);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<TicketEditFormData>({
+    typeId: '',
+    statusId: '1',
+    title: '',
+    description: '',
+  });
 
   const [formData, setFormData] = useState<TicketFormData>({
     type: '',
@@ -104,177 +151,61 @@ export default function TicketsPage() {
     description: '',
   });
 
-  // Mock tickets data
-  const mockTickets: TicketData[] = [
-    {
-      id: 'TK001',
-      date: '2024-12-15',
-      reportedBy: {
-        id: '1',
-        name: 'João Silva',
-        avatar: '',
-      },
-      responsible: {
-        id: '2',
-        name: 'Maria Santos',
-        avatar: '',
-      },
-      type: 'problema',
-      title: 'Erro no carregamento de relatórios',
-      description:
-        'Os relatórios não estão carregando corretamente na página principal.',
-      status: 'pendente',
-      priority: 'alta',
+  const mapTypeIdToType = (typeId: number): TicketData['type'] => {
+    console.log(typeId)
+    if (typeId === 1) return 'problema';
+    if (typeId === 2) return 'sugestao';
+    if (typeId === 3) return 'Em progresso';
+    if (typeId === 4) return 'Agurdando análise';
+    if (typeId === 5) return 'Fechado';
+    return 'Nao identificado';
+  };
+
+  const mapStatusIdToStatus = (statusId: number): TicketData['status'] => {
+    if (statusId === 2) return 'finalizado';
+    return 'pendente';
+  };
+
+  const mapApiTicketToUi = (ticket: TicketApiItem): TicketData => {
+    console.log("ticket", ticket)
+    return {
+    id: ticket.id,
+    date: ticket.created_at,
+    reportedBy: {
+      id: ticket.user_id_created,
+      name: ticket.user_name || `Usuario ${ticket.user_id_created}`,
     },
-    {
-      id: 'TK002',
-      date: '2024-12-14',
-      reportedBy: {
-        id: '3',
-        name: 'Pedro Costa',
-        avatar: '',
-      },
-      responsible: {
-        id: '1',
-        name: 'João Silva',
-        avatar: '',
-      },
-      type: 'sugestao',
-      title: 'Melhorar filtros de campanhas',
-      description:
-        'Seria interessante adicionar mais opções de filtro na página de campanhas.',
-      status: 'finalizado',
-      priority: 'normal',
-    },
-    {
-      id: 'TK003',
-      date: '2024-12-13',
-      reportedBy: {
-        id: '2',
-        name: 'Maria Santos',
-        avatar: '',
-      },
-      responsible: {
-        id: '3',
-        name: 'Pedro Costa',
-        avatar: '',
-      },
-      type: 'novidade',
-      title: 'Nova funcionalidade de exportação',
-      description:
-        'Implementar exportação de dados em formato Excel para todos os relatórios.',
-      status: 'pendente',
-      priority: 'baixa',
-    },
-    {
-      id: 'TK004',
-      date: '2024-12-12',
-      reportedBy: {
-        id: '1',
-        name: 'João Silva',
-        avatar: '',
-      },
-      responsible: {
-        id: '2',
-        name: 'Maria Santos',
-        avatar: '',
-      },
-      type: 'problema',
-      title: 'Dashboard lento para carregar',
-      description:
-        'O dashboard principal está demorando muito para carregar os dados.',
-      status: 'finalizado',
-      priority: 'alta',
-    },
-    {
-      id: 'TK005',
-      date: '2024-12-11',
-      reportedBy: {
-        id: '3',
-        name: 'Pedro Costa',
-        avatar: '',
-      },
-      responsible: {
-        id: '1',
-        name: 'João Silva',
-        avatar: '',
-      },
-      type: 'sugestao',
-      title: 'Adicionar tema escuro',
-      description:
-        'Implementar opção de tema escuro para melhor experiência do usuário.',
-      status: 'pendente',
-      priority: 'normal',
-    },
-    {
-      id: 'TK006',
-      date: '2024-12-10',
-      reportedBy: {
-        id: '2',
-        name: 'Maria Santos',
-        avatar: '',
-      },
-      responsible: {
-        id: '3',
-        name: 'Pedro Costa',
-        avatar: '',
-      },
-      type: 'problema',
-      title: 'Erro ao salvar configurações',
-      description:
-        'As configurações do usuário não estão sendo salvas corretamente.',
-      status: 'finalizado',
-      priority: 'alta',
-    },
-    {
-      id: 'TK007',
-      date: '2024-12-09',
-      reportedBy: {
-        id: '1',
-        name: 'João Silva',
-        avatar: '',
-      },
-      responsible: {
-        id: '2',
-        name: 'Maria Santos',
-        avatar: '',
-      },
-      type: 'novidade',
-      title: 'Integração com WhatsApp',
-      description:
-        'Adicionar integração com WhatsApp Business para notificações.',
-      status: 'pendente',
-      priority: 'baixa',
-    },
-    {
-      id: 'TK008',
-      date: '2024-12-08',
-      reportedBy: {
-        id: '3',
-        name: 'Pedro Costa',
-        avatar: '',
-      },
-      responsible: {
-        id: '1',
-        name: 'João Silva',
-        avatar: '',
-      },
-      type: 'sugestao',
-      title: 'Melhorar navegação mobile',
-      description:
-        'A navegação no mobile pode ser melhorada para facilitar o uso.',
-      status: 'finalizado',
-      priority: 'normal',
-    },
-  ];
+    type: mapTypeIdToType(ticket.type_id),
+    typeId: ticket.type_id,
+    title: ticket.title,
+    description: ticket.description,
+    status: mapStatusIdToStatus(ticket.status_id),
+    statusId: ticket.status_id,
+  }};
 
   useEffect(() => {
-    // Simulate loading
-    setTimeout(() => {
-      setTickets(mockTickets);
-      setFilteredTickets(mockTickets);
-      setLoading(false);
-    }, 1000);
+    const loadTickets = async () => {
+      try {
+        setLoading(true);
+        const [ticketsResponse, typesResponse] = await Promise.all([
+          apiService.getTickets(),
+          apiService.getTicketTypes(),
+        ]);
+        const mapped = (ticketsResponse as TicketApiItem[]).map(
+          mapApiTicketToUi
+        );
+        setTickets(mapped);
+        setFilteredTickets(mapped);
+        setTicketTypes(typesResponse as TicketTypeItem[]);
+      } catch (error) {
+        console.error('Erro ao buscar tickets:', error);
+        toast.error('Erro ao carregar tickets');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadTickets();
   }, []);
 
   useEffect(() => {
@@ -284,8 +215,7 @@ export default function TicketsPage() {
         ticket.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
         ticket.reportedBy.name
           .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        ticket.responsible.name.toLowerCase().includes(searchTerm.toLowerCase())
+          .includes(searchTerm.toLowerCase())
     );
 
     // Sort the filtered tickets
@@ -344,7 +274,7 @@ export default function TicketsPage() {
     return <ArrowUpDown className="w-3 h-3" />;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.type || !formData.title || !formData.description) {
@@ -352,38 +282,80 @@ export default function TicketsPage() {
       return;
     }
 
-    const newTicket: TicketData = {
-      id: `TK${String(tickets.length + 1).padStart(3, '0')}`,
-      date: new Date().toISOString().split('T')[0],
-      reportedBy: {
-        id: user?.id || '1',
-        name: user?.name || 'Usuário',
-        avatar: user?.avatar,
-      },
-      responsible: {
-        id: '1',
-        name: 'João Silva',
-        avatar: '',
-      },
-      type: formData.type as 'problema' | 'sugestao' | 'novidade',
-      title: formData.title,
-      description: formData.description,
-      status: 'pendente',
-      priority: 'normal',
-    };
+    try {
+      const newTicket = await apiService.createTicket({
+        title: formData.title,
+        description: formData.description,
+        statusId: '1',
+        typeId: formData.type,
+      });
 
-    setTickets((prev) => [newTicket, ...prev]);
-    setFormData({ type: '', title: '', description: '' });
-    toast.success('Ticket criado com sucesso!');
+      const mappedTicket = mapApiTicketToUi(newTicket as TicketApiItem);
+      setTickets((prev) => [mappedTicket, ...prev]);
+      setFormData({ type: '', title: '', description: '' });
+      toast.success('Ticket criado com sucesso!');
+    } catch (error) {
+      console.error('Erro ao criar ticket:', error);
+      toast.error('Erro ao criar ticket');
+    }
   };
 
   const handleDelete = (ticketId: string) => {
-    setTickets((prev) => prev.filter((ticket) => ticket.id !== ticketId));
-    toast.success('Ticket excluído com sucesso!');
+    const deleteTicket = async () => {
+      try {
+        await apiService.deleteTicket(ticketId);
+        setTickets((prev) => prev.filter((ticket) => ticket.id !== ticketId));
+        toast.success('Ticket excluído com sucesso!');
+      } catch (error) {
+        console.error('Erro ao excluir ticket:', error);
+        toast.error('Erro ao excluir ticket');
+      }
+    };
+
+    deleteTicket();
   };
 
   const handleEdit = (ticketId: string) => {
-    toast.info(`Editando ticket ${ticketId}`);
+    if (!isAdmin) return;
+    const ticket = tickets.find((item) => item.id === ticketId);
+    if (!ticket) return;
+
+    setEditingTicketId(ticketId);
+    setEditForm({
+      typeId: String(ticket.typeId),
+      statusId: String(ticket.statusId),
+      title: ticket.title,
+      description: ticket.description,
+    });
+    setIsEditOpen(true);
+  };
+
+  const handleUpdateTicket = async () => {
+    if (!editingTicketId) return;
+    if (!editForm.typeId || !editForm.title || !editForm.description) {
+      toast.error('Preencha todos os campos obrigatorios');
+      return;
+    }
+
+    try {
+      const updated = await apiService.updateTicket(editingTicketId, {
+        title: editForm.title,
+        description: editForm.description,
+        statusId: editForm.statusId,
+        typeId: editForm.typeId,
+      });
+
+      const mapped = mapApiTicketToUi(updated as TicketApiItem);
+      setTickets((prev) =>
+        prev.map((item) => (item.id === mapped.id ? mapped : item))
+      );
+      setIsEditOpen(false);
+      setEditingTicketId(null);
+      toast.success('Ticket atualizado com sucesso!');
+    } catch (error) {
+      console.error('Erro ao atualizar ticket:', error);
+      toast.error('Erro ao atualizar ticket');
+    }
   };
 
   const getInitials = (name: string) => {
@@ -400,8 +372,6 @@ export default function TicketsPage() {
         return <AlertCircle className="w-4 h-4" />;
       case 'sugestao':
         return <Lightbulb className="w-4 h-4" />;
-      case 'novidade':
-        return <Star className="w-4 h-4" />;
       default:
         return <Ticket className="w-4 h-4" />;
     }
@@ -413,8 +383,6 @@ export default function TicketsPage() {
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       case 'sugestao':
         return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-      case 'novidade':
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
       default:
         return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
     }
@@ -426,11 +394,16 @@ export default function TicketsPage() {
         return 'Problema';
       case 'sugestao':
         return 'Sugestão';
-      case 'novidade':
-        return 'Novidade';
       default:
         return type;
     }
+  };
+
+  const getTypeLabelById = (typeId: string) => {
+    if (typeId === '1') return 'Problema';
+    if (typeId === '2') return 'Sugestao';
+    const type = ticketTypes.find((item) => String(item.id) === typeId);
+    return type?.name || 'Tipo';
   };
 
   const getStatusColor = (status: string) => {
@@ -455,31 +428,6 @@ export default function TicketsPage() {
     }
   };
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'alta':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
-      case 'normal':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-      case 'baixa':
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
-    }
-  };
-
-  const getPriorityLabel = (priority: string) => {
-    switch (priority) {
-      case 'alta':
-        return 'Alta';
-      case 'normal':
-        return 'Normal';
-      case 'baixa':
-        return 'Baixa';
-      default:
-        return priority;
-    }
-  };
 
   // Pagination calculations
   const totalItems = filteredTickets.length;
@@ -654,24 +602,20 @@ export default function TicketsPage() {
                     <SelectValue placeholder="Selecione o tipo" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="problema">
-                      <div className="flex items-center space-x-2">
-                        <AlertCircle className="w-4 h-4 text-red-600" />
-                        <span>Problema</span>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="sugestao">
-                      <div className="flex items-center space-x-2">
-                        <Lightbulb className="w-4 h-4 text-blue-600" />
-                        <span>Sugestão</span>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="novidade">
-                      <div className="flex items-center space-x-2">
-                        <Star className="w-4 h-4 text-green-600" />
-                        <span>Novidade</span>
-                      </div>
-                    </SelectItem>
+                    {ticketTypes.map((type) => (
+                      <SelectItem key={type.id} value={String(type.id)}>
+                        <div className="flex items-center space-x-2">
+                          {String(type.id) === '1' ? (
+                            <AlertCircle className="w-4 h-4 text-red-600" />
+                          ) : String(type.id) === '2' ? (
+                            <Lightbulb className="w-4 h-4 text-blue-600" />
+                          ) : (
+                            <Star className="w-4 h-4 text-green-600" />
+                          )}
+                          <span>{type.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -754,15 +698,6 @@ export default function TicketsPage() {
                   </TableHead>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('responsible')}
-                  >
-                    <div className="flex items-center space-x-1">
-                      <span>Responsável</span>
-                      {getSortIcon('responsible')}
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('type')}
                   >
                     <div className="flex items-center space-x-1">
@@ -779,15 +714,6 @@ export default function TicketsPage() {
                     <div className="flex items-center space-x-1">
                       <span>Status</span>
                       {getSortIcon('status')}
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('priority')}
-                  >
-                    <div className="flex items-center space-x-1">
-                      <span>Prioridade</span>
-                      {getSortIcon('priority')}
                     </div>
                   </TableHead>
                   <TableHead className="w-[100px]">Ação</TableHead>
@@ -816,22 +742,6 @@ export default function TicketsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Avatar className="h-8 w-8">
-                          <AvatarImage
-                            src={ticket.responsible.avatar}
-                            alt={ticket.responsible.name}
-                          />
-                          <AvatarFallback className="text-xs">
-                            {getInitials(ticket.responsible.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm font-medium">
-                          {ticket.responsible.name}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
                       <Badge className={getTypeColor(ticket.type)}>
                         <div className="flex items-center space-x-1">
                           {getTypeIcon(ticket.type)}
@@ -856,11 +766,6 @@ export default function TicketsPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge className={getPriorityColor(ticket.priority)}>
-                        {getPriorityLabel(ticket.priority)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm">
@@ -868,43 +773,49 @@ export default function TicketsPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => handleEdit(ticket.id)}
-                          >
-                            <Edit className="mr-2 h-4 w-4" />
-                            Editar
-                          </DropdownMenuItem>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <DropdownMenuItem
-                                onSelect={(e) => e.preventDefault()}
-                                className="text-red-600"
-                              >
-                                <Trash className="mr-2 h-4 w-4" />
-                                Excluir
-                              </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>
-                                  Excluir Ticket
-                                </AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Tem certeza que deseja excluir o ticket "
-                                  {ticket.title}"? Esta ação não pode ser
-                                  desfeita.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => handleDelete(ticket.id)}
+                          {isAdmin ? (
+                            <DropdownMenuItem
+                              onClick={() => handleEdit(ticket.id)}
+                            >
+                              <Edit className="mr-2 h-4 w-4" />
+                              Editar
+                            </DropdownMenuItem>
+                          ) : null}
+                          {!isAdmin ? (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <DropdownMenuItem
+                                  onSelect={(e) => e.preventDefault()}
+                                  className="text-red-600"
                                 >
+                                  <Trash className="mr-2 h-4 w-4" />
                                   Excluir
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+                                </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>
+                                    Excluir Ticket
+                                  </AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Tem certeza que deseja excluir o ticket{' '}
+                                    {ticket.title}? Esta ação não pode ser
+                                    desfeita.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>
+                                    Cancelar
+                                  </AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleDelete(ticket.id)}
+                                  >
+                                    Excluir
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          ) : null}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -918,6 +829,88 @@ export default function TicketsPage() {
           {renderPagination()}
         </CardContent>
       </Card>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Ticket</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* <div className="space-y-2">
+              <Label>Tipo</Label>
+              <Select
+                value={editForm.typeId}
+                onValueChange={(value) =>
+                  setEditForm((prev) => ({ ...prev, typeId: value }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o tipo">
+                    {editForm.typeId
+                      ? getTypeLabelById(editForm.typeId)
+                      : 'Selecione o tipo'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {ticketTypes.map((type) => (
+                    <SelectItem key={type.id} value={String(type.id)}>
+                      {type.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div> */}
+
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Select
+                value={editForm.statusId}
+                onValueChange={(value) =>
+                  setEditForm((prev) => ({ ...prev, statusId: value }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Pendente</SelectItem>
+                  <SelectItem value="2">Finalizado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* <div className="space-y-2">
+              <Label>Titulo</Label>
+              <Input
+                value={editForm.title}
+                onChange={(e) =>
+                  setEditForm((prev) => ({ ...prev, title: e.target.value }))
+                }
+              />
+            </div> */}
+
+            {/* <div className="space-y-2">
+              <Label>Descricao</Label>
+              <Textarea
+                value={editForm.description}
+                onChange={(e) =>
+                  setEditForm((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
+                rows={4}
+              />
+            </div> */}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={handleUpdateTicket}>Salvar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

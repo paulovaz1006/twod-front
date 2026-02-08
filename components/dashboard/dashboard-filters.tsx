@@ -15,8 +15,9 @@ import {
 import { Label } from '@/components/ui/label';
 import { Filter, RefreshCw } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
-import { type CampaignData } from '@/lib/mock-data';
+
 import { subDays } from 'date-fns';
+import { CampaignData } from '@/lib/mock-data';
 
 interface DashboardFiltersProps {
   data: CampaignData[];

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { type CampaignData } from '@/lib/mock-data';
+import { CampaignData } from '@/lib/mock-data';
 import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
 import { apiService } from '@/lib/api';
 import { subDays } from 'date-fns';

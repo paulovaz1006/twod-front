@@ -61,8 +61,9 @@ import {
   getStatusColor,
   getChannelColor,
 } from '@/lib/utils';
-import { type CampaignData } from '@/lib/mock-data';
+
 import { toast } from 'sonner';
+import { CampaignData } from '@/lib/mock-data';
 
 interface CampaignDetailsProps {
   campaignId: string;

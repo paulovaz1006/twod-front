@@ -109,6 +109,29 @@ export interface CampaignMetric {
   countriesTotals: number;
 }
 
+export interface TicketPayload {
+  title: string;
+  description: string;
+  statusId: string;
+  typeId: string;
+}
+
+export interface TicketItem {
+  id: string;
+  title: string;
+  description: string;
+  statusId: number;
+  userIdCreated: string;
+  typeId: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TicketTypeItem {
+  id: number | string;
+  name: string;
+}
+
 class ApiService {
   private baseURL: string;
   private token: string | null = null;
@@ -296,6 +319,58 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     })
 
     return this.handleResponse<any[]>(response)
+  }
+
+  async getTickets(): Promise<TicketItem[]> {
+    const url = `${this.baseURL}/ticket/list`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<TicketItem[]>(response);
+  }
+
+  async getTicketTypes(): Promise<TicketTypeItem[]> {
+    const url = `${this.baseURL}/ticket/list-types`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<TicketTypeItem[]>(response);
+  }
+
+  async createTicket(payload: TicketPayload): Promise<TicketItem> {
+    const url = `${this.baseURL}/ticket`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+
+    return this.handleResponse<TicketItem>(response);
+  }
+
+  async updateTicket(id: string, payload: Partial<TicketPayload>): Promise<TicketItem> {
+    const url = `${this.baseURL}/ticket/${id}`;
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+
+    return this.handleResponse<TicketItem>(response);
+  }
+
+  async deleteTicket(id: string): Promise<void> {
+    const url = `${this.baseURL}/ticket/${id}`;
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+
+    await this.handleResponse(response);
   }
 
 
