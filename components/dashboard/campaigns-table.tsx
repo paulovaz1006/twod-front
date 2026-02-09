@@ -66,6 +66,9 @@ export default function CampaignsTable() {
 
   // Helper function to calculate activeViewValue from countries
   const calculateActiveViewValue = (campaign: CampaignMetric): number => {
+    if (typeof campaign.activeViewValue === 'number') {
+      return campaign.activeViewValue;
+    }
     if (!campaign.countries || campaign.countries.length === 0) return 0;
     return campaign.countries.reduce(
       (sum, country) => sum + (Number(country.activeViewValue) || 0),
@@ -93,7 +96,8 @@ export default function CampaignsTable() {
         setError(null);
         loadingRef.current = true;
 
-        const data = await getCampaignMetrics();
+        const response = await getCampaignMetrics();
+        const data = response.data || [];
         setCampaignData(data);
         setFilteredData(data);
       } catch (err) {

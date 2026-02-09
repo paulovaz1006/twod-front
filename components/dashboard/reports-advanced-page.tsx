@@ -118,7 +118,7 @@ interface CountryData {
   impressions: number;
   profit: number;
   roi: number;
-  activeViewValue: number;
+  activeViewValue?: number;
 }
 
 interface ReportData {
@@ -173,6 +173,12 @@ export default function ReportsAdvancedPage() {
   const { rates: currencyRates, loading: currencyLoading } = useCurrency();
   const [loading, setLoading] = useState(true);
   const [postIdSelected, setPostIdSelected] = useState('');
+  const [summaryTotals, setSummaryTotals] = useState({
+    totalInvestment: 0,
+    totalRevenue: 0,
+    profitManager: 0,
+    profit:0,
+  })
 
   const [refreshing, setRefreshing] = useState(false);
 
@@ -343,11 +349,17 @@ export default function ReportsAdvancedPage() {
       }
       setError(null);
       if (siteSelected.trim() !== '') {
-        const data = await apiService.getCampaignMetrics(
+        const response = await apiService.getCampaignMetrics(
           siteSelected,
           dateRange,
         );
-        setApiData(data);
+        setApiData(response.data || []);
+        setSummaryTotals({
+          totalInvestment: response.summary?.totalInvestment || 0,
+          totalRevenue: response.summary?.totalRevenue || 0,
+          profitManager: response.summary?.profitManager || 0,
+          profit: response.summary?.profit || 0,
+        });
         setSiteSelected(siteSelected);
       }
       setDataLoaded(true);
@@ -452,10 +464,13 @@ export default function ReportsAdvancedPage() {
   ): ReportData[] => {
     return apiData.map((campaign, index) => {
       // Calcula o total de activeViewValue dos países
-      const totalActiveViewValue = campaign.countries.reduce(
-        (sum, country) => sum + toNumber(country.activeViewValue),
-        0
-      );
+      const totalActiveViewValue =
+        typeof campaign.activeViewValue === 'number'
+          ? campaign.activeViewValue
+          : campaign.countries.reduce(
+              (sum, country) => sum + toNumber(country.activeViewValue),
+              0
+            );
 
       return {
         id: campaign.id,
@@ -693,8 +708,14 @@ export default function ReportsAdvancedPage() {
 
     // Handle special case for activeViewValue (calculated value)
     if (sortColumn === 'activeViewValue') {
-      const calcActiveViewA = calcInfoCountriesTotal(a.countries).activeViewValue;
-      const calcActiveViewB = calcInfoCountriesTotal(b.countries).activeViewValue;
+      const calcActiveViewA =
+        typeof a.activeViewValue === 'number'
+          ? a.activeViewValue
+          : calcInfoCountriesTotal(a.countries).activeViewValue;
+      const calcActiveViewB =
+        typeof b.activeViewValue === 'number'
+          ? b.activeViewValue
+          : calcInfoCountriesTotal(b.countries).activeViewValue;
       aValue = calcActiveViewA;
       bValue = calcActiveViewB;
     } else if (sortColumn === 'profit') {
@@ -826,23 +847,24 @@ export default function ReportsAdvancedPage() {
   };
   
   // Calculate summary totals from filtered and sorted data
-  const summaryTotals = useMemo(() => {
-    let totalRevenue = 0;
-    let totalInvestment = 0;
+  // const summaryTotals = useMemo(() => {
+  //   let totalRevenue = 0;
+  //   let totalInvestment = 0;
 
-    sortedData.forEach((item) => {
-      // Calcular totais baseado nos countries de cada item
-      const countriesTotals = calculateCountriesTotals(item.countries);
-      totalRevenue += countriesTotals.totalRevenue || 0;
-      totalInvestment += countriesTotals.totalInvestment || 0;
-    });
+  //   sortedData.forEach((item) => {
+  //     // Calcular totais baseado nos countries de cada item
+  //     const countriesTotals = calculateCountriesTotals(item.countries);
+  //     totalRevenue += countriesTotals.totalRevenue || 0;
+  //     totalInvestment += countriesTotals.totalInvestment || 0;
+  //   });
 
-    return {
-      totalInvestment,
-      totalRevenue,
-      profit: (totalRevenue - totalInvestment) - totalRevenue * 0.1, // Subtraindo 10% do totalRevenue
-    };
-  }, [sortedData]);
+  //   return {
+  //     totalInvestment,
+  //     totalRevenue,
+  //     profiteManager: 0,
+  //     profit: (totalRevenue - totalInvestment) - totalRevenue * 0.1, // Subtraindo 10% do totalRevenue
+  //   };
+  // }, [sortedData]);
 
   // Current data for display (infinite scroll)
   const currentData = sortedData.slice(0, displayedItems);
@@ -943,11 +965,17 @@ export default function ReportsAdvancedPage() {
       
       try {
 
-        const data = await apiService.getCampaignMetrics(
+        const response = await apiService.getCampaignMetrics(
           siteSelected,
           range,
         );
-        setApiData(data);
+        setApiData(response.data || []);
+        setSummaryTotals({
+          totalInvestment: response.summary?.totalInvestment || 0,
+          totalRevenue: response.summary?.totalRevenue || 0,
+          profitManager: response.summary?.profitManager || 0,
+          profit: response.summary?.profit || 0,
+        });
         setDataLoaded(true);
       } catch (err) {
         setError('Erro ao carregar dados das campanhas');
@@ -1616,8 +1644,7 @@ export default function ReportsAdvancedPage() {
           <CardTitle>Resumo Geral</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
-            {/* Card 1: Total Investment */}
+          <div className="grid gap-4 md:grid-cols-4">
             <Card className="metric-card hover:shadow-lg transition-all duration-200">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -1631,8 +1658,6 @@ export default function ReportsAdvancedPage() {
                 </div>
               </CardContent>
             </Card>
-
-            {/* Card 2: Total Revenue */}
             <Card className="metric-card hover:shadow-lg transition-all duration-200">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -1646,8 +1671,6 @@ export default function ReportsAdvancedPage() {
                 </div>
               </CardContent>
             </Card>
-
-            {/* Card 3: Profit */}
             <Card className="metric-card hover:shadow-lg transition-all duration-200">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -1664,6 +1687,19 @@ export default function ReportsAdvancedPage() {
                   }`}
                 >
                   {formatCurrency(Number(summaryTotals.profit))}
+                </div>
+              </CardContent>
+            </Card>
+             <Card className="metric-card hover:shadow-lg transition-all duration-200">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Lucro do Gestor
+                </CardTitle>
+                <Receipt className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">
+                  {formatCurrency(Number(summaryTotals.profitManager))}
                 </div>
               </CardContent>
             </Card>

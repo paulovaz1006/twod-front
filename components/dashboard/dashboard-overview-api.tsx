@@ -31,9 +31,9 @@ export default function DashboardOverviewAPI() {
         setLoading(true);
         setError(null);
 
-        const data = await getCampaignMetrics();
+        const response = await getCampaignMetrics();
 
-        setCampaignData(data);
+        setCampaignData(response.data || []);
       } catch (err) {
         console.error('Error loading campaign data:', err);
         setError('Erro ao carregar dados das campanhas');

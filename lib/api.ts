@@ -75,7 +75,7 @@ interface CountryData {
   impressions: number;
   profit: number;
   roi: number;
-  activeViewValue: number;
+  activeViewValue?: number;
 }
 
 interface ReportData {
@@ -105,8 +105,21 @@ export interface CampaignMetric {
   cpc: number;
   roi: number;
   profit: number;
+  activeViewValue?: number;
   countries: CountryData[];
   countriesTotals: number;
+}
+
+export interface CampaignMetricsSummary {
+  totalRevenue: number;
+  totalInvestment: number;
+  profitManager: number;
+  profit: number;
+}
+
+export interface CampaignMetricsResponse {
+  data: CampaignMetric[];
+  summary: CampaignMetricsSummary;
 }
 
 export interface TicketPayload {
@@ -226,13 +239,13 @@ class ApiService {
 
   // Campaign endpoints
 
-async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignMetric[]> {
+async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignMetricsResponse> {
 
-  const from = dateRange.from
+  const from = dateRange?.from
     ? format(dateRange.from, 'yyyy-MM-dd')
     : undefined
 
-  const to = dateRange.to
+  const to = dateRange?.to
     ? format(dateRange.to, 'yyyy-MM-dd')
     : undefined
 
@@ -247,7 +260,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     headers: this.getHeaders(),
   })
 
-  return this.handleResponse<CampaignMetric[]>(response)
+  return this.handleResponse<CampaignMetricsResponse>(response)
 }
 
   async getDashboardCards(dateRange?: any, sites?: string[]): Promise<any[]> {
