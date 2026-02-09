@@ -438,6 +438,14 @@ export default function ReportsAdvancedPage() {
     );
   };
 
+  const toNumber = (value: unknown): number => {
+    if (value === null || value === undefined) return 0;
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+    const normalized = String(value).replace(',', '.');
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
   // Convert API data to ReportData format
   const convertApiDataToReportData = (
     apiData: CampaignMetric[]
@@ -445,7 +453,7 @@ export default function ReportsAdvancedPage() {
     return apiData.map((campaign, index) => {
       // Calcula o total de activeViewValue dos países
       const totalActiveViewValue = campaign.countries.reduce(
-        (sum, country) => sum + (Number(country.activeViewValue) || 0),
+        (sum, country) => sum + toNumber(country.activeViewValue),
         0
       );
 
@@ -667,7 +675,7 @@ export default function ReportsAdvancedPage() {
       totalInfosCountries.impressions += Number(country.impressions) || 0;
       totalInfosCountries.profit += Number(country.profit) || 0;
       totalInfosCountries.roi += Number(country.roi) || 0;
-      totalInfosCountries.activeViewValue += Number(country.activeViewValue) || 0;
+      totalInfosCountries.activeViewValue += toNumber(country.activeViewValue);
     }
 
     if (countries.length > 0) {
