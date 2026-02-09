@@ -2128,7 +2128,7 @@ export default function ReportsAdvancedPage() {
                                                 {data.impressions}
                                               </TableCell>
                                               <TableCell className="text-right text-purple-600 font-medium">
-                                                {formatCurrency(data.activeViewValue)}
+                                                {formatCurrency(data.activeViewValue ?? 0)}
                                               </TableCell>
                                               <TableCell className="text-right font-bold">
                                                 <span className={getProfitColor(data.profit || 0)}>
