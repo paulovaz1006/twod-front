@@ -100,6 +100,7 @@ import {
   Save,
   X,
   Facebook,
+  AlertCircle,
 } from 'lucide-react';
 import { format, addDays, subDays, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -124,6 +125,7 @@ interface CountryData {
 interface ReportData {
   id: string;
   url: string | undefined;
+  default_url?: string;
   segment: string;
   totalInvestment: number;
   totalInvestmentCountries: number;
@@ -475,6 +477,7 @@ export default function ReportsAdvancedPage() {
       return {
         id: campaign.id,
         url: campaign.url,
+        default_url: campaign.default_url,
         segment: campaign.segment,
         totalInvestment: campaign.totalInvestment,
         totalInvestmentCountries: campaign.totalInvestmentCountries,
@@ -1748,8 +1751,17 @@ export default function ReportsAdvancedPage() {
                         onClick={() => handleSort('url')}
                       >
                         <div className="flex items-center space-x-1">
-                          <span>URL</span>
+                          <span>URL Meta/Facebook</span>
                           {getSortIcon('url')}
+                        </div>
+                      </TableHead>
+                      <TableHead
+                        className="cursor-pointer hover:bg-muted/50 max-w-[200px]"
+                        onClick={() => handleSort('default_url')}
+                      >
+                        <div className="flex items-center space-x-1">
+                          <span>URL do Site</span>
+                          {getSortIcon('default_url')}
                         </div>
                       </TableHead>
                       <TableHead
@@ -1905,6 +1917,34 @@ export default function ReportsAdvancedPage() {
                               )}
                             </div>
                           </TableCell>
+                          <TableCell className="font-medium max-w-[200px] min-w-0">
+                            <div className="flex items-center gap-2">
+                              {row.default_url && row.default_url !== "Falha ao gerar URL" ? (
+                                <>
+                                  <Globe className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                  <a
+                                    href={row.default_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="truncate text-blue-600 hover:underline"
+                                    title={row.default_url}
+                                  >
+                                    {row.default_url}
+                                  </a>
+                                </>
+                              ) : row.default_url === "Falha ao gerar URL" ? (
+                                <>
+                                  <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
+                                  <span className="text-red-600">
+                                    Falha ao gerar URL
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell className="font-medium max-w-[150px] min-w-0">
                             <span
                               className="block truncate"
@@ -1949,7 +1989,7 @@ export default function ReportsAdvancedPage() {
                         </TableRow>
                         {Number(expandedMainRowId) === Number(row.id) && (
                           <TableRow>
-                            <TableCell colSpan={14} className="p-0">
+                            <TableCell colSpan={15} className="p-0">
                               <div className="border-t bg-muted/20 p-4 w-full overflow-hidden">
                                 <div className="mt-2 w-full overflow-hidden">
                                   <Table className="w-full">
