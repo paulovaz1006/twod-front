@@ -1747,7 +1747,7 @@ export default function ReportsAdvancedPage() {
                         </div>
                       </TableHead>
                       <TableHead
-                        className="cursor-pointer hover:bg-muted/50 max-w-[200px]"
+                        className="cursor-pointer hover:bg-muted/50 min-w-[200px] max-w-[200px] w-[200px]"
                         onClick={() => handleSort('url')}
                       >
                         <div className="flex items-center space-x-1">
@@ -1756,7 +1756,7 @@ export default function ReportsAdvancedPage() {
                         </div>
                       </TableHead>
                       <TableHead
-                        className="cursor-pointer hover:bg-muted/50 max-w-[200px]"
+                        className="cursor-pointer hover:bg-muted/50 min-w-[200px] max-w-[200px] w-[200px]"
                         onClick={() => handleSort('default_url')}
                       >
                         <div className="flex items-center space-x-1">
@@ -1887,7 +1887,7 @@ export default function ReportsAdvancedPage() {
                             )}
                             <span className="truncate">{row.id}</span>
                           </TableCell>
-                          <TableCell className="font-medium max-w-[200px] min-w-0">
+                          <TableCell className="font-medium min-w-[200px] max-w-[200px] w-[200px]">
                             <div className="flex items-center gap-2">
                               {isFacebookUrl(row.url) && row.url && (
                                 <button
@@ -1917,7 +1917,7 @@ export default function ReportsAdvancedPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="font-medium max-w-[200px] min-w-0">
+                          <TableCell className="font-medium min-w-[200px] max-w-[200px] w-[200px]">
                             <div className="flex items-center gap-2">
                               {row.default_url && row.default_url !== "Falha ao gerar URL" ? (
                                 <>
