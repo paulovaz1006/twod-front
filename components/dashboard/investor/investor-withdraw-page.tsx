@@ -157,7 +157,7 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
 
 
   // Validate required fields
-  if (!retiradaForm.bank || !retiradaForm.agency || !retiradaForm.account || !retiradaForm.pix || !retiradaForm.value || !retiradaForm.round_id) {
+  if (!retiradaForm.value || !retiradaForm.round_id) {
     alert('Por favor, preencha todos os campos obrigatórios para realizar a retirada.');
     return;
   }
@@ -567,7 +567,6 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
               setRetiradaForm(prev => ({ ...prev, bank: e.target.value }))
             }
             placeholder="Ex: Nubank, Bradesco..."
-            required
           />
         </div>
 
@@ -581,7 +580,6 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
               setRetiradaForm(prev => ({ ...prev, agency: e.target.value }))
             }
             placeholder="0001"
-            required
           />
         </div>
 
@@ -595,7 +593,6 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
               setRetiradaForm(prev => ({ ...prev, account: e.target.value }))
             }
             placeholder="123456-7"
-            required
           />
         </div>
 
@@ -609,7 +606,6 @@ const handleRetiradaSubmit = async (e: React.FormEvent) => {
               setRetiradaForm(prev => ({ ...prev, pix: e.target.value }))
             }
             placeholder="CPF, CNPJ, e-mail ou chave aleatória"
-            required
           />
         </div>
 
