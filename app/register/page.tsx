@@ -139,11 +139,6 @@ export default function UserRegister() {
       'confirmPassword',
       'cpf',
       'whatsapp',
-      'bank',
-      'agency',
-      'accountNumber',
-      'accountDigit',
-      'pixKey',
     ];
 
     for (let field of requiredFields) {
