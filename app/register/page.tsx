@@ -512,7 +512,7 @@ export default function UserRegister() {
             <CardContent className="space-y-6">
               <div className="grid gap-3 md:grid-cols-3">
                  <div className="space-y-2">
-                  <Label htmlFor="bank">Tipo de banco *</Label>
+                  <Label htmlFor="bank">Tipo de banco</Label>
                   <Select
                     value={infoToSave.bankType}
                     onValueChange={(value) => {
@@ -535,11 +535,11 @@ export default function UserRegister() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="bank">Banco *</Label>
+                  <Label htmlFor="bank">Banco</Label>
                   <Input id="bank" name="bank" value={infoToSave.bank} onChange={handleChange} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="agency">Agência *</Label>
+                  <Label htmlFor="agency">Agência</Label>
                   <Input id="agency" name="agency" value={infoToSave.agency} onChange={handleChange} maxLength={5} />
                 </div>
               </div>
@@ -547,15 +547,15 @@ export default function UserRegister() {
              <CardContent className="space-y-6">
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="space-y-2">
-                  <Label htmlFor="accountNumber">Número da Conta *</Label>
+                  <Label htmlFor="accountNumber">Número da Conta</Label>
                   <Input id="accountNumber" name="accountNumber" value={infoToSave.accountNumber} onChange={handleChange}  maxLength={10} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="accountDigit">Dígito da Conta *</Label>
+                  <Label htmlFor="accountDigit">Dígito da Conta</Label>
                   <Input id="accountDigit" name="accountDigit" value={infoToSave.accountDigit} onChange={handleChange}  maxLength={2} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="pixKey">Chave PIX *</Label>
+                  <Label htmlFor="pixKey">Chave PIX</Label>
                   <Input id="pixKey" name="pixKey" value={infoToSave.pixKey} onChange={handleChange} />
                 </div>
               </div>
