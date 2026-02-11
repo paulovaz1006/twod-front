@@ -100,11 +100,19 @@ import {
   Save,
   X,
   Facebook,
+  AlertCircle,
 } from 'lucide-react';
 import { format, addDays, subDays, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { formatCurrency, formatNumber, formatPercentage, isFacebookUrl, getPercentageColor, getProfitColor } from '@/lib/utils';
+import {
+  formatCurrency,
+  formatNumber,
+  formatPercentage,
+  isFacebookUrl,
+  getPercentageColor,
+  getProfitColor,
+} from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 
 interface CountryData {
@@ -124,6 +132,7 @@ interface CountryData {
 interface ReportData {
   id: string;
   url: string | undefined;
+  default_url?: string;
   segment: string;
   totalInvestment: number;
   totalInvestmentCountries: number;
@@ -177,8 +186,8 @@ export default function ReportsAdvancedPage() {
     totalInvestment: 0,
     totalRevenue: 0,
     profitManager: 0,
-    profit:0,
-  })
+    profit: 0,
+  });
 
   const [refreshing, setRefreshing] = useState(false);
 
@@ -197,18 +206,24 @@ export default function ReportsAdvancedPage() {
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [sortColumn, setSortColumn] = useState<keyof ReportData | 'activeViewValue'>('id');
+  const [sortColumn, setSortColumn] = useState<
+    keyof ReportData | 'activeViewValue'
+  >('id');
   const [hideZeros, setHideZeros] = useState(false);
   const [selectedRow, setSelectedRow] = useState<ReportData | null>(null);
   const [selectedMetric, setSelectedMetric] = useState<string>('');
   const [expandedMainRowId, setExpandedMainRowId] = useState<number | null>(
-    null
+    null,
   );
   const [expandedCountryId, setExpandedCountryId] = useState<string | null>(
-    null
+    null,
   );
-  const [countrySortColumn, setCountrySortColumn] = useState<'profit' | 'roi' | null>(null);
-  const [countrySortOrder, setCountrySortOrder] = useState<'asc' | 'desc'>('desc');
+  const [countrySortColumn, setCountrySortColumn] = useState<
+    'profit' | 'roi' | null
+  >(null);
+  const [countrySortOrder, setCountrySortOrder] = useState<'asc' | 'desc'>(
+    'desc',
+  );
   const [editingCountryId, setEditingCountryId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
@@ -270,7 +285,11 @@ export default function ReportsAdvancedPage() {
 
     // CTR e ROI já estão convertidos, então:
     { key: 'impressions', label: 'Impressões', formatter: formatters.number },
-    { key: 'activeViewValue', label: 'Active View', formatter: formatters.currency },
+    {
+      key: 'activeViewValue',
+      label: 'Active View',
+      formatter: formatters.currency,
+    },
   ];
 
   // Export columns for Countries sheet
@@ -280,14 +299,22 @@ export default function ReportsAdvancedPage() {
     { key: 'segment', label: 'Nicho', formatter: formatters.text },
     { key: 'country', label: 'País', formatter: formatters.text },
     { key: 'revenue', label: 'Receita', formatter: formatters.currency },
-    { key: 'investment', label: 'Investimento', formatter: formatters.currency },
+    {
+      key: 'investment',
+      label: 'Investimento',
+      formatter: formatters.currency,
+    },
     { key: 'impressions', label: 'Impressões', formatter: formatters.number },
     { key: 'cpc', label: 'CPC', formatter: formatters.currency },
     { key: 'ctr', label: 'CTR', formatter: formatters.percentage },
     { key: 'ecpm', label: 'eCPM', formatter: formatters.currency },
     { key: 'profit', label: 'Lucro', formatter: formatters.currency },
     { key: 'roi', label: 'ROI', formatter: formatters.currency },
-    { key: 'activeViewValue', label: 'Active View', formatter: formatters.currency },
+    {
+      key: 'activeViewValue',
+      label: 'Active View',
+      formatter: formatters.currency,
+    },
   ];
 
   const handleSelectFilter = async (range?: any, typeSelect?: string) => {
@@ -434,7 +461,7 @@ export default function ReportsAdvancedPage() {
         ecpm: c.ecpm,
         profit: c.profit,
         roi: c.roi,
-      }))
+      })),
     );
 
     exportToExcelSheets(
@@ -446,7 +473,7 @@ export default function ReportsAdvancedPage() {
         filename: 'relatorios.xlsx',
         includeTimestamp: true,
         useBrazilianFormat: true,
-      }
+      },
     );
   };
 
@@ -460,7 +487,7 @@ export default function ReportsAdvancedPage() {
 
   // Convert API data to ReportData format
   const convertApiDataToReportData = (
-    apiData: CampaignMetric[]
+    apiData: CampaignMetric[],
   ): ReportData[] => {
     return apiData.map((campaign, index) => {
       // Calcula o total de activeViewValue dos países
@@ -469,12 +496,13 @@ export default function ReportsAdvancedPage() {
           ? campaign.activeViewValue
           : campaign.countries.reduce(
               (sum, country) => sum + toNumber(country.activeViewValue),
-              0
+              0,
             );
 
       return {
         id: campaign.id,
         url: campaign.url,
+        default_url: campaign.default_url,
         segment: campaign.segment,
         totalInvestment: campaign.totalInvestment,
         totalInvestmentCountries: campaign.totalInvestmentCountries,
@@ -497,7 +525,7 @@ export default function ReportsAdvancedPage() {
 
   // Get unique projects from API data
   const uniqueProjects = Array.from(
-    new Set(apiData.map((campaign) => campaign.url).filter(Boolean))
+    new Set(apiData.map((campaign) => campaign.url).filter(Boolean)),
   ).sort();
 
   const mockCountries = [
@@ -531,7 +559,7 @@ export default function ReportsAdvancedPage() {
     try {
       const adsetId = '987654321'; // Você pode extrair isso do countryId ou passar como parâmetro
       const newValue = parseFloat(editingValue);
-      
+
       if (isNaN(newValue) || newValue < 0) {
         alert('Por favor, insira um valor válido');
         setIsSaving(false);
@@ -542,7 +570,7 @@ export default function ReportsAdvancedPage() {
 
       // Atualizar os dados locais
       await loadCampaignData(true);
-      
+
       setEditingCountryId(null);
       setEditingValue('');
     } catch (error) {
@@ -580,7 +608,7 @@ export default function ReportsAdvancedPage() {
   const generateChartData = (
     metric: string,
     value: number,
-    countryName?: string
+    countryName?: string,
   ): ChartData[] => {
     const mockDates = [
       '01/01',
@@ -608,7 +636,7 @@ export default function ReportsAdvancedPage() {
   };
 
   const generateDetailedTableData = (
-    selectedRow: ReportData | CountryData
+    selectedRow: ReportData | CountryData,
   ): DetailedTableData[] => {
     const data: DetailedTableData[] = [];
 
@@ -669,7 +697,7 @@ export default function ReportsAdvancedPage() {
         impressions: 0,
         profit: 0,
         roi: 0,
-        activeViewValue: 0
+        activeViewValue: 0,
       };
     }
 
@@ -680,7 +708,7 @@ export default function ReportsAdvancedPage() {
       impressions: 0,
       profit: 0,
       roi: 0,
-      activeViewValue: 0
+      activeViewValue: 0,
     };
 
     for (let country of countries) {
@@ -743,9 +771,10 @@ export default function ReportsAdvancedPage() {
 
     // Handle string values
     if (typeof aValue === 'string' && typeof bValue === 'string') {
-      const comparison = sortOrder === 'asc'
-        ? aValue.localeCompare(bValue)
-        : bValue.localeCompare(aValue);
+      const comparison =
+        sortOrder === 'asc'
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
       // If values are equal, use ID as tiebreaker
       if (comparison === 0) {
         return sortOrder === 'asc'
@@ -764,9 +793,10 @@ export default function ReportsAdvancedPage() {
     ) {
       // Use nome property if available
       if ('nome' in aValue && 'nome' in bValue) {
-        const comparison = sortOrder === 'asc'
-          ? (aValue.nome as string).localeCompare(bValue.nome as string)
-          : (bValue.nome as string).localeCompare(aValue.nome as string);
+        const comparison =
+          sortOrder === 'asc'
+            ? (aValue.nome as string).localeCompare(bValue.nome as string)
+            : (bValue.nome as string).localeCompare(aValue.nome as string);
         // If values are equal, use ID as tiebreaker
         if (comparison === 0) {
           return sortOrder === 'asc'
@@ -794,7 +824,6 @@ export default function ReportsAdvancedPage() {
     return comparison;
   });
 
-  
   // Função para calcular totais dos países
   const calculateCountriesTotals = (countries: any[]) => {
     if (!countries || countries.length === 0) {
@@ -806,33 +835,36 @@ export default function ReportsAdvancedPage() {
         avgEcpm: 0,
         totalImpressions: 0,
         totalProfit: 0,
-        avgRoi: 0
+        avgRoi: 0,
       };
     }
 
-    const totals = countries.reduce((acc, country) => {
-      acc.totalRevenue += country.revenue || 0;
-      acc.totalInvestment += country.investment || 0;
-      acc.totalImpressions += country.impressions || 0;
-      acc.totalProfit += country.profit || 0;
-      // Para médias, vamos somar para calcular depois
-      acc.cpcSum += country.cpc || 0;
-      acc.ctrSum += country.ctr || 0;
-      acc.ecpmSum += country.ecpm || 0;
-      acc.roiSum += country.roi || 0;
-      acc.count += 1;
-      return acc;
-    }, {
-      totalRevenue: 0,
-      totalInvestment: 0,
-      totalImpressions: 0,
-      totalProfit: 0,
-      cpcSum: 0,
-      ctrSum: 0,
-      ecpmSum: 0,
-      roiSum: 0,
-      count: 0
-    });
+    const totals = countries.reduce(
+      (acc, country) => {
+        acc.totalRevenue += country.revenue || 0;
+        acc.totalInvestment += country.investment || 0;
+        acc.totalImpressions += country.impressions || 0;
+        acc.totalProfit += country.profit || 0;
+        // Para médias, vamos somar para calcular depois
+        acc.cpcSum += country.cpc || 0;
+        acc.ctrSum += country.ctr || 0;
+        acc.ecpmSum += country.ecpm || 0;
+        acc.roiSum += country.roi || 0;
+        acc.count += 1;
+        return acc;
+      },
+      {
+        totalRevenue: 0,
+        totalInvestment: 0,
+        totalImpressions: 0,
+        totalProfit: 0,
+        cpcSum: 0,
+        ctrSum: 0,
+        ecpmSum: 0,
+        roiSum: 0,
+        count: 0,
+      },
+    );
 
     return {
       totalRevenue: totals.totalRevenue,
@@ -842,10 +874,10 @@ export default function ReportsAdvancedPage() {
       avgEcpm: totals.count > 0 ? totals.ecpmSum / totals.count : 0,
       totalImpressions: totals.totalImpressions,
       totalProfit: totals.totalProfit,
-      avgRoi: totals.count > 0 ? totals.roiSum / totals.count : 0
+      avgRoi: totals.count > 0 ? totals.roiSum / totals.count : 0,
     };
   };
-  
+
   // Calculate summary totals from filtered and sorted data
   // const summaryTotals = useMemo(() => {
   //   let totalRevenue = 0;
@@ -904,7 +936,7 @@ export default function ReportsAdvancedPage() {
         root: null,
         threshold: 0.1,
         rootMargin: '100px',
-      }
+      },
     );
 
     const currentTarget = observerTarget.current;
@@ -962,9 +994,8 @@ export default function ReportsAdvancedPage() {
       setIsLoading(true);
       setDisplayedItems(10);
       setDataLoaded(false);
-      
-      try {
 
+      try {
         const response = await apiService.getCampaignMetrics(
           siteSelected,
           range,
@@ -1169,34 +1200,35 @@ export default function ReportsAdvancedPage() {
     return <ArrowUpDown className="w-3 h-3 opacity-50" />;
   };
 
-  const getSortedCountries = React.useCallback((countries: CountryData[]) => {
-    if (!countrySortColumn) return countries;
-    
-    return [...countries].sort((a, b) => {
-      let aValue: number = 0;
-      let bValue: number = 0;
-      
-      if (countrySortColumn === 'profit') {
-        aValue = Number(a.profit) || 0;
-        bValue = Number(b.profit) || 0;
-      } else if (countrySortColumn === 'roi') {
-        aValue = Number(a.roi) || 0;
-        bValue = Number(b.roi) || 0;
-      }
-      
-      const comparison = countrySortOrder === 'asc' 
-        ? aValue - bValue 
-        : bValue - aValue;
-      
-      // Critério secundário: país para ordenação estável
-      if (comparison === 0) {
-        return a.country.localeCompare(b.country);
-      }
-      
-      return comparison;
-    });
-  }, [countrySortColumn, countrySortOrder]);
+  const getSortedCountries = React.useCallback(
+    (countries: CountryData[]) => {
+      if (!countrySortColumn) return countries;
 
+      return [...countries].sort((a, b) => {
+        let aValue: number = 0;
+        let bValue: number = 0;
+
+        if (countrySortColumn === 'profit') {
+          aValue = Number(a.profit) || 0;
+          bValue = Number(b.profit) || 0;
+        } else if (countrySortColumn === 'roi') {
+          aValue = Number(a.roi) || 0;
+          bValue = Number(b.roi) || 0;
+        }
+
+        const comparison =
+          countrySortOrder === 'asc' ? aValue - bValue : bValue - aValue;
+
+        // Critério secundário: país para ordenação estável
+        if (comparison === 0) {
+          return a.country.localeCompare(b.country);
+        }
+
+        return comparison;
+      });
+    },
+    [countrySortColumn, countrySortOrder],
+  );
 
   const renderEfficiencyRating = (rating: number) => {
     const fullStars = Math.floor(rating);
@@ -1264,10 +1296,10 @@ export default function ReportsAdvancedPage() {
                 {isCurrency
                   ? formatCurrency(entry.value)
                   : isPercentage
-                  ? `${Number(entry.value || 0).toFixed(2)}%`
-                  : isNumber
-                  ? formatNumber(entry.value)
-                  : formatCurrency(entry.value)}
+                    ? `${Number(entry.value || 0).toFixed(2)}%`
+                    : isNumber
+                      ? formatNumber(entry.value)
+                      : formatCurrency(entry.value)}
               </p>
             );
           })}
@@ -1346,16 +1378,19 @@ export default function ReportsAdvancedPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 md:gap-4">
-       
           <Button
-            variant={loading || refreshing || reportData.length === 0 ? "outline" : "default"}
+            variant={
+              loading || refreshing || reportData.length === 0
+                ? 'outline'
+                : 'default'
+            }
             onClick={handleExportExcel}
             disabled={loading || refreshing || reportData.length === 0}
           >
             <Download className="w-4 h-4 mr-2" />
             Exportar
           </Button>
-         
+
           {/* Currency Rates - Real data */}
           <div className="flex flex-wrap items-center gap-2">
             {/* USD Rate */}
@@ -1422,7 +1457,7 @@ export default function ReportsAdvancedPage() {
               )}
             </div>
           </div>
-           <Button
+          <Button
             variant="outline"
             // onClick={handleRefresh}
             disabled={refreshing || loading}
@@ -1486,7 +1521,7 @@ export default function ReportsAdvancedPage() {
                     variant="outline"
                     className={cn(
                       'w-full justify-start text-left font-normal',
-                      !dateRange.from && 'text-muted-foreground'
+                      !dateRange.from && 'text-muted-foreground',
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
@@ -1524,7 +1559,7 @@ export default function ReportsAdvancedPage() {
                     variant="outline"
                     className={cn(
                       'w-full justify-start text-left font-normal',
-                      !dateRange.to && 'text-muted-foreground'
+                      !dateRange.to && 'text-muted-foreground',
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
@@ -1569,7 +1604,7 @@ export default function ReportsAdvancedPage() {
                   'w-full px-4 py-2 bg-primary text-primary-foreground rounded-md',
                   error || isLoading
                     ? 'opacity-50 cursor-not-allowed'
-                    : 'hover:bg-primary/90'
+                    : 'hover:bg-primary/90',
                 )}
               >
                 {isLoading ? 'Buscando...' : 'Filtrar'}
@@ -1591,7 +1626,7 @@ export default function ReportsAdvancedPage() {
               onClick={() => handleSelectRange(getTodayRange())}
               className={cn(
                 'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
-                isLoading && 'cursor-not-allowed'
+                isLoading && 'cursor-not-allowed',
               )}
             >
               {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
@@ -1602,19 +1637,19 @@ export default function ReportsAdvancedPage() {
               onClick={() => handleSelectRange(getYesterdayRange())}
               className={cn(
                 'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
-                isLoading && 'cursor-not-allowed'
+                isLoading && 'cursor-not-allowed',
               )}
             >
               {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
               Ontem
             </button>
-            
+
             <button
               disabled={siteSelected.length === 0 || isLoading}
               onClick={() => handleSelectRange(createRange(7))}
               className={cn(
                 'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
-                isLoading && 'cursor-not-allowed'
+                isLoading && 'cursor-not-allowed',
               )}
             >
               {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
@@ -1626,14 +1661,12 @@ export default function ReportsAdvancedPage() {
               onClick={() => handleSelectRange(createRange(30))}
               className={cn(
                 'px-3 py-1 text-sm bg-secondary rounded-md hover:bg-secondary/80 disabled:opacity-40 flex items-center gap-2',
-                isLoading && 'cursor-not-allowed'
+                isLoading && 'cursor-not-allowed',
               )}
             >
               {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
               Últimos 30 dias
             </button>
-            
-           
           </div>
         </CardContent>
       </Card>
@@ -1690,7 +1723,7 @@ export default function ReportsAdvancedPage() {
                 </div>
               </CardContent>
             </Card>
-             <Card className="metric-card hover:shadow-lg transition-all duration-200">
+            <Card className="metric-card hover:shadow-lg transition-all duration-200">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Lucro do Gestor
@@ -1727,7 +1760,9 @@ export default function ReportsAdvancedPage() {
               </div>
             ) : apiData.length === 0 ? (
               <p className="text-center py-8 text-muted-foreground">
-                {siteSelected.trim() === '' ? 'Selecione uma conta' : 'Sem resultado de campanhas na data selecionada'}
+                {siteSelected.trim() === ''
+                  ? 'Selecione uma conta'
+                  : 'Sem resultado de campanhas na data selecionada'}
               </p>
             ) : (
               <>
@@ -1744,12 +1779,21 @@ export default function ReportsAdvancedPage() {
                         </div>
                       </TableHead>
                       <TableHead
-                        className="cursor-pointer hover:bg-muted/50 max-w-[200px]"
+                        className="cursor-pointer hover:bg-muted/50 min-w-[200px] max-w-[200px] w-[200px]"
                         onClick={() => handleSort('url')}
                       >
                         <div className="flex items-center space-x-1">
-                          <span>URL</span>
+                          <span>URL Meta/Facebook</span>
                           {getSortIcon('url')}
+                        </div>
+                      </TableHead>
+                      <TableHead
+                        className="cursor-pointer hover:bg-muted/50 min-w-[200px] max-w-[200px] w-[200px]"
+                        onClick={() => handleSort('default_url')}
+                      >
+                        <div className="flex items-center space-x-1">
+                          <span>URL do Post</span>
+                          {getSortIcon('default_url')}
                         </div>
                       </TableHead>
                       <TableHead
@@ -1855,364 +1899,435 @@ export default function ReportsAdvancedPage() {
                   </TableHeader>
                   <TableBody>
                     {currentData.map((row, index) => {
-                      const countriesTotals = calculateCountriesTotals(row.countries);
-                      const sumTotalCountries = calcInfoCountriesTotal(row.countries);
+                      const countriesTotals = calculateCountriesTotals(
+                        row.countries,
+                      );
+                      const sumTotalCountries = calcInfoCountriesTotal(
+                        row.countries,
+                      );
                       // Create unique key combining id and index to avoid duplicate key errors
                       const uniqueKey = `${row.id}-${index}`;
                       return (
-                      <React.Fragment key={uniqueKey}>
-                        <TableRow
-                          className={cn(
-                            'hover:bg-muted/50 cursor-pointer transition-colors border-b'
-                          )}
-                          onClick={() => handleMainRowClick(Number(row.id))}
-                        >
-                          <TableCell className="font-medium flex items-center gap-2 min-w-0">
-                            {Number(expandedMainRowId) === Number(row.id) ? (
-                              <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                            ) : (
-                              <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                        <React.Fragment key={uniqueKey}>
+                          <TableRow
+                            className={cn(
+                              'hover:bg-muted/50 cursor-pointer transition-colors border-b',
                             )}
-                            <span className="truncate">{row.id}</span>
-                          </TableCell>
-                          <TableCell className="font-medium max-w-[200px] min-w-0">
-                            <div className="flex items-center gap-2">
-                              {isFacebookUrl(row.url) && row.url && (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    window.open(row.url, '_blank');
-                                  }}
-                                  className="flex-shrink-0 hover:opacity-80 transition-opacity"
-                                  aria-label="Abrir URL do Facebook"
-                                >
-                                  <Facebook className="h-4 w-4 text-blue-600" />
-                                </button>
-                              )}
-                              {row.url ? (
-                                <a
-                                  href={row.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="truncate text-blue-600 hover:underline"
-                                  title={row.url}
-                                >
-                                  {row.url}
-                                </a>
+                            onClick={() => handleMainRowClick(Number(row.id))}
+                          >
+                            <TableCell className="font-medium flex items-center gap-2 min-w-0">
+                              {Number(expandedMainRowId) === Number(row.id) ? (
+                                <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
                               ) : (
-                                <span className="text-muted-foreground">-</span>
+                                <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
                               )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="font-medium max-w-[150px] min-w-0">
-                            <span
-                              className="block truncate"
-                              title={row.segment}
-                            >
-                              {row.segment}
-                            </span>
-                          </TableCell>
-                          <TableCell className="font-mono text-sm font-medium">
-                            <div className="flex items-center gap-2">
-                              <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                              {row.countriesTotals}
-                            </div>
-                          </TableCell>
-                          <TableCell
-                            className={`${getValueColor(
-                              row.totalRevenue || 0
-                            )}`}
-                          >
-                            {formatCurrency(row.totalRevenue || 0)}
-                          </TableCell>
-                          <TableCell
-                            className={`${getValueColor(row.totalInvestment)}`}
-                          >
-                            {formatCurrency(row.totalInvestment)}
-                          </TableCell>
-                          <TableCell>{formatCurrency(row.cpc)}</TableCell>
-                          <TableCell>{formatPercentage(row.ctr)}</TableCell>
-                          <TableCell>{formatCurrency(row.ecpm)}</TableCell>
-                          <TableCell>{row.impressions}</TableCell>
-                          <TableCell>{formatCurrency(row.activeViewValue)}</TableCell>
-                          <TableCell>
-                            <span className={getProfitColor(row.profit)}>
-                              {formatCurrency(row.profit)}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <span className={getPercentageColor(row.roi)}>
-                              {Number(row.roi.toFixed(2))}%
-                            </span>
-                          </TableCell>
-                        </TableRow>
-                        {Number(expandedMainRowId) === Number(row.id) && (
-                          <TableRow>
-                            <TableCell colSpan={14} className="p-0">
-                              <div className="border-t bg-muted/20 p-4 w-full overflow-hidden">
-                                <div className="mt-2 w-full overflow-hidden">
-                                  <Table className="w-full">
-                                    <TableHeader>
-                                      <TableRow className="bg-muted/50">
-                                        <TableHead className="text-left font-semibold">
-                                          País
-                                        </TableHead>
-                                        <TableHead className="text-right font-semibold">
-                                          Receita
-                                        </TableHead>
-                                        <TableHead className="text-right font-semibold">
-                                          Investimento
-                                        </TableHead>
-                                        <TableHead className="text-right font-semibold">
-                                          CPC
-                                        </TableHead>
-                                        <TableHead className="text-right font-semibold">
-                                          CTR
-                                        </TableHead>
-                                        <TableHead className="text-right font-semibold">
-                                          ECPM
-                                        </TableHead>
-                                        <TableHead className="text-right font-semibold">
-                                          Impressões
-                                        </TableHead>
-                                         <TableHead className="text-right font-semibold">
-                                          Valor da ActiveView
-                                        </TableHead>
-                                        <TableHead className="text-right font-semibold">
-                                          <Button
-                                            variant="ghost"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              handleSortCountries('profit');
-                                            }}
-                                            className="h-auto p-0 font-semibold hover:bg-transparent"
-                                          >
-                                            <div className="flex items-center gap-1">
-                                              Lucro
-                                              {getCountrySortIcon('profit')}
-                                            </div>
-                                          </Button>
-                                        </TableHead>
-                                        <TableHead className="text-right font-semibold">
-                                          <Button
-                                            variant="ghost"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              handleSortCountries('roi');
-                                            }}
-                                            className="h-auto p-0 font-semibold hover:bg-transparent"
-                                          >
-                                            <div className="flex items-center gap-1">
-                                              ROI
-                                              {getCountrySortIcon('roi')}
-                                            </div>
-                                          </Button>
-                                        </TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody key={`countries-${countrySortColumn}-${countrySortOrder}`}>
-                                      {getSortedCountries(row.countries).map((data, index) => {
-                                        const countryId = `${row.id}-${data.country}`;
-                                        const isCountryExpanded =
-                                          expandedCountryId === countryId;
-                                        return (
-                                          <React.Fragment key={`${countryId}-${countrySortColumn}-${countrySortOrder}`}>
-                                            <TableRow
-                                              className="hover:bg-muted/30 cursor-pointer"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleCountryRowClick(
-                                                  countryId
-                                                );
-                                              }}
-                                            >
-                                              <TableCell className="text-left font-medium bg-gray-50 dark:bg-gray-800/50">
-                                                <div className="flex items-center justify-start gap-2">
-                                                  {isCountryExpanded ? (
-                                                    <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                                                  ) : (
-                                                    <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                                                  )}
-                                                  <span className="text-xl">
-                                                    {getCountryFlag(
-                                                      data.country
-                                                    )}
-                                                  </span>
-                                                  <span className="font-mono text-sm text-muted-foreground">
-                                                    {getCountryCode(
-                                                      data.country
-                                                    )}
-                                                  </span>
-                                                  <span>
-                                                    {getCountryFullName(
-                                                      data.country
-                                                    )}
-                                                  </span>
-                                                </div>
-                                              </TableCell>
-                                              <TableCell className="text-right text-green-600 font-medium">
-                                                {formatCurrency(data.revenue)}
-                                              </TableCell>
-                                              <TableCell className="text-right text-blue-600 font-medium">
-                                                <div className="flex items-center justify-end gap-2">
-                                                  {editingCountryId === countryId ? (
-                                                    <>
-                                                      <Input
-                                                        type="number"
-                                                        value={editingValue}
-                                                        onChange={(e) => setEditingValue(e.target.value)}
-                                                        className="w-24 h-8 text-right"
-                                                        disabled={isSaving}
-                                                        onClick={(e) => e.stopPropagation()}
-                                                      />
-                                                      <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        className="h-8 w-8"
-                                                        onClick={(e) => {
-                                                          e.stopPropagation();
-                                                          handleSaveInvestment(countryId);
-                                                        }}
-                                                        disabled={isSaving}
-                                                      >
-                                                        {isSaving ? (
-                                                          <RefreshCw className="h-4 w-4 animate-spin" />
-                                                        ) : (
-                                                          <Save className="h-4 w-4 text-green-600" />
-                                                        )}
-                                                      </Button>
-                                                      <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        className="h-8 w-8"
-                                                        onClick={(e) => {
-                                                          e.stopPropagation();
-                                                          handleCancelEdit();
-                                                        }}
-                                                        disabled={isSaving}
-                                                      >
-                                                        <X className="h-4 w-4 text-red-600" />
-                                                      </Button>
-                                                    </>
-                                                  ) : (
-                                                    <>
-                                                      <span>
-                                                        {formatCurrency(data.investment)}
-                                                      </span>
-                                                      <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        className="h-8 w-8"
-                                                        onClick={(e) => {
-                                                          e.stopPropagation();
-                                                          handleEditInvestment(countryId, data.investment);
-                                                        }}
-                                                      >
-                                                        <Edit className="h-4 w-4 text-blue-600" />
-                                                      </Button>
-                                                    </>
-                                                  )}
-                                                </div>
-                                              </TableCell>
-                                              <TableCell className="text-right text-green-600 font-medium">
-                                                {formatCurrency(data.cpc)}
-                                              </TableCell>
-                                              <TableCell className="text-right text-orange-600 font-medium">
-                                                {formatPercentage(data.ctr)}
-                                              </TableCell>
-                                              <TableCell className="text-right text-orange-600 font-medium">
-                                                {formatCurrency(data.ecpm)}
-                                              </TableCell>
-                                              <TableCell className="text-right text-purple-600 font-medium">
-                                                {data.impressions}
-                                              </TableCell>
-                                              <TableCell className="text-right text-purple-600 font-medium">
-                                                {formatCurrency(data.activeViewValue ?? 0)}
-                                              </TableCell>
-                                              <TableCell className="text-right font-bold">
-                                                <span className={getProfitColor(data.profit || 0)}>
-                                                  {formatCurrency(
-                                                    data.profit || 0
-                                                  )}
-                                                </span>
-                                              </TableCell>
-                                              <TableCell className="text-right font-bold">
-                                                <span className={getPercentageColor(data.roi || 0)}>
-                                                  {Number(data.roi || 0).toFixed(
-                                                    2
-                                                  )}
-                                                  %
-                                                </span>
-                                              </TableCell>
-                                            </TableRow>
-                                            {isCountryExpanded && (
-                                              <TableRow>
-                                                <TableCell
-                                                  colSpan={9}
-                                                  className="p-0 bg-muted/10"
-                                                >
-                                                  <div className="p-4 border-t border-l border-r w-full">
-                                                    {/* Gráfico */}
-                                                    <div className="w-full">
-                                                      <h4 className="text-lg font-semibold mb-4 text-center">
-                                                        Indicadores de{' '}
-                                                        {getCountryFullName(
-                                                          data.country
-                                                        )}
-                                                      </h4>
-                                                      <div className="w-full">
-                                                        <ResponsiveContainer
-                                                          width="100%"
-                                                          height={300}
-                                                        >
-                                                          <BarChart
-                                                            data={generateCountryChartData(
-                                                              data
-                                                            )}
-                                                          >
-                                                            <CartesianGrid strokeDasharray="3 3" />
-                                                            <XAxis
-                                                              dataKey="date"
-                                                              tick={{
-                                                                fontSize: 12,
-                                                              }}
-                                                            />
-                                                            <YAxis
-                                                              tick={{
-                                                                fontSize: 12,
-                                                              }}
-                                                            />
-                                                            <Tooltip
-                                                              content={
-                                                                <CustomTooltip />
-                                                              }
-                                                            />
-                                                            <Legend />
-                                                            <Bar
-                                                              dataKey="value"
-                                                              fill="#3b82f6"
-                                                              name="Valor"
-                                                            />
-                                                          </BarChart>
-                                                        </ResponsiveContainer>
-                                                      </div>
-                                                    </div>
-                                                  </div>
-                                                </TableCell>
-                                              </TableRow>
-                                            )}
-                                          </React.Fragment>
-                                        );
-                                      })}
-                                    </TableBody>
-                                  </Table>
-                                </div>
+                              <span className="truncate">{row.id}</span>
+                            </TableCell>
+                            <TableCell className="font-medium min-w-[200px] max-w-[200px] w-[200px]">
+                              <div className="flex items-center gap-2">
+                                {isFacebookUrl(row.url) && row.url && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      window.open(row.url, '_blank');
+                                    }}
+                                    className="flex-shrink-0 hover:opacity-80 transition-opacity"
+                                    aria-label="Abrir URL do Facebook"
+                                  >
+                                    <Facebook className="h-4 w-4 text-blue-600" />
+                                  </button>
+                                )}
+                                {row.url ? (
+                                  <a
+                                    href={row.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="truncate text-blue-600 hover:underline"
+                                    title={row.url}
+                                  >
+                                    {row.url}
+                                  </a>
+                                ) : (
+                                  <span className="text-muted-foreground">
+                                    -
+                                  </span>
+                                )}
                               </div>
                             </TableCell>
+                            <TableCell className="font-medium min-w-[200px] max-w-[200px] w-[200px]">
+                              <div className="flex items-center gap-2">
+                                {row.default_url &&
+                                row.default_url !== 'Falha ao gerar URL' ? (
+                                  <>
+                                    <Globe className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                    <a
+                                      href={row.default_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="truncate text-blue-600 hover:underline"
+                                      title={row.default_url}
+                                    >
+                                      {row.default_url}
+                                    </a>
+                                  </>
+                                ) : row.default_url === 'Falha ao gerar URL' ? (
+                                  <>
+                                    <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
+                                    <span className="text-red-600">
+                                      Falha ao gerar URL
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="text-muted-foreground">
+                                    -
+                                  </span>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="font-medium max-w-[150px] min-w-0">
+                              <span
+                                className="block truncate"
+                                title={row.segment}
+                              >
+                                {row.segment}
+                              </span>
+                            </TableCell>
+                            <TableCell className="font-mono text-sm font-medium">
+                              <div className="flex items-center gap-2">
+                                <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                {row.countriesTotals}
+                              </div>
+                            </TableCell>
+                            <TableCell
+                              className={`${getValueColor(
+                                row.totalRevenue || 0,
+                              )}`}
+                            >
+                              {formatCurrency(row.totalRevenue || 0)}
+                            </TableCell>
+                            <TableCell
+                              className={`${getValueColor(row.totalInvestment)}`}
+                            >
+                              {formatCurrency(row.totalInvestment)}
+                            </TableCell>
+                            <TableCell>{formatCurrency(row.cpc)}</TableCell>
+                            <TableCell>{formatPercentage(row.ctr)}</TableCell>
+                            <TableCell>{formatCurrency(row.ecpm)}</TableCell>
+                            <TableCell>{row.impressions}</TableCell>
+                            <TableCell>
+                              {formatCurrency(row.activeViewValue)}
+                            </TableCell>
+                            <TableCell>
+                              <span className={getProfitColor(row.profit)}>
+                                {formatCurrency(row.profit)}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <span className={getPercentageColor(row.roi)}>
+                                {Number(row.roi.toFixed(2))}%
+                              </span>
+                            </TableCell>
                           </TableRow>
-                        )}
-                      </React.Fragment>
+                          {Number(expandedMainRowId) === Number(row.id) && (
+                            <TableRow>
+                              <TableCell colSpan={15} className="p-0">
+                                <div className="border-t bg-muted/20 p-4 w-full overflow-hidden">
+                                  <div className="mt-2 w-full overflow-hidden">
+                                    <Table className="w-full">
+                                      <TableHeader>
+                                        <TableRow className="bg-muted/50">
+                                          <TableHead className="text-left font-semibold">
+                                            País
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            Receita
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            Investimento
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            CPC
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            CTR
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            ECPM
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            Impressões
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            Valor da ActiveView
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            <Button
+                                              variant="ghost"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleSortCountries('profit');
+                                              }}
+                                              className="h-auto p-0 font-semibold hover:bg-transparent"
+                                            >
+                                              <div className="flex items-center gap-1">
+                                                Lucro
+                                                {getCountrySortIcon('profit')}
+                                              </div>
+                                            </Button>
+                                          </TableHead>
+                                          <TableHead className="text-right font-semibold">
+                                            <Button
+                                              variant="ghost"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleSortCountries('roi');
+                                              }}
+                                              className="h-auto p-0 font-semibold hover:bg-transparent"
+                                            >
+                                              <div className="flex items-center gap-1">
+                                                ROI
+                                                {getCountrySortIcon('roi')}
+                                              </div>
+                                            </Button>
+                                          </TableHead>
+                                        </TableRow>
+                                      </TableHeader>
+                                      <TableBody
+                                        key={`countries-${countrySortColumn}-${countrySortOrder}`}
+                                      >
+                                        {getSortedCountries(row.countries).map(
+                                          (data, index) => {
+                                            const countryId = `${row.id}-${data.country}`;
+                                            const isCountryExpanded =
+                                              expandedCountryId === countryId;
+                                            return (
+                                              <React.Fragment
+                                                key={`${countryId}-${countrySortColumn}-${countrySortOrder}`}
+                                              >
+                                                <TableRow
+                                                  className="hover:bg-muted/30 cursor-pointer"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleCountryRowClick(
+                                                      countryId,
+                                                    );
+                                                  }}
+                                                >
+                                                  <TableCell className="text-left font-medium bg-gray-50 dark:bg-gray-800/50">
+                                                    <div className="flex items-center justify-start gap-2">
+                                                      {isCountryExpanded ? (
+                                                        <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                                                      ) : (
+                                                        <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                                                      )}
+                                                      <span className="text-xl">
+                                                        {getCountryFlag(
+                                                          data.country,
+                                                        )}
+                                                      </span>
+                                                      <span className="font-mono text-sm text-muted-foreground">
+                                                        {getCountryCode(
+                                                          data.country,
+                                                        )}
+                                                      </span>
+                                                      <span>
+                                                        {getCountryFullName(
+                                                          data.country,
+                                                        )}
+                                                      </span>
+                                                    </div>
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-green-600 font-medium">
+                                                    {formatCurrency(
+                                                      data.revenue,
+                                                    )}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-blue-600 font-medium">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                      {editingCountryId ===
+                                                      countryId ? (
+                                                        <>
+                                                          <Input
+                                                            type="number"
+                                                            value={editingValue}
+                                                            onChange={(e) =>
+                                                              setEditingValue(
+                                                                e.target.value,
+                                                              )
+                                                            }
+                                                            className="w-24 h-8 text-right"
+                                                            disabled={isSaving}
+                                                            onClick={(e) =>
+                                                              e.stopPropagation()
+                                                            }
+                                                          />
+                                                          <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-8 w-8"
+                                                            onClick={(e) => {
+                                                              e.stopPropagation();
+                                                              handleSaveInvestment(
+                                                                countryId,
+                                                              );
+                                                            }}
+                                                            disabled={isSaving}
+                                                          >
+                                                            {isSaving ? (
+                                                              <RefreshCw className="h-4 w-4 animate-spin" />
+                                                            ) : (
+                                                              <Save className="h-4 w-4 text-green-600" />
+                                                            )}
+                                                          </Button>
+                                                          <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-8 w-8"
+                                                            onClick={(e) => {
+                                                              e.stopPropagation();
+                                                              handleCancelEdit();
+                                                            }}
+                                                            disabled={isSaving}
+                                                          >
+                                                            <X className="h-4 w-4 text-red-600" />
+                                                          </Button>
+                                                        </>
+                                                      ) : (
+                                                        <>
+                                                          <span>
+                                                            {formatCurrency(
+                                                              data.investment,
+                                                            )}
+                                                          </span>
+                                                          <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-8 w-8"
+                                                            onClick={(e) => {
+                                                              e.stopPropagation();
+                                                              handleEditInvestment(
+                                                                countryId,
+                                                                data.investment,
+                                                              );
+                                                            }}
+                                                          >
+                                                            <Edit className="h-4 w-4 text-blue-600" />
+                                                          </Button>
+                                                        </>
+                                                      )}
+                                                    </div>
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-green-600 font-medium">
+                                                    {formatCurrency(data.cpc)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-orange-600 font-medium">
+                                                    {formatPercentage(data.ctr)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-orange-600 font-medium">
+                                                    {formatCurrency(data.ecpm)}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-purple-600 font-medium">
+                                                    {data.impressions}
+                                                  </TableCell>
+                                                  <TableCell className="text-right text-purple-600 font-medium">
+                                                    {formatCurrency(
+                                                      data.activeViewValue ?? 0,
+                                                    )}
+                                                  </TableCell>
+                                                  <TableCell className="text-right font-bold">
+                                                    <span
+                                                      className={getProfitColor(
+                                                        data.profit || 0,
+                                                      )}
+                                                    >
+                                                      {formatCurrency(
+                                                        data.profit || 0,
+                                                      )}
+                                                    </span>
+                                                  </TableCell>
+                                                  <TableCell className="text-right font-bold">
+                                                    <span
+                                                      className={getPercentageColor(
+                                                        data.roi || 0,
+                                                      )}
+                                                    >
+                                                      {Number(
+                                                        data.roi || 0,
+                                                      ).toFixed(2)}
+                                                      %
+                                                    </span>
+                                                  </TableCell>
+                                                </TableRow>
+                                                {isCountryExpanded && (
+                                                  <TableRow>
+                                                    <TableCell
+                                                      colSpan={9}
+                                                      className="p-0 bg-muted/10"
+                                                    >
+                                                      <div className="p-4 border-t border-l border-r w-full">
+                                                        {/* Gráfico */}
+                                                        <div className="w-full">
+                                                          <h4 className="text-lg font-semibold mb-4 text-center">
+                                                            Indicadores de{' '}
+                                                            {getCountryFullName(
+                                                              data.country,
+                                                            )}
+                                                          </h4>
+                                                          <div className="w-full">
+                                                            <ResponsiveContainer
+                                                              width="100%"
+                                                              height={300}
+                                                            >
+                                                              <BarChart
+                                                                data={generateCountryChartData(
+                                                                  data,
+                                                                )}
+                                                              >
+                                                                <CartesianGrid strokeDasharray="3 3" />
+                                                                <XAxis
+                                                                  dataKey="date"
+                                                                  tick={{
+                                                                    fontSize: 12,
+                                                                  }}
+                                                                />
+                                                                <YAxis
+                                                                  tick={{
+                                                                    fontSize: 12,
+                                                                  }}
+                                                                />
+                                                                <Tooltip
+                                                                  content={
+                                                                    <CustomTooltip />
+                                                                  }
+                                                                />
+                                                                <Legend />
+                                                                <Bar
+                                                                  dataKey="value"
+                                                                  fill="#3b82f6"
+                                                                  name="Valor"
+                                                                />
+                                                              </BarChart>
+                                                            </ResponsiveContainer>
+                                                          </div>
+                                                        </div>
+                                                      </div>
+                                                    </TableCell>
+                                                  </TableRow>
+                                                )}
+                                              </React.Fragment>
+                                            );
+                                          },
+                                        )}
+                                      </TableBody>
+                                    </Table>
+                                  </div>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </React.Fragment>
                       );
                     })}
                   </TableBody>

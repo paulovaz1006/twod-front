@@ -94,6 +94,7 @@ interface ReportData {
 export interface CampaignMetric {
   id: string;
   url: string | undefined;
+  default_url?: string;
   segment: string;
   totalInvestment: number;
   totalInvestmentCountries: number;
