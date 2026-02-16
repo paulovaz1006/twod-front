@@ -407,6 +407,17 @@ class ApiService {
     await this.handleResponse(response);
   }
 
+  async deleteUser(id: string): Promise<void> {
+    const url = `${this.baseURL}/user/${id}`;
+
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+
+    await this.handleResponse(response);
+  }
+
   async registerUser(payload: any): Promise<void> {
     // const response = await fetch(url, {
     //   method: 'GET',

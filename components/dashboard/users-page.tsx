@@ -8,6 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -113,6 +123,7 @@ export default function UsersPage() {
   const [currentView, setCurrentView] = useState<'list' | 'team-details'>(
     'list',
   );
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -294,8 +305,25 @@ export default function UsersPage() {
           description: 'Tente novamente mais tarde',
         });
       }
+    } else if (action === 'excluir') {
+      setUserToDelete(user);
     } else {
       toast.success(`Ação "${action}" executada para ${user.name}`);
+    }
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!userToDelete) return;
+    try {
+      await apiService.deleteUser(userToDelete.id);
+      toast.success(`${userToDelete.name} excluído com sucesso`);
+      setUserToDelete(null);
+      loadUsers();
+    } catch (error) {
+      console.error('Erro ao excluir usuário:', error);
+      toast.error('Falha ao excluir usuário', {
+        description: 'Tente novamente mais tarde',
+      });
     }
   };
 
@@ -602,6 +630,33 @@ export default function UsersPage() {
           </div>
         </div>
       )}
+
+      <AlertDialog
+        open={!!userToDelete}
+        onOpenChange={(open) => !open && setUserToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir usuário</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir {userToDelete?.name}? Esta ação pode
+              ser revertida posteriormente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDeleteUser();
+              }}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
