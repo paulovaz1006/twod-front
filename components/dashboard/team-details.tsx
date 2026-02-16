@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { apiService } from '@/lib/api';
+import type { TeamResponse } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -76,6 +78,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
 import UTMReportPage from './utm-report-page';
@@ -153,66 +156,81 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
     to: new Date(2024, 11, 15), // December 15, 2024
   });
 
-  // Mock team data
-  const [teamData] = useState({
-    id: teamId,
-    name: 'Marketing Digital',
+  const [teamData, setTeamData] = useState<{
+    id: string;
+    name: string;
     manager: {
-      id: 'm1',
-      name: 'Ana Silva',
-      position: 'Gerente de Marketing',
-      email: 'ana.silva@empresa.com',
-      phone: '+55 11 99999-0001',
-      location: 'São Paulo, SP',
-      avatar: '',
-    },
-    department: 'Marketing',
-    description:
-      'Equipe responsável por estratégias de marketing digital e campanhas online.',
-    performance: 92,
-    members: [
-      {
-        id: '1',
-        name: 'Carlos Santos',
-        role: 'Designer',
-        email: 'carlos@empresa.com',
-        phone: '+55 11 99999-1001',
-        status: 'online' as const,
-        joinDate: '2023-03-15',
-        performance: 95,
+      id: string;
+      name: string;
+      position: string;
+      email: string;
+      phone: string;
+      location: string;
+      avatar: string;
+    };
+    department: string;
+    description: string;
+    performance: number;
+    members: TeamMember[];
+  } | null>(null);
+
+  const mapApiTeamToTeamData = useCallback((apiTeam: TeamResponse) => {
+    const manager = apiTeam.manager ?? ({} as TeamResponse['manager']);
+    const tags = apiTeam.tags ?? [];
+    const department = tags[0] ?? '';
+    const members = (apiTeam.members ?? []).map((m) => ({
+      id: String(m.id),
+      name: String(m.name ?? ''),
+      role: typeof m.profile === 'object' ? String(m.profile?.name ?? '') : String(m.profile ?? ''),
+      email: String(m.email ?? ''),
+      phone: String(m.phone ?? ''),
+      status: 'offline' as const,
+      joinDate: '',
+      performance: 0,
+    }));
+    return {
+      id: String(apiTeam.id),
+      name: apiTeam.name ?? '',
+      manager: {
+        id: String(manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? ''),
+        name: String(manager?.name ?? ''),
+        position: typeof manager?.profile === 'object' ? String(manager.profile?.name ?? '') : String(manager?.profile ?? ''),
+        email: String(manager?.email ?? ''),
+        phone: String(manager?.phone ?? ''),
+        location: '',
+        avatar: '',
       },
-      {
-        id: '2',
-        name: 'Maria Oliveira',
-        role: 'Copywriter',
-        email: 'maria@empresa.com',
-        phone: '+55 11 99999-1002',
-        status: 'online' as const,
-        joinDate: '2023-01-20',
-        performance: 88,
-      },
-      {
-        id: '3',
-        name: 'João Costa',
-        role: 'Social Media',
-        email: 'joao@empresa.com',
-        phone: '+55 11 99999-1003',
-        status: 'away' as const,
-        joinDate: '2023-06-10',
-        performance: 92,
-      },
-      {
-        id: '4',
-        name: 'Lucia Ferreira',
-        role: 'Analista',
-        email: 'lucia@empresa.com',
-        phone: '+55 11 99999-1004',
-        status: 'offline' as const,
-        joinDate: '2023-08-05',
-        performance: 87,
-      },
-    ] as TeamMember[],
-  });
+      department,
+      description: String(apiTeam.description ?? ''),
+      performance: 0,
+      members,
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchTeam = async () => {
+      setLoading(true);
+      try {
+        const apiTeam = await apiService.getTeamById(teamId);
+        if (!cancelled) {
+          setTeamData(mapApiTeamToTeamData(apiTeam));
+        }
+      } catch (error) {
+        console.error('Erro ao carregar equipe:', error);
+        if (!cancelled) {
+          setTeamData(null);
+          toast.error('Falha ao carregar equipe', {
+            description: 'Verifique sua conexão e tente novamente',
+          });
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    fetchTeam();
+    return () => { cancelled = true; };
+  }, [teamId, mapApiTeamToTeamData]);
 
   // Mock metrics data
   const [metrics] = useState({
@@ -657,13 +675,6 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
     return 0;
   });
 
-  useEffect(() => {
-    // Simulate loading
-    setTimeout(() => {
-      setLoading(false);
-    }, 1000);
-  }, []);
-
   // If UTM view is selected, show UTM report page
   if (currentView === 'utm' && selectedProjectForUTM) {
     return (
@@ -800,6 +811,28 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
     );
   }
 
+  if (!teamData) {
+    return (
+      <div className="space-y-6">
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Voltar
+        </Button>
+        <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-muted-foreground/25 rounded-lg">
+          <Users className="h-12 w-12 text-muted-foreground mb-4" />
+          <h3 className="text-lg font-medium text-muted-foreground mb-2">
+            Equipe não encontrada
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Não foi possível carregar os dados desta equipe.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const team = teamData;
+
   return (
     <div className="space-y-6 fade-in">
       {/* Header */}
@@ -812,19 +845,21 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
           <div className="flex items-center space-x-4">
             <Avatar className="h-16 w-16 ring-4 ring-primary/20">
               <AvatarImage
-                src={teamData.manager.avatar}
-                alt={teamData.manager.name}
+                src={team.manager.avatar}
+                alt={team.manager.name}
               />
               <AvatarFallback className="bg-primary text-primary-foreground text-xl font-bold">
-                {getInitials(teamData.manager.name)}
+                {getInitials(team.manager.name)}
               </AvatarFallback>
             </Avatar>
             <div>
               <h1 className="text-3xl font-bold tracking-tight">
-                {teamData.name}
+                {team.name}
               </h1>
-              <p className="text-muted-foreground">{teamData.description}</p>
-              <Badge className="mt-2">{teamData.department}</Badge>
+              <p className="text-muted-foreground">{team.description}</p>
+              {team.department && (
+                <Badge className="mt-2">{team.department}</Badge>
+              )}
             </div>
           </div>
         </div>
@@ -970,11 +1005,11 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
               <div className="relative">
                 <Avatar className="h-12 w-12">
                   <AvatarImage
-                    src={teamData.manager.avatar}
-                    alt={teamData.manager.name}
+                    src={team.manager.avatar}
+                    alt={team.manager.name}
                   />
                   <AvatarFallback className="bg-primary text-primary-foreground">
-                    {getInitials(teamData.manager.name)}
+                    {getInitials(team.manager.name)}
                   </AvatarFallback>
                 </Avatar>
                 <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center">
@@ -982,14 +1017,14 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                 </div>
               </div>
               <div className="flex-1">
-                <p className="font-medium">{teamData.manager.name}</p>
+                <p className="font-medium">{team.manager.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {teamData.manager.position}
+                  {team.manager.position}
                 </p>
                 <div className="flex items-center space-x-4 mt-1 text-xs text-muted-foreground">
                   <div className="flex items-center space-x-1">
                     <Mail className="w-3 h-3" />
-                    <span>{teamData.manager.email}</span>
+                    <span>{team.manager.email}</span>
                   </div>
                 </div>
               </div>
@@ -998,11 +1033,11 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
             {/* Team Stats */}
             <div className="grid grid-cols-2 gap-4">
               <div className="text-center p-3 bg-muted/30 rounded-lg">
-                <p className="text-2xl font-bold">{teamData.members.length}</p>
+                <p className="text-2xl font-bold">{team.members.length}</p>
                 <p className="text-sm text-muted-foreground">Membros</p>
               </div>
               <div className="text-center p-3 bg-muted/30 rounded-lg">
-                <p className="text-2xl font-bold">{teamData.performance}%</p>
+                <p className="text-2xl font-bold">{team.performance}%</p>
                 <p className="text-sm text-muted-foreground">Performance</p>
               </div>
             </div>
@@ -1019,7 +1054,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {teamData.members.map((member) => (
+              {team.members.map((member) => (
                 <div
                   key={member.id}
                   className="flex items-center space-x-3 p-3 hover:bg-muted/30 rounded-lg transition-colors"

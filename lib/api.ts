@@ -144,6 +144,40 @@ export interface TicketTypeItem {
   name: string;
 }
 
+export interface TeamCreatePayload {
+  name: string;
+  description?: string;
+  tags?: string[];
+  idManagerUser: number;
+  memberIds?: number[];
+}
+
+export interface TeamResponse {
+  id: number;
+  name: string;
+  description?: string;
+  tags?: string[];
+  id_manager_user?: number;
+  idManagerUser?: number;
+  manager?: {
+    id: number;
+    name: string;
+    email?: string;
+    phone?: string;
+    profile?: { name?: string };
+  };
+  members?: Array<{
+    id: number;
+    name: string;
+    email?: string;
+    phone?: string;
+    profile?: { name?: string };
+  }>;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 class ApiService {
   private baseURL: string;
   private token: string | null = null;
@@ -415,6 +449,54 @@ class ApiService {
       headers: this.getHeaders(),
     });
 
+    await this.handleResponse(response);
+  }
+
+  async getTeams(): Promise<TeamResponse[]> {
+    const url = `${this.baseURL}/teams`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    const result = await this.handleResponse<TeamResponse[] | { data?: TeamResponse[] }>(response);
+    return Array.isArray(result) ? result : result?.data ?? [];
+  }
+
+  async getTeamById(id: string | number): Promise<TeamResponse> {
+    const url = `${this.baseURL}/teams/${id}`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    return this.handleResponse<TeamResponse>(response);
+  }
+
+  async createTeam(payload: TeamCreatePayload): Promise<TeamResponse> {
+    const url = `${this.baseURL}/teams`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse<TeamResponse>(response);
+  }
+
+  async updateTeam(id: string | number, payload: Partial<TeamCreatePayload>): Promise<TeamResponse> {
+    const url = `${this.baseURL}/teams/${id}`;
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse<TeamResponse>(response);
+  }
+
+  async deleteTeam(id: string | number): Promise<void> {
+    const url = `${this.baseURL}/teams/${id}`;
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
     await this.handleResponse(response);
   }
 
