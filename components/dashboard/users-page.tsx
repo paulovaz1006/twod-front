@@ -41,6 +41,7 @@ import {
 import { toast } from 'sonner';
 import TeamDetails from './team-details';
 import { usePermissions } from '@/hooks/user-permissions';
+import { useExport } from '@/hooks/use-export';
 
 interface User {
   id: string;
@@ -229,8 +230,38 @@ export default function UsersPage() {
   };
 
   const { hasPermission } = usePermissions();
+  const { exportToCSV, formatters } = useExport();
   const isAdmin = hasPermission('network_users', 'create', 'admin');
   const isManager = hasPermission('network_users', 'create', 'manager');
+
+  const exportColumns = [
+    { key: 'id', label: 'ID' },
+    { key: 'name', label: 'Nome' },
+    { key: 'email', label: 'Email' },
+    {
+      key: 'role',
+      label: 'Perfil',
+      formatter: (v: string) =>
+        ({ user: 'Usuario', admin: 'Admin', manager: 'Gerente' }[
+          v?.toLowerCase?.() || ''
+        ] ?? v ?? ''),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      formatter: (v: string) =>
+        ({ active: 'Ativo', inactive: 'Inativo', pending: 'Pendente' }[
+          v || ''
+        ] ?? ''),
+    },
+    { key: 'phone', label: 'Telefone' },
+    { key: 'location', label: 'Endereço' },
+    {
+      key: 'lastLogin',
+      label: 'Último login',
+      formatter: formatters.date,
+    },
+  ];
   const handleUserAction = async (
     action: string,
     user: User,
@@ -261,7 +292,21 @@ export default function UsersPage() {
   };
 
   const exportUsers = () => {
-    toast.success('Lista de usuários exportada com sucesso!');
+    if (filteredUsers.length === 0) {
+      toast.warning('Nenhum usuário para exportar');
+      return;
+    }
+    try {
+      exportToCSV(filteredUsers, exportColumns, {
+        filename: 'usuarios.csv',
+        includeTimestamp: true,
+        useBrazilianFormat: true,
+      });
+      toast.success('Lista de usuários exportada com sucesso!');
+    } catch (error) {
+      console.error('Erro ao exportar usuários:', error);
+      toast.error('Falha ao exportar usuários');
+    }
   };
 
   const refreshUsers = () => {
