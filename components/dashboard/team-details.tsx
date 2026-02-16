@@ -89,6 +89,8 @@ interface TeamDetailsProps {
   onBack: () => void;
 }
 
+const teamFetchCache = new Map<string, Promise<TeamResponse>>();
+
 interface TeamMember {
   id: string;
   name: string;
@@ -209,10 +211,16 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     const fetchTeam = async () => {
-      setLoading(true);
+      let promise = teamFetchCache.get(teamId);
+      if (!promise) {
+        promise = apiService.getTeamById(teamId);
+        teamFetchCache.set(teamId, promise);
+        setTimeout(() => teamFetchCache.delete(teamId), 500);
+      }
       try {
-        const apiTeam = await apiService.getTeamById(teamId);
+        const apiTeam = await promise;
         if (!cancelled) {
           setTeamData(mapApiTeamToTeamData(apiTeam));
         }
@@ -225,11 +233,15 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
           });
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
     fetchTeam();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [teamId, mapApiTeamToTeamData]);
 
   // Mock metrics data

@@ -153,6 +153,9 @@ const emptyForm: TeamCreatePayload & { tagsInput: string } = {
   tagsInput: '',
 };
 
+let teamsFetchPromise: Promise<Team[]> | null = null;
+let usersFetchPromise: Promise<ApiUser[]> | null = null;
+
 export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
@@ -169,46 +172,62 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
   const [form, setForm] = useState<TeamCreatePayload & { tagsInput: string }>(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  const loadTeams = useCallback(async () => {
-    setLoading(true);
+  const loadTeams = useCallback(async (): Promise<Team[]> => {
     try {
       const list = await apiService.getTeams();
-      const mapped = list.map(mapApiTeamToTeam);
-      setTeams(mapped);
-      setFilteredTeams(mapped);
+      return list.map(mapApiTeamToTeam);
     } catch (error) {
       console.error('Erro ao carregar equipes:', error);
       toast.error('Falha ao carregar equipes', {
         description: 'Verifique sua conexão e tente novamente',
       });
-      setTeams([]);
-      setFilteredTeams([]);
-    } finally {
-      setLoading(false);
+      return [];
     }
   }, []);
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (): Promise<ApiUser[]> => {
     try {
       const response = await apiService.getUserList();
       const list = Array.isArray(response)
         ? response
         : (response?.data ?? response?.users ?? []);
-      setUsers(list.map((u: Record<string, unknown>) => ({
+      const mapped = list.map((u: Record<string, unknown>) => ({
         id: Number(u.id ?? u.user_id ?? 0),
         name: String(u.name ?? u.nome ?? ''),
         nome: String(u.nome ?? u.name ?? ''),
         email: String(u.email ?? ''),
         profile: (u.profile ?? u.perfil) as ApiUser['profile'],
-      })));
+      }));
+      setUsers(mapped);
+      return mapped;
     } catch (error) {
       console.error('Erro ao carregar usuários:', error);
       setUsers([]);
+      return [];
     }
   }, []);
 
   useEffect(() => {
-    loadTeams();
+    const cleanup = () => {
+      setTimeout(() => {
+        teamsFetchPromise = null;
+      }, 500);
+    };
+    const runFetch = async () => {
+      if (!teamsFetchPromise) {
+        teamsFetchPromise = loadTeams();
+      }
+      setLoading(true);
+      try {
+        const mapped = await teamsFetchPromise;
+        setTeams(mapped);
+        setFilteredTeams(mapped);
+      } finally {
+        setLoading(false);
+      }
+    };
+    runFetch();
+    return cleanup;
   }, [loadTeams]);
 
   useEffect(() => {
@@ -244,13 +263,21 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
     setSelectedTeamId(null);
   };
 
-  const openCreateDialog = () => {
+  const openCreateDialog = async () => {
     setForm(emptyForm);
     setCreateDialogOpen(true);
-    loadUsers();
+    try {
+      if (!usersFetchPromise) {
+        usersFetchPromise = loadUsers();
+      }
+      const mapped = await usersFetchPromise;
+      setUsers(mapped);
+    } finally {
+      usersFetchPromise = null;
+    }
   };
 
-  const openEditDialog = (team: Team) => {
+  const openEditDialog = async (team: Team) => {
     setTeamToEdit(team);
     setForm({
       name: team.name,
@@ -261,7 +288,15 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
       tagsInput: team.department ? [team.department].join(', ') : '',
     });
     setEditDialogOpen(true);
-    loadUsers();
+    try {
+      if (!usersFetchPromise) {
+        usersFetchPromise = loadUsers();
+      }
+      const mapped = await usersFetchPromise;
+      setUsers(mapped);
+    } finally {
+      usersFetchPromise = null;
+    }
   };
 
   const handleTagsInputChange = (value: string) => {
