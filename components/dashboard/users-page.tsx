@@ -365,7 +365,7 @@ export default function UsersPage() {
             Exportar
           </Button>
           {(isAdmin || isManager) && (
-            <Button>
+            <Button onClick={() => (window.location.hash = '#network_register_user')}>
               <UserPlus className="w-4 h-4 mr-2" />
               Novo Usuário
             </Button>
