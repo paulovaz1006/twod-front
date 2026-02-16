@@ -121,6 +121,11 @@ function formatRole(role: string | undefined): string {
   return ROLE_LABELS[normalized] ?? role;
 }
 
+function capitalizeTag(tag: string): string {
+  if (!tag) return '';
+  return tag.charAt(0).toUpperCase() + tag.slice(1).toLowerCase();
+}
+
 function mapApiTeamToTeam(apiTeam: TeamResponse): Team {
   const manager = apiTeam.manager ?? ({} as TeamResponse['manager']);
   const managerId = String(
@@ -314,10 +319,10 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
     setForm({
       name: team.name,
       description: team.description || '',
-      tags: team.department ? [team.department] : [],
+      tags: team.tags?.length ? team.tags : team.department ? [team.department] : [],
       idManagerUser: Number(team.manager.id) || 0,
       memberIds: team.members.map((m) => Number(m.id)).filter(Boolean),
-      tagsInput: team.department ? [team.department].join(', ') : '',
+      tagsInput: (team.tags?.length ? team.tags : team.department ? [team.department] : []).join(', '),
     });
     setEditDialogOpen(true);
     try {
@@ -525,10 +530,16 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                   <CardTitle className="text-lg group-hover:text-primary transition-colors">
                     {team.name}
                   </CardTitle>
-                  {team.department && (
-                    <Badge variant="outline" className="mt-2">
-                      {team.department}
-                    </Badge>
+                  {(team.tags?.length ? team.tags : team.department ? [team.department] : []).map(
+                    (tag) => (
+                      <Badge
+                        key={tag}
+                        variant="outline"
+                        className="mt-2 mr-1"
+                      >
+                        {capitalizeTag(tag)}
+                      </Badge>
+                    ),
                   )}
                 </div>
                 <div className="flex items-center gap-1">

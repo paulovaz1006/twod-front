@@ -104,6 +104,11 @@ function formatRole(role: string | undefined): string {
   return ROLE_LABELS[normalized] ?? role;
 }
 
+function capitalizeTag(tag: string): string {
+  if (!tag) return '';
+  return tag.charAt(0).toUpperCase() + tag.slice(1).toLowerCase();
+}
+
 interface TeamMember {
   id: string;
   name: string;
@@ -184,6 +189,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
       avatar: string;
     };
     department: string;
+    tags: string[];
     description: string;
     performance: number;
     members: TeamMember[];
@@ -224,6 +230,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
         avatar: manager?.profilePhoto ?? '',
       },
       department,
+      tags,
       description: String(apiTeam.description ?? ''),
       performance: 0,
       members,
@@ -885,8 +892,12 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
             <div>
               <h1 className="text-3xl font-bold tracking-tight">{team.name}</h1>
               <p className="text-muted-foreground">{team.description}</p>
-              {team.department && (
-                <Badge className="mt-2">{team.department}</Badge>
+              {(team.tags?.length ? team.tags : team.department ? [team.department] : []).map(
+                (tag) => (
+                  <Badge key={tag} className="mt-2 mr-1">
+                    {capitalizeTag(tag)}
+                  </Badge>
+                ),
               )}
             </div>
           </div>
