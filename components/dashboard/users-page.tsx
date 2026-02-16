@@ -111,7 +111,7 @@ export default function UsersPage() {
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<'list' | 'team-details'>(
-    'list'
+    'list',
   );
 
   const loadUsers = useCallback(async () => {
@@ -122,7 +122,7 @@ export default function UsersPage() {
         ? response
         : (response?.data ?? response?.users ?? []);
       const mapped = list.map((item: Record<string, unknown>) =>
-        mapApiUserToUser(item)
+        mapApiUserToUser(item),
       );
       setUsers(mapped);
       setFilteredUsers(mapped);
@@ -229,15 +229,35 @@ export default function UsersPage() {
   };
 
   const { hasPermission } = usePermissions();
-  const isAdmin = hasPermission("network_users", "create", "admin");
-  const isManager = hasPermission("network_users", "create", "manager");
-  const handleUserAction = (
+  const isAdmin = hasPermission('network_users', 'create', 'admin');
+  const isManager = hasPermission('network_users', 'create', 'manager');
+  const handleUserAction = async (
     action: string,
     user: User,
-    event: React.MouseEvent
+    event: React.MouseEvent,
   ) => {
-    event.stopPropagation(); // Prevent card click
-    toast.success(`Ação "${action}" executada para ${user.name}`);
+    event.stopPropagation();
+    if (action === 'ativar' || action === 'desativar') {
+      try {
+        const isActive = action === 'ativar';
+        await apiService.updateUser(user.id, {
+          user: { isActive },
+        });
+        toast.success(
+          action === 'ativar'
+            ? `${user.name} ativado com sucesso`
+            : `${user.name} desativado com sucesso`,
+        );
+        loadUsers();
+      } catch (error) {
+        console.error(`Erro ao ${action} usuário:`, error);
+        toast.error(`Falha ao ${action} usuário`, {
+          description: 'Tente novamente mais tarde',
+        });
+      }
+    } else {
+      toast.success(`Ação "${action}" executada para ${user.name}`);
+    }
   };
 
   const exportUsers = () => {
@@ -251,7 +271,7 @@ export default function UsersPage() {
   };
 
   const uniqueDepartments = Array.from(
-    new Set(users.map((user) => user.department).filter((d) => d && d.trim()))
+    new Set(users.map((user) => user.department).filter((d) => d && d.trim())),
   );
 
   // If team details view is selected, show team details
@@ -388,8 +408,8 @@ export default function UsersPage() {
                         user.status === 'active'
                           ? 'bg-green-500'
                           : user.status === 'pending'
-                          ? 'bg-yellow-500'
-                          : 'bg-gray-400'
+                            ? 'bg-yellow-500'
+                            : 'bg-gray-400'
                       }`}
                     />
                   </div>
@@ -402,20 +422,20 @@ export default function UsersPage() {
                     </p> */}
                   </div>
                 </div>
- {(isAdmin || isManager) && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {/* <DropdownMenuItem
+                {(isAdmin || isManager) && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {/* <DropdownMenuItem
                       onClick={(e) => handleUserAction('visualizar', user, e)}
                     >
                       <Eye className="mr-2 h-4 w-4" />
@@ -427,31 +447,33 @@ export default function UsersPage() {
                       <Edit className="mr-2 h-4 w-4" />
                       Editar
                     </DropdownMenuItem> */}
-                    {user.status === 'active' ? (
+                      {user.status === 'active' ? (
+                        <DropdownMenuItem
+                          onClick={(e) =>
+                            handleUserAction('desativar', user, e)
+                          }
+                        >
+                          <UserX className="mr-2 h-4 w-4" />
+                          Desativar
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem
+                          onClick={(e) => handleUserAction('ativar', user, e)}
+                        >
+                          <UserCheck className="mr-2 h-4 w-4" />
+                          Ativar
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem
-                        onClick={(e) => handleUserAction('desativar', user, e)}
+                        onClick={(e) => handleUserAction('excluir', user, e)}
+                        className="text-red-600"
                       >
-                        <UserX className="mr-2 h-4 w-4" />
-                        Desativar
+                        <Trash className="mr-2 h-4 w-4" />
+                        Excluir
                       </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem
-                        onClick={(e) => handleUserAction('ativar', user, e)}
-                      >
-                        <UserCheck className="mr-2 h-4 w-4" />
-                        Ativar
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem
-                      onClick={(e) => handleUserAction('excluir', user, e)}
-                      className="text-red-600"
-                    >
-                      <Trash className="mr-2 h-4 w-4" />
-                      Excluir
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
- )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
             </CardHeader>
 
@@ -507,8 +529,7 @@ export default function UsersPage() {
                 <Calendar className="w-3 h-3" />
                 <span>
                   Último login:{' '}
-                  {user.lastLogin &&
-                  !isNaN(new Date(user.lastLogin).getTime())
+                  {user.lastLogin && !isNaN(new Date(user.lastLogin).getTime())
                     ? new Date(user.lastLogin).toLocaleDateString('pt-BR')
                     : '-'}
                 </span>
