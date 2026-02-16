@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { apiService } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,49 @@ interface User {
   performance: number;
 }
 
+function mapApiUserToUser(apiUser: Record<string, unknown>): User {
+  const statusRaw = (apiUser.status as string)?.toLowerCase?.() || 'active';
+  const statusMap: Record<string, User['status']> = {
+    active: 'active',
+    ativo: 'active',
+    inactive: 'inactive',
+    inativo: 'inactive',
+    pending: 'pending',
+    pendente: 'pending',
+  };
+  const validStatus = statusMap[statusRaw] ?? 'active';
+
+  return {
+    id: String(apiUser.id ?? apiUser.user_id ?? apiUser.userId ?? ''),
+    name: String(apiUser.name ?? apiUser.nome ?? apiUser.fullName ?? ''),
+    email: String(apiUser.email ?? apiUser.userEmail ?? ''),
+    role: String(
+      apiUser.profile ??
+        apiUser.role ??
+        apiUser.perfil ??
+        apiUser.profileName ??
+        '',
+    ),
+    department: String(apiUser.department ?? apiUser.departamento ?? ''),
+    status: validStatus,
+    avatar: (apiUser.avatar ?? apiUser.profilePhoto) as string | undefined,
+    phone: String(
+      apiUser.phone ?? apiUser.telefone ?? apiUser.userWhatsapp ?? '',
+    ),
+    location: String(
+      apiUser.location ?? apiUser.localizacao ?? apiUser.address ?? '',
+    ),
+    joinDate: apiUser.created_at
+      ? new Date(apiUser.created_at as string).toISOString().split('T')[0]
+      : String(apiUser.joinDate ?? ''),
+    lastLogin: String(
+      apiUser.last_login ?? apiUser.lastLogin ?? apiUser.updated_at ?? '',
+    ),
+    projects: Number(apiUser.projects ?? apiUser.projetos ?? 0),
+    performance: Number(apiUser.performance ?? 0),
+  };
+}
+
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
@@ -70,59 +114,33 @@ export default function UsersPage() {
     'list'
   );
 
-  // Mock users data
-  const mockUsers: User[] = [
-    {
-      id: '7',
-      name: 'Fernanda Rocha',
-      email: 'fernanda.rocha@empresa.com',
-      role: 'Backend Developer',
-      department: 'Tecnologia',
-      status: 'pending',
-      phone: '+55 11 99999-0007',
-      location: 'Porto Alegre, RS',
-      joinDate: '2024-12-01',
-      lastLogin: '2024-12-15T07:45:00',
-      projects: 2,
-      performance: 75,
-    },
-    {
-      id: '11',
-      name: 'Beatriz Santos',
-      email: 'beatriz.santos@empresa.com',
-      role: 'Gerente de RH',
-      department: 'RH',
-      status: 'active',
-      phone: '+55 11 99999-0011',
-      location: 'São Paulo, SP',
-      joinDate: '2022-07-08',
-      lastLogin: '2024-12-15T09:30:00',
-      projects: 5,
-      performance: 93,
-    },
-    {
-      id: '12',
-      name: 'Roberto Silva',
-      email: 'roberto.silva@empresa.com',
-      role: 'Vendedor Senior',
-      department: 'Comercial',
-      status: 'inactive',
-      phone: '+55 11 99999-0012',
-      location: 'Rio de Janeiro, RJ',
-      joinDate: '2023-01-30',
-      lastLogin: '2024-12-08T15:20:00',
-      projects: 8,
-      performance: 82,
-    },
-  ];
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await apiService.getUserList();
+      const list = Array.isArray(response)
+        ? response
+        : (response?.data ?? response?.users ?? []);
+      const mapped = list.map((item: Record<string, unknown>) =>
+        mapApiUserToUser(item)
+      );
+      setUsers(mapped);
+      setFilteredUsers(mapped);
+    } catch (error) {
+      console.error('Erro ao carregar usuários:', error);
+      toast.error('Falha ao carregar usuários', {
+        description: 'Verifique sua conexão e tente novamente',
+      });
+      setUsers([]);
+      setFilteredUsers([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    setTimeout(() => {
-      setUsers(mockUsers);
-      setFilteredUsers(mockUsers);
-      setLoading(false);
-    }, 1000);
-  }, []);
+    loadUsers();
+  }, [loadUsers]);
 
   useEffect(() => {
     let filtered = users.filter((user) => {
@@ -179,6 +197,18 @@ export default function UsersPage() {
     }
   };
 
+  const getRoleLabel = (role: string) => {
+    const roleMap: Record<string, string> = {
+      user: 'Usuario',
+      admin: 'Admin',
+      manager: 'Gerente',
+      usuario: 'Usuario',
+      administrador: 'Administrador',
+    };
+    const normalized = role?.toLowerCase?.()?.trim?.() || '';
+    return roleMap[normalized] ?? role;
+  };
+
   const getPerformanceColor = (performance: number) => {
     if (performance >= 90)
       return 'text-green-600 bg-green-100 dark:bg-green-900 dark:text-green-300';
@@ -215,15 +245,13 @@ export default function UsersPage() {
   };
 
   const refreshUsers = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    loadUsers().then(() => {
       toast.success('Lista de usuários atualizada!');
-    }, 1000);
+    });
   };
 
   const uniqueDepartments = Array.from(
-    new Set(users.map((user) => user.department))
+    new Set(users.map((user) => user.department).filter((d) => d && d.trim()))
   );
 
   // If team details view is selected, show team details
@@ -337,7 +365,7 @@ export default function UsersPage() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {filteredUsers.map((user, index) => (
           <Card
-            key={user.id}
+            key={user.id || user.email || `user-${index}`}
             className="group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border-0 shadow-md hover:shadow-primary/10"
             style={{
               animationDelay: `${index * 100}ms`,
@@ -434,7 +462,7 @@ export default function UsersPage() {
                   {getStatusLabel(user.status)}
                 </Badge>
                 <Badge variant="outline" className="text-xs">
-                  {user.role}
+                  {getRoleLabel(user.role)}
                 </Badge>
               </div>
 
@@ -479,7 +507,10 @@ export default function UsersPage() {
                 <Calendar className="w-3 h-3" />
                 <span>
                   Último login:{' '}
-                  {new Date(user.lastLogin).toLocaleDateString('pt-BR')}
+                  {user.lastLogin &&
+                  !isNaN(new Date(user.lastLogin).getTime())
+                    ? new Date(user.lastLogin).toLocaleDateString('pt-BR')
+                    : '-'}
                 </span>
               </div>
             </CardContent>

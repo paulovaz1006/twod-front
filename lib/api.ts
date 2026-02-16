@@ -390,6 +390,17 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
   }
 
 
+  async getUserList(): Promise<any> {
+    const url = `${this.baseURL}/user/list`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse(response);
+  }
+
   async registerUser(payload: any): Promise<void> {
     // const response = await fetch(url, {
     //   method: 'GET',
