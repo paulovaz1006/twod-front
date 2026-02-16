@@ -107,9 +107,8 @@ export default function UsersPage() {
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [departmentFilter, setDepartmentFilter] = useState<string>('all');
+  const [profileFilter, setProfileFilter] = useState<string>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<'list' | 'team-details'>(
     'list',
@@ -150,19 +149,17 @@ export default function UsersPage() {
         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.role.toLowerCase().includes(searchTerm.toLowerCase());
 
-      const matchesRole =
-        roleFilter === 'all' ||
-        user.role.toLowerCase().includes(roleFilter.toLowerCase());
       const matchesStatus =
         statusFilter === 'all' || user.status === statusFilter;
-      const matchesDepartment =
-        departmentFilter === 'all' || user.department === departmentFilter;
+      const matchesProfile =
+        profileFilter === 'all' ||
+        user.role.toLowerCase() === profileFilter.toLowerCase();
 
-      return matchesSearch && matchesRole && matchesStatus && matchesDepartment;
+      return matchesSearch && matchesStatus && matchesProfile;
     });
 
     setFilteredUsers(filtered);
-  }, [users, searchTerm, roleFilter, statusFilter, departmentFilter]);
+  }, [users, searchTerm, statusFilter, profileFilter]);
 
   const getInitials = (name: string) => {
     return name
@@ -203,12 +200,20 @@ export default function UsersPage() {
       user: 'Usuario',
       admin: 'Admin',
       manager: 'Gerente',
+      investor: 'Investidor',
       usuario: 'Usuario',
       administrador: 'Administrador',
     };
     const normalized = role?.toLowerCase?.()?.trim?.() || '';
     return roleMap[normalized] ?? role;
   };
+
+  const PROFILE_OPTIONS = [
+    { value: 'admin', label: 'Admin' },
+    { value: 'manager', label: 'Gerente' },
+    { value: 'user', label: 'Usuario' },
+    { value: 'investor', label: 'Investidor' },
+  ] as const;
 
   const getPerformanceColor = (performance: number) => {
     if (performance >= 90)
@@ -242,9 +247,12 @@ export default function UsersPage() {
       key: 'role',
       label: 'Perfil',
       formatter: (v: string) =>
-        ({ user: 'Usuario', admin: 'Admin', manager: 'Gerente' }[
-          v?.toLowerCase?.() || ''
-        ] ?? v ?? ''),
+        ({
+          user: 'Usuario',
+          admin: 'Admin',
+          manager: 'Gerente',
+          investor: 'Investidor',
+        }[v?.toLowerCase?.() || ''] ?? v ?? ''),
     },
     {
       key: 'status',
@@ -314,10 +322,6 @@ export default function UsersPage() {
       toast.success('Lista de usuários atualizada!');
     });
   };
-
-  const uniqueDepartments = Array.from(
-    new Set(users.map((user) => user.department).filter((d) => d && d.trim())),
-  );
 
   // If team details view is selected, show team details
   if (currentView === 'team-details' && selectedUserId) {
@@ -401,17 +405,17 @@ export default function UsersPage() {
               </Select>
 
               <Select
-                value={departmentFilter}
-                onValueChange={setDepartmentFilter}
+                value={profileFilter}
+                onValueChange={setProfileFilter}
               >
                 <SelectTrigger className="w-[160px]">
-                  <SelectValue placeholder="Departamento" />
+                  <SelectValue placeholder="Perfis" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Perfis</SelectItem>
-                  {uniqueDepartments.map((dept) => (
-                    <SelectItem key={dept} value={dept}>
-                      {dept}
+                  <SelectItem value="all">Todos os perfis</SelectItem>
+                  {PROFILE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
