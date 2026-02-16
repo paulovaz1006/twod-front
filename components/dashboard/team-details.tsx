@@ -91,6 +91,19 @@ interface TeamDetailsProps {
 
 const teamFetchCache = new Map<string, Promise<TeamResponse>>();
 
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin',
+  user: 'Usuário',
+  manager: 'Gerente',
+  investor: 'Investidor',
+};
+
+function formatRole(role: string | undefined): string {
+  if (!role) return '';
+  const normalized = role.toLowerCase().trim();
+  return ROLE_LABELS[normalized] ?? role;
+}
+
 interface TeamMember {
   id: string;
   name: string;
@@ -180,27 +193,30 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
     const manager = apiTeam.manager ?? ({} as TeamResponse['manager']);
     const tags = apiTeam.tags ?? [];
     const department = tags[0] ?? '';
-    const members = (apiTeam.members ?? []).map((m) => ({
-      id: String(m.id),
-      name: String(m.name ?? ''),
-      role: typeof m.profile === 'object' ? String(m.profile?.name ?? '') : String(m.profile ?? ''),
-      email: String(m.email ?? ''),
-      phone: String(m.phone ?? ''),
-      status: 'offline' as const,
-      joinDate: '',
-      performance: 0,
-    }));
+    const members = (apiTeam.members ?? []).map((m) => {
+      const tooltip = m.tooltip ?? {};
+      return {
+        id: String(m.id),
+        name: String(tooltip.name ?? m.name ?? ''),
+        role: formatRole(tooltip.role ?? (typeof m.profile === 'object' ? m.profile?.name : m.profile)),
+        email: String(m.email ?? ''),
+        phone: String(m.phone ?? ''),
+        status: 'offline' as const,
+        joinDate: '',
+        performance: 0,
+      };
+    });
     return {
       id: String(apiTeam.id),
       name: apiTeam.name ?? '',
       manager: {
         id: String(manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? ''),
-        name: String(manager?.name ?? ''),
-        position: typeof manager?.profile === 'object' ? String(manager.profile?.name ?? '') : String(manager?.profile ?? ''),
+        name: String(manager?.fullName ?? manager?.name ?? ''),
+        position: formatRole(manager?.role),
         email: String(manager?.email ?? ''),
         phone: String(manager?.phone ?? ''),
-        location: '',
-        avatar: '',
+        location: String(manager?.address ?? ''),
+        avatar: manager?.profilePhoto ?? '',
       },
       department,
       description: String(apiTeam.description ?? ''),

@@ -75,6 +75,7 @@ import { usePermissions } from '@/hooks/user-permissions';
 interface TeamMember {
   id: string;
   name: string;
+  abbreviation?: string;
   avatar?: string;
   role: string;
   email: string;
@@ -107,11 +108,24 @@ interface ApiUser {
   profile?: string | { name?: string };
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin',
+  user: 'Usuário',
+  manager: 'Gerente',
+  investor: 'Investidor',
+};
+
+function formatRole(role: string | undefined): string {
+  if (!role) return '';
+  const normalized = role.toLowerCase().trim();
+  return ROLE_LABELS[normalized] ?? role;
+}
+
 function mapApiTeamToTeam(apiTeam: TeamResponse): Team {
   const manager = apiTeam.manager ?? ({} as TeamResponse['manager']);
   const managerId = String(manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? '');
-  const managerName = String(manager?.name ?? '');
-  const managerProfile = typeof manager?.profile === 'object' ? manager.profile?.name : manager?.profile;
+  const managerName = String(manager?.fullName ?? manager?.name ?? '');
+  const managerRole = String(manager?.role ?? '');
   const members = apiTeam.members ?? [];
   const tags = apiTeam.tags ?? [];
   const department = tags[0] ?? '';
@@ -122,17 +136,23 @@ function mapApiTeamToTeam(apiTeam: TeamResponse): Team {
     manager: {
       id: managerId,
       name: managerName,
-      position: String(managerProfile ?? ''),
+      avatar: manager?.profilePhoto,
+      position: formatRole(managerRole),
       email: String(manager?.email ?? ''),
       phone: String(manager?.phone ?? ''),
-      location: '',
+      location: String(manager?.address ?? ''),
     },
-    members: members.map((m) => ({
-      id: String(m.id),
-      name: String(m.name ?? ''),
-      role: typeof m.profile === 'object' ? String(m.profile?.name ?? '') : String(m.profile ?? ''),
-      email: String(m.email ?? ''),
-    })),
+    members: members.map((m) => {
+      const tooltip = m.tooltip ?? {};
+      return {
+        id: String(m.id),
+        name: String(tooltip.name ?? m.name ?? ''),
+        abbreviation: m.abbreviation,
+        avatar: m.profilePhoto,
+        role: formatRole(tooltip.role ?? (typeof m.profile === 'object' ? m.profile?.name : m.profile)),
+        email: String(m.email ?? ''),
+      };
+    }),
     description: String(apiTeam.description ?? ''),
     department,
     tags,
@@ -601,7 +621,7 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                       <Avatar className="h-8 w-8 hover:scale-110 transition-transform cursor-pointer ring-2 ring-background hover:ring-primary/50">
                         <AvatarImage src={member.avatar} alt={member.name} />
                         <AvatarFallback className="text-xs bg-gradient-to-br from-primary/20 to-primary/40">
-                          {getInitials(member.name)}
+                          {member.abbreviation || getInitials(member.name)}
                         </AvatarFallback>
                       </Avatar>
                       <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">

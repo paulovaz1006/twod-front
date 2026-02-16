@@ -161,21 +161,31 @@ export interface TeamResponse {
   idManagerUser?: number;
   manager?: {
     id: number;
-    name: string;
+    name?: string;
+    fullName?: string;
     email?: string;
     phone?: string;
+    address?: string;
+    role?: string;
+    profilePhoto?: string;
     profile?: { name?: string };
   };
   members?: Array<{
     id: number;
-    name: string;
+    name?: string;
+    abbreviation?: string;
+    profilePhoto?: string;
     email?: string;
     phone?: string;
     profile?: { name?: string };
+    tooltip?: { name?: string; role?: string };
   }>;
   is_active?: boolean;
+  isActive?: boolean;
   created_at?: string;
+  createdAt?: string;
   updated_at?: string;
+  updatedAt?: string;
 }
 
 class ApiService {
