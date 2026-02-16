@@ -438,7 +438,10 @@ class ApiService {
 
   async updateUser(
     id: string,
-    payload: { user?: Record<string, unknown>; infoUser?: Record<string, unknown> },
+    payload: {
+      user?: Record<string, unknown>;
+      infoUser?: Record<string, unknown>;
+    },
   ): Promise<void> {
     const url = `${this.baseURL}/user/${id}`;
 
@@ -468,8 +471,10 @@ class ApiService {
       method: 'GET',
       headers: this.getHeaders(),
     });
-    const result = await this.handleResponse<TeamResponse[] | { data?: TeamResponse[] }>(response);
-    return Array.isArray(result) ? result : result?.data ?? [];
+    const result = await this.handleResponse<
+      TeamResponse[] | { data?: TeamResponse[] }
+    >(response);
+    return Array.isArray(result) ? result : (result?.data ?? []);
   }
 
   async getTeamById(id: string | number): Promise<TeamResponse> {
@@ -491,7 +496,10 @@ class ApiService {
     return this.handleResponse<TeamResponse>(response);
   }
 
-  async updateTeam(id: string | number, payload: Partial<TeamCreatePayload>): Promise<TeamResponse> {
+  async updateTeam(
+    id: string | number,
+    payload: Partial<TeamCreatePayload>,
+  ): Promise<TeamResponse> {
     const url = `${this.baseURL}/teams/${id}`;
     const response = await fetch(url, {
       method: 'PATCH',

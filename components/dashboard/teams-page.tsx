@@ -123,7 +123,9 @@ function formatRole(role: string | undefined): string {
 
 function mapApiTeamToTeam(apiTeam: TeamResponse): Team {
   const manager = apiTeam.manager ?? ({} as TeamResponse['manager']);
-  const managerId = String(manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? '');
+  const managerId = String(
+    manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? '',
+  );
   const managerName = String(manager?.fullName ?? manager?.name ?? '');
   const managerRole = String(manager?.role ?? '');
   const members = apiTeam.members ?? [];
@@ -149,7 +151,10 @@ function mapApiTeamToTeam(apiTeam: TeamResponse): Team {
         name: String(tooltip.name ?? m.name ?? ''),
         abbreviation: m.abbreviation,
         avatar: m.profilePhoto,
-        role: formatRole(tooltip.role ?? (typeof m.profile === 'object' ? m.profile?.name : m.profile)),
+        role: formatRole(
+          tooltip.role ??
+            (typeof m.profile === 'object' ? m.profile?.name : m.profile),
+        ),
         email: String(m.email ?? ''),
       };
     }),
@@ -182,14 +187,16 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
   const [teams, setTeams] = useState<Team[]>([]);
   const [filteredTeams, setFilteredTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(
-    initialSelectedTeamId || null
+    initialSelectedTeamId || null,
   );
   const [users, setUsers] = useState<ApiUser[]>([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [teamToEdit, setTeamToEdit] = useState<Team | null>(null);
   const [teamToDelete, setTeamToDelete] = useState<Team | null>(null);
-  const [form, setForm] = useState<TeamCreatePayload & { tagsInput: string }>(emptyForm);
+  const [form, setForm] = useState<TeamCreatePayload & { tagsInput: string }>(
+    emptyForm,
+  );
   const [saving, setSaving] = useState(false);
 
   const loadTeams = useCallback(async (): Promise<Team[]> => {
@@ -255,8 +262,13 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
       (team) =>
         team.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         team.manager.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (team.department && team.department.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (team.tags?.join(' ').toLowerCase().includes(searchTerm.toLowerCase()) ?? false)
+        (team.department &&
+          team.department.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (team.tags
+          ?.join(' ')
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ??
+          false),
     );
     setFilteredTeams(filtered);
   }, [teams, searchTerm]);
@@ -421,7 +433,8 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
   };
 
   const { hasPermission } = usePermissions();
-  const canManage = hasPermission('network_teams', 'create', 'admin') ||
+  const canManage =
+    hasPermission('network_teams', 'create', 'admin') ||
     hasPermission('network_teams', 'create', 'manager');
 
   if (selectedTeamId) {
@@ -450,7 +463,10 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="#" className="hover:text-primary transition-colors">
+            <BreadcrumbLink
+              href="#"
+              className="hover:text-primary transition-colors"
+            >
               Network
             </BreadcrumbLink>
           </BreadcrumbItem>
@@ -519,7 +535,7 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                   {team.performance > 0 && (
                     <div
                       className={`px-2 py-1 rounded-full text-xs font-medium ${getPerformanceColor(
-                        team.performance
+                        team.performance,
                       )}`}
                     >
                       {team.performance}%
@@ -537,7 +553,10 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenuContent
+                        align="end"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <DropdownMenuItem
                           onClick={(e) => {
                             e.stopPropagation();
@@ -568,7 +587,10 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
               <div className="flex items-center space-x-3 p-3 bg-muted/30 rounded-lg group-hover:bg-muted/50 transition-colors">
                 <div className="relative">
                   <Avatar className="h-12 w-12 ring-2 ring-primary/20 group-hover:ring-primary/40 transition-all">
-                    <AvatarImage src={team.manager.avatar} alt={team.manager.name} />
+                    <AvatarImage
+                      src={team.manager.avatar}
+                      alt={team.manager.name}
+                    />
                     <AvatarFallback className="bg-primary text-primary-foreground font-medium">
                       {getInitials(team.manager.name)}
                     </AvatarFallback>
@@ -578,7 +600,9 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                   </div>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{team.manager.name}</p>
+                  <p className="font-medium text-sm truncate">
+                    {team.manager.name}
+                  </p>
                   {team.manager.position && (
                     <p className="text-xs text-muted-foreground truncate">
                       {team.manager.position}
@@ -626,7 +650,12 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                       </Avatar>
                       <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                         <div className="font-medium">{member.name}</div>
-                        {member.role && <div className="text-gray-300">{member.role}</div>}
+                        {member.role && (
+                          <div className="text-gray-300">{member.role}</div>
+                        )}
+                        {member.email && (
+                          <div className="text-gray-300">{member.email}</div>
+                        )}
                         <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-black" />
                       </div>
                     </div>
@@ -668,7 +697,8 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
               Nenhuma equipe encontrada
             </h3>
             <p className="text-sm text-muted-foreground">
-              Tente ajustar os filtros de busca ou verifique se há equipes cadastradas.
+              Tente ajustar os filtros de busca ou verifique se há equipes
+              cadastradas.
             </p>
           </div>
         </div>
@@ -676,7 +706,10 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
 
       {/* Create Dialog */}
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-w-md" onClick={(e) => e.stopPropagation()}>
+        <DialogContent
+          className="max-w-md"
+          onClick={(e) => e.stopPropagation()}
+        >
           <DialogHeader>
             <DialogTitle>Nova Equipe</DialogTitle>
           </DialogHeader>
@@ -686,7 +719,9 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
               <Input
                 id="name"
                 value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, name: e.target.value }))
+                }
                 placeholder="Nome da equipe"
               />
             </div>
@@ -695,7 +730,9 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
               <Textarea
                 id="description"
                 value={form.description ?? ''}
-                onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, description: e.target.value }))
+                }
                 placeholder="Descrição da equipe"
                 rows={3}
               />
@@ -713,7 +750,9 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
               <Label>Gestor *</Label>
               <Select
                 value={form.idManagerUser ? String(form.idManagerUser) : ''}
-                onValueChange={(v) => setForm((p) => ({ ...p, idManagerUser: Number(v) || 0 }))}
+                onValueChange={(v) =>
+                  setForm((p) => ({ ...p, idManagerUser: Number(v) || 0 }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o gestor" />
@@ -737,7 +776,10 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                       : 'Selecionar membros'}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                <PopoverContent
+                  className="w-[var(--radix-popover-trigger-width)] p-0"
+                  align="start"
+                >
                   <ScrollArea className="h-48">
                     <div className="p-2 space-y-2">
                       {users
@@ -767,7 +809,10 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setCreateDialogOpen(false)}
+            >
               Cancelar
             </Button>
             <Button onClick={handleCreateTeam} disabled={saving}>
@@ -778,8 +823,14 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
       </Dialog>
 
       {/* Edit Dialog */}
-      <Dialog open={editDialogOpen} onOpenChange={(open) => !open && setTeamToEdit(null)}>
-        <DialogContent className="max-w-md" onClick={(e) => e.stopPropagation()}>
+      <Dialog
+        open={editDialogOpen}
+        onOpenChange={(open) => !open && setTeamToEdit(null)}
+      >
+        <DialogContent
+          className="max-w-md"
+          onClick={(e) => e.stopPropagation()}
+        >
           <DialogHeader>
             <DialogTitle>Editar Equipe</DialogTitle>
           </DialogHeader>
@@ -789,7 +840,9 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
               <Input
                 id="edit-name"
                 value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, name: e.target.value }))
+                }
                 placeholder="Nome da equipe"
               />
             </div>
@@ -798,7 +851,9 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
               <Textarea
                 id="edit-description"
                 value={form.description ?? ''}
-                onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, description: e.target.value }))
+                }
                 placeholder="Descrição da equipe"
                 rows={3}
               />
@@ -816,7 +871,9 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
               <Label>Gestor *</Label>
               <Select
                 value={form.idManagerUser ? String(form.idManagerUser) : ''}
-                onValueChange={(v) => setForm((p) => ({ ...p, idManagerUser: Number(v) || 0 }))}
+                onValueChange={(v) =>
+                  setForm((p) => ({ ...p, idManagerUser: Number(v) || 0 }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o gestor" />
@@ -840,7 +897,10 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                       : 'Selecionar membros'}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                <PopoverContent
+                  className="w-[var(--radix-popover-trigger-width)] p-0"
+                  align="start"
+                >
                   <ScrollArea className="h-48">
                     <div className="p-2 space-y-2">
                       {users
@@ -888,7 +948,8 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir equipe</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir {teamToDelete?.name}? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir {teamToDelete?.name}? Esta ação não
+              pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

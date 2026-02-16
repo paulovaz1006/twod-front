@@ -198,7 +198,10 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
       return {
         id: String(m.id),
         name: String(tooltip.name ?? m.name ?? ''),
-        role: formatRole(tooltip.role ?? (typeof m.profile === 'object' ? m.profile?.name : m.profile)),
+        role: formatRole(
+          tooltip.role ??
+            (typeof m.profile === 'object' ? m.profile?.name : m.profile),
+        ),
         email: String(m.email ?? ''),
         phone: String(m.phone ?? ''),
         status: 'offline' as const,
@@ -210,7 +213,9 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
       id: String(apiTeam.id),
       name: apiTeam.name ?? '',
       manager: {
-        id: String(manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? ''),
+        id: String(
+          manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? '',
+        ),
         name: String(manager?.fullName ?? manager?.name ?? ''),
         position: formatRole(manager?.role),
         email: String(manager?.email ?? ''),
@@ -639,7 +644,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
   const totalPages = Math.ceil(projects.length / projectsPerPage);
   const currentProjects = projects.slice(
     currentProjectIndex * projectsPerPage,
-    (currentProjectIndex + 1) * projectsPerPage
+    (currentProjectIndex + 1) * projectsPerPage,
   );
 
   const nextProjects = () => {
@@ -872,18 +877,13 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
           </Button>
           <div className="flex items-center space-x-4">
             <Avatar className="h-16 w-16 ring-4 ring-primary/20">
-              <AvatarImage
-                src={team.manager.avatar}
-                alt={team.manager.name}
-              />
+              <AvatarImage src={team.manager.avatar} alt={team.manager.name} />
               <AvatarFallback className="bg-primary text-primary-foreground text-xl font-bold">
                 {getInitials(team.manager.name)}
               </AvatarFallback>
             </Avatar>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight">
-                {team.name}
-              </h1>
+              <h1 className="text-3xl font-bold tracking-tight">{team.name}</h1>
               <p className="text-muted-foreground">{team.description}</p>
               {team.department && (
                 <Badge className="mt-2">{team.department}</Badge>
@@ -899,7 +899,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
               variant="outline"
               className={cn(
                 'w-[240px] justify-start text-left font-normal',
-                !dateRange?.from && 'text-muted-foreground'
+                !dateRange?.from && 'text-muted-foreground',
               )}
             >
               <CalendarIcon className="mr-2 h-4 w-4" />
@@ -1016,7 +1016,6 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
         </Card>
       </div>
 
-  
       {/* Information Blocks */}
       <div className="grid gap-6 md:grid-cols-2">
         {/* Team Information */}
@@ -1096,7 +1095,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     </Avatar>
                     <div
                       className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-background ${getStatusColor(
-                        member.status
+                        member.status,
                       )}`}
                     />
                   </div>
@@ -1107,6 +1106,12 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     <p className="text-xs text-muted-foreground">
                       {member.role}
                     </p>
+                    {member.email && (
+                      <div className="flex items-center space-x-1 mt-1 text-xs text-muted-foreground">
+                        <Mail className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{member.email}</span>
+                      </div>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-medium">{member.performance}%</p>
@@ -1119,7 +1124,6 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
         </Card>
       </div>
 
-  
       {/* Performance Table */}
       <Card>
         <CardHeader>
@@ -1313,8 +1317,8 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     {project.status === 'active'
                       ? 'Ativo'
                       : project.status === 'completed'
-                      ? 'Concluído'
-                      : 'Pausado'}
+                        ? 'Concluído'
+                        : 'Pausado'}
                   </Badge>
                 </div>
 
@@ -1370,8 +1374,8 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                       {project.priority === 'high'
                         ? 'Alta'
                         : project.priority === 'medium'
-                        ? 'Média'
-                        : 'Baixa'}
+                          ? 'Média'
+                          : 'Baixa'}
                     </Badge>
                     <Button
                       variant="ghost"
@@ -1452,8 +1456,8 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     {selectedProject.status === 'active'
                       ? 'Ativo'
                       : selectedProject.status === 'completed'
-                      ? 'Concluído'
-                      : 'Pausado'}
+                        ? 'Concluído'
+                        : 'Pausado'}
                   </Badge>
                 </div>
                 <div className="p-4 bg-muted/30 rounded-lg">
@@ -1462,15 +1466,15 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     {selectedProject.priority === 'high'
                       ? 'Alta'
                       : selectedProject.priority === 'medium'
-                      ? 'Média'
-                      : 'Baixa'}
+                        ? 'Média'
+                        : 'Baixa'}
                   </Badge>
                 </div>
                 <div className="p-4 bg-muted/30 rounded-lg">
                   <p className="text-sm text-muted-foreground">ROI Total</p>
                   <p
                     className={`text-lg font-bold ${getRoiColor(
-                      selectedProject.roi
+                      selectedProject.roi,
                     )}`}
                   >
                     {selectedProject.roi >= 0 ? '+' : ''}
@@ -1560,7 +1564,7 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                         <TableCell>
                           <span
                             className={`font-medium ${getAccumulatedColor(
-                              row.accumulated
+                              row.accumulated,
                             )}`}
                           >
                             {formatCurrency(row.accumulated)}
