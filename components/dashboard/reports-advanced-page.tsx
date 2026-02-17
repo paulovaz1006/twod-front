@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth-context';
 import { useExport } from '@/hooks/use-export';
 import { useCurrency } from '@/hooks/use-currency';
@@ -655,12 +656,12 @@ export default function ReportsAdvancedPage() {
 
       data.push({
         date,
-        roi: Number(roi.toFixed(2)),
-        receita: Number(receita.toFixed(2)),
-        investimento: Number(investimento.toFixed(2)),
-        lucro: Number(lucro.toFixed(2)),
-        cpr: Number(cpr.toFixed(2)),
-        ecpm: Number(ecpm.toFixed(2)),
+        roi,
+        receita,
+        investimento,
+        lucro,
+        cpr,
+        ecpm,
       });
     }
 
@@ -1672,73 +1673,91 @@ export default function ReportsAdvancedPage() {
       </Card>
 
       {/* Summary Cards */}
-      <Card className="w-full overflow-hidden mb-6">
-        <CardHeader>
-          <CardTitle>Resumo Geral</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-4">
-            <Card className="metric-card hover:shadow-lg transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Investimento Total
-                </CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-red-600">
-                  {formatCurrency(Number(summaryTotals.totalInvestment))}
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="metric-card hover:shadow-lg transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Receita Total
-                </CardTitle>
-                <Receipt className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-green-600">
-                  {formatCurrency(Number(summaryTotals.totalRevenue))}
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="metric-card hover:shadow-lg transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Lucro
-                </CardTitle>
-                <Minus className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div
-                  className={`text-2xl font-bold ${
-                    Number(summaryTotals.profit) >= 0
-                      ? 'text-green-600'
-                      : 'text-red-600'
-                  }`}
-                >
-                  {formatCurrency(Number(summaryTotals.profit))}
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="metric-card hover:shadow-lg transition-all duration-200">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Lucro do Gestor
-                </CardTitle>
-                <Receipt className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-green-600">
-                  {formatCurrency(Number(summaryTotals.profitManager))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </CardContent>
-      </Card>
+      <fieldset disabled={loading} className="w-full">
+        <Card className="w-full overflow-hidden mb-6">
+          <CardHeader>
+            <CardTitle>Resumo Geral</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-4">
+              <Card className="metric-card hover:shadow-lg transition-all duration-200">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Investimento Total
+                  </CardTitle>
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-red-600">
+                    {loading ? (
+                      <Skeleton className="h-8 w-24" />
+                    ) : (
+                      formatCurrency(Number(summaryTotals.totalInvestment))
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="metric-card hover:shadow-lg transition-all duration-200">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Receita Total
+                  </CardTitle>
+                  <Receipt className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-green-600">
+                    {loading ? (
+                      <Skeleton className="h-8 w-24" />
+                    ) : (
+                      formatCurrency(Number(summaryTotals.totalRevenue))
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="metric-card hover:shadow-lg transition-all duration-200">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Lucro
+                  </CardTitle>
+                  <Minus className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div
+                    className={`text-2xl font-bold ${
+                      Number(summaryTotals.profit) >= 0
+                        ? 'text-green-600'
+                        : 'text-red-600'
+                    }`}
+                  >
+                    {loading ? (
+                      <Skeleton className="h-8 w-24" />
+                    ) : (
+                      formatCurrency(Number(summaryTotals.profit))
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="metric-card hover:shadow-lg transition-all duration-200">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Lucro do Gestor
+                  </CardTitle>
+                  <Receipt className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-green-600">
+                    {loading ? (
+                      <Skeleton className="h-8 w-24" />
+                    ) : (
+                      formatCurrency(Number(summaryTotals.profitManager))
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </CardContent>
+        </Card>
+      </fieldset>
 
       {/* Reports Table */}
       <Card className="w-full overflow-hidden">
