@@ -66,9 +66,10 @@ export default function DashboardOverview() {
   const [filteredTableData, setFilteredTableData] = useState<DashboardTableRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedChannel, setSelectedChannel] = useState<string>('all');
+  const today = new Date();
   const [activeDateRange, setActiveDateRange] = useState<DashboardDateRange>({
-    from: subDays(new Date(), 7),
-    to: new Date(),
+    from: today,
+    to: today,
   });
 
   const fetchCardsData = async (filters?: any): Promise<CampaignData[]> => {
