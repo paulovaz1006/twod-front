@@ -1489,7 +1489,7 @@ export default function ReportsAdvancedPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {activeViewSites.map((s) => (
-                    <SelectItem key={s.id} value={s.domain}>
+                    <SelectItem key={s.id} value={String(s.domain)}>
                       {s.domain}
                     </SelectItem>
                   ))}
