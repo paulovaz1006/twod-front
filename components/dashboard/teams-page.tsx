@@ -1,11 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { apiService } from '@/lib/api';
+import type { TeamResponse, TeamCreatePayload } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,23 +19,63 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
   Search,
   Users,
-  DollarSign,
-  Euro,
-  TrendingUp,
-  TrendingDown,
   Crown,
   Mail,
   Phone,
   MapPin,
+  Plus,
+  MoreHorizontal,
+  Edit,
+  Trash,
+  RefreshCw,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import TeamDetails from './team-details';
-import { DateRange } from 'react-day-picker';
+import { usePermissions } from '@/hooks/user-permissions';
 
 interface TeamMember {
   id: string;
   name: string;
+  abbreviation?: string;
   avatar?: string;
   role: string;
   email: string;
@@ -40,6 +84,7 @@ interface TeamMember {
 interface Team {
   id: string;
   name: string;
+  tags?: string[];
   manager: {
     id: string;
     name: string;
@@ -55,290 +100,190 @@ interface Team {
   performance: number;
 }
 
+interface ApiUser {
+  id: number;
+  name?: string;
+  nome?: string;
+  fullName?: string;
+  full_name?: string;
+  email?: string;
+  profile?: string | { name?: string };
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin',
+  user: 'Usuário',
+  manager: 'Gerente',
+  investor: 'Investidor',
+};
+
+function formatRole(role: string | undefined): string {
+  if (!role) return '';
+  const normalized = role.toLowerCase().trim();
+  return ROLE_LABELS[normalized] ?? role;
+}
+
+function capitalizeTag(tag: string): string {
+  if (!tag) return '';
+  return tag.charAt(0).toUpperCase() + tag.slice(1).toLowerCase();
+}
+
+function mapApiTeamToTeam(apiTeam: TeamResponse): Team {
+  const manager = apiTeam.manager ?? ({} as TeamResponse['manager']);
+  const managerId = String(
+    manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? '',
+  );
+  const managerName = String(manager?.fullName ?? manager?.name ?? '');
+  const managerRole = String(manager?.role ?? '');
+  const members = apiTeam.members ?? [];
+  const tags = apiTeam.tags ?? [];
+  const department = tags[0] ?? '';
+
+  return {
+    id: String(apiTeam.id),
+    name: apiTeam.name ?? '',
+    manager: {
+      id: managerId,
+      name: managerName,
+      avatar: manager?.profilePhoto,
+      position: formatRole(managerRole),
+      email: String(manager?.email ?? ''),
+      phone: String(manager?.phone ?? ''),
+      location: String(manager?.address ?? ''),
+    },
+    members: members.map((m) => {
+      const tooltip = m.tooltip ?? {};
+      return {
+        id: String(m.id),
+        name: String(tooltip.name ?? m.name ?? ''),
+        abbreviation: m.abbreviation,
+        avatar: m.profilePhoto,
+        role: formatRole(
+          tooltip.role ??
+            (typeof m.profile === 'object' ? m.profile?.name : m.profile),
+        ),
+        email: String(m.email ?? ''),
+      };
+    }),
+    description: String(apiTeam.description ?? ''),
+    department,
+    tags,
+    performance: 0,
+  };
+}
+
 interface TeamsPageProps {
   initialSelectedTeamId?: string;
 }
 
+const emptyForm: TeamCreatePayload & { tagsInput: string } = {
+  name: '',
+  description: '',
+  tags: [],
+  idManagerUser: 0,
+  memberIds: [],
+  tagsInput: '',
+};
+
+let teamsFetchPromise: Promise<Team[]> | null = null;
+let usersFetchPromise: Promise<ApiUser[]> | null = null;
+
 export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [filteredTeams, setFilteredTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(
-    initialSelectedTeamId || null
+    initialSelectedTeamId || null,
   );
-  const [currencyRates, setCurrencyRates] = useState({
-    usd: { rate: 5.42, change: 0.12, trend: 'up' },
-    eur: { rate: 5.89, change: -0.08, trend: 'down' },
-  });
-
-  // Mock teams data
-  const [teams] = useState<Team[]>([
-    {
-      id: '1',
-      name: 'Marketing Digital',
-      manager: {
-        id: 'm1',
-        name: 'Ana Silva',
-        position: 'Gerente de Marketing',
-        email: 'ana.silva@empresa.com',
-        phone: '+55 11 99999-0001',
-        location: 'São Paulo, SP',
-      },
-      members: [
-        {
-          id: '1',
-          name: 'Carlos Santos',
-          role: 'Designer',
-          email: 'carlos@empresa.com',
-        },
-        {
-          id: '2',
-          name: 'Maria Oliveira',
-          role: 'Copywriter',
-          email: 'maria@empresa.com',
-        },
-        {
-          id: '3',
-          name: 'João Costa',
-          role: 'Social Media',
-          email: 'joao@empresa.com',
-        },
-        {
-          id: '4',
-          name: 'Lucia Ferreira',
-          role: 'Analista',
-          email: 'lucia@empresa.com',
-        },
-      ],
-      description:
-        'Equipe responsável por estratégias de marketing digital e campanhas online.',
-      department: 'Marketing',
-      performance: 92,
-    },
-    {
-      id: '2',
-      name: 'Desenvolvimento',
-      manager: {
-        id: 'm2',
-        name: 'Pedro Almeida',
-        position: 'Tech Lead',
-        email: 'pedro.almeida@empresa.com',
-        phone: '+55 11 99999-0002',
-        location: 'São Paulo, SP',
-      },
-      members: [
-        {
-          id: '5',
-          name: 'Rafael Lima',
-          role: 'Frontend Dev',
-          email: 'rafael@empresa.com',
-        },
-        {
-          id: '6',
-          name: 'Fernanda Rocha',
-          role: 'Backend Dev',
-          email: 'fernanda@empresa.com',
-        },
-        {
-          id: '7',
-          name: 'Bruno Martins',
-          role: 'DevOps',
-          email: 'bruno@empresa.com',
-        },
-        {
-          id: '8',
-          name: 'Camila Souza',
-          role: 'QA Engineer',
-          email: 'camila@empresa.com',
-        },
-        {
-          id: '9',
-          name: 'Diego Pereira',
-          role: 'Mobile Dev',
-          email: 'diego@empresa.com',
-        },
-      ],
-      description:
-        'Time de desenvolvimento responsável por criar e manter nossas plataformas.',
-      department: 'Tecnologia',
-      performance: 88,
-    },
-    {
-      id: '3',
-      name: 'Vendas',
-      manager: {
-        id: 'm3',
-        name: 'Juliana Mendes',
-        position: 'Gerente de Vendas',
-        email: 'juliana.mendes@empresa.com',
-        phone: '+55 11 99999-0003',
-        location: 'Rio de Janeiro, RJ',
-      },
-      members: [
-        {
-          id: '10',
-          name: 'Roberto Silva',
-          role: 'Vendedor Sr.',
-          email: 'roberto@empresa.com',
-        },
-        {
-          id: '11',
-          name: 'Patricia Gomes',
-          role: 'Vendedora Jr.',
-          email: 'patricia@empresa.com',
-        },
-        {
-          id: '12',
-          name: 'Marcos Ribeiro',
-          role: 'SDR',
-          email: 'marcos@empresa.com',
-        },
-      ],
-      description:
-        'Equipe comercial focada em prospecção e fechamento de novos negócios.',
-      department: 'Comercial',
-      performance: 95,
-    },
-    {
-      id: '4',
-      name: 'Suporte',
-      manager: {
-        id: 'm4',
-        name: 'Carla Rodrigues',
-        position: 'Supervisora de Suporte',
-        email: 'carla.rodrigues@empresa.com',
-        phone: '+55 11 99999-0004',
-        location: 'Belo Horizonte, MG',
-      },
-      members: [
-        {
-          id: '13',
-          name: 'André Barbosa',
-          role: 'Suporte N2',
-          email: 'andre@empresa.com',
-        },
-        {
-          id: '14',
-          name: 'Isabela Cruz',
-          role: 'Suporte N1',
-          email: 'isabela@empresa.com',
-        },
-        {
-          id: '15',
-          name: 'Thiago Nunes',
-          role: 'Suporte N3',
-          email: 'thiago@empresa.com',
-        },
-        {
-          id: '16',
-          name: 'Vanessa Lopes',
-          role: 'Suporte N1',
-          email: 'vanessa@empresa.com',
-        },
-      ],
-      description:
-        'Time dedicado ao atendimento e suporte técnico aos nossos clientes.',
-      department: 'Atendimento',
-      performance: 90,
-    },
-    {
-      id: '5',
-      name: 'Design',
-      manager: {
-        id: 'm5',
-        name: 'Leonardo Campos',
-        position: 'Design Lead',
-        email: 'leonardo.campos@empresa.com',
-        phone: '+55 11 99999-0005',
-        location: 'São Paulo, SP',
-      },
-      members: [
-        {
-          id: '17',
-          name: 'Gabriela Moura',
-          role: 'UI Designer',
-          email: 'gabriela@empresa.com',
-        },
-        {
-          id: '18',
-          name: 'Felipe Cardoso',
-          role: 'UX Designer',
-          email: 'felipe@empresa.com',
-        },
-        {
-          id: '19',
-          name: 'Natalia Freitas',
-          role: 'Motion Designer',
-          email: 'natalia@empresa.com',
-        },
-      ],
-      description:
-        'Equipe criativa responsável pela experiência visual e interface dos produtos.',
-      department: 'Design',
-      performance: 87,
-    },
-    {
-      id: '6',
-      name: 'Recursos Humanos',
-      manager: {
-        id: 'm6',
-        name: 'Beatriz Santos',
-        position: 'Gerente de RH',
-        email: 'beatriz.santos@empresa.com',
-        phone: '+55 11 99999-0006',
-        location: 'São Paulo, SP',
-      },
-      members: [
-        {
-          id: '20',
-          name: 'Ricardo Teixeira',
-          role: 'Analista de RH',
-          email: 'ricardo@empresa.com',
-        },
-        {
-          id: '21',
-          name: 'Amanda Silva',
-          role: 'Recrutadora',
-          email: 'amanda@empresa.com',
-        },
-      ],
-      description:
-        'Time responsável pela gestão de pessoas e desenvolvimento organizacional.',
-      department: 'RH',
-      performance: 93,
-    },
-  ]);
-
-  const filteredTeams = teams.filter(
-    (team) =>
-      team.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      team.manager.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      team.department.toLowerCase().includes(searchTerm.toLowerCase())
+  const [users, setUsers] = useState<ApiUser[]>([]);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [teamToEdit, setTeamToEdit] = useState<Team | null>(null);
+  const [teamToDelete, setTeamToDelete] = useState<Team | null>(null);
+  const [form, setForm] = useState<TeamCreatePayload & { tagsInput: string }>(
+    emptyForm,
   );
+  const [saving, setSaving] = useState(false);
+
+  const loadTeams = useCallback(async (): Promise<Team[]> => {
+    try {
+      const list = await apiService.getTeams();
+      return list.map(mapApiTeamToTeam);
+    } catch (error) {
+      console.error('Erro ao carregar equipes:', error);
+      toast.error('Falha ao carregar equipes', {
+        description: 'Verifique sua conexão e tente novamente',
+      });
+      return [];
+    }
+  }, []);
+
+  const loadUsers = useCallback(async (): Promise<ApiUser[]> => {
+    try {
+      const response = await apiService.getUserList();
+      const list = Array.isArray(response)
+        ? response
+        : (response?.data ?? response?.users ?? []);
+      const mapped = list.map((u: Record<string, unknown>) => {
+        const displayName = String(
+          u.fullName ?? u.full_name ?? u.name ?? u.nome ?? '',
+        );
+        return {
+          id: Number(u.id ?? u.user_id ?? u.userId ?? 0),
+          name: displayName,
+          nome: displayName,
+          email: String(u.email ?? u.userEmail ?? ''),
+          profile: (u.profile ?? u.perfil) as ApiUser['profile'],
+        };
+      });
+      setUsers(mapped);
+      return mapped;
+    } catch (error) {
+      console.error('Erro ao carregar usuários:', error);
+      setUsers([]);
+      return [];
+    }
+  }, []);
 
   useEffect(() => {
-    // Simulate loading
-    setTimeout(() => {
-      setLoading(false);
-    }, 1000);
+    const cleanup = () => {
+      setTimeout(() => {
+        teamsFetchPromise = null;
+      }, 500);
+    };
+    const runFetch = async () => {
+      if (!teamsFetchPromise) {
+        teamsFetchPromise = loadTeams();
+      }
+      setLoading(true);
+      try {
+        const mapped = await teamsFetchPromise;
+        setTeams(mapped);
+        setFilteredTeams(mapped);
+      } finally {
+        setLoading(false);
+      }
+    };
+    runFetch();
+    return cleanup;
+  }, [loadTeams]);
 
-    // Simulate currency rate updates
-    const interval = setInterval(() => {
-      setCurrencyRates((prev) => ({
-        usd: {
-          rate: prev.usd.rate + (Math.random() - 0.5) * 0.1,
-          change: (Math.random() - 0.5) * 0.2,
-          trend: Math.random() > 0.5 ? 'up' : 'down',
-        },
-        eur: {
-          rate: prev.eur.rate + (Math.random() - 0.5) * 0.1,
-          change: (Math.random() - 0.5) * 0.2,
-          trend: Math.random() > 0.5 ? 'up' : 'down',
-        },
-      }));
-    }, 30000); // Update every 30 seconds
-
-    return () => clearInterval(interval);
-  }, []);
+  useEffect(() => {
+    let filtered = teams.filter(
+      (team) =>
+        team.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        team.manager.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (team.department &&
+          team.department.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (team.tags
+          ?.join(' ')
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ??
+          false),
+    );
+    setFilteredTeams(filtered);
+  }, [teams, searchTerm]);
 
   const getInitials = (name: string) => {
     return name
@@ -362,7 +307,148 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
     setSelectedTeamId(null);
   };
 
-  // If a team is selected, show team details
+  const openCreateDialog = async () => {
+    setForm(emptyForm);
+    setCreateDialogOpen(true);
+    try {
+      if (!usersFetchPromise) {
+        usersFetchPromise = loadUsers();
+      }
+      const mapped = await usersFetchPromise;
+      setUsers(mapped);
+    } finally {
+      usersFetchPromise = null;
+    }
+  };
+
+  const openEditDialog = async (team: Team) => {
+    setTeamToEdit(team);
+    setForm({
+      name: team.name,
+      description: team.description || '',
+      tags: team.tags?.length ? team.tags : team.department ? [team.department] : [],
+      idManagerUser: Number(team.manager.id) || 0,
+      memberIds: team.members.map((m) => Number(m.id)).filter(Boolean),
+      tagsInput: (team.tags?.length ? team.tags : team.department ? [team.department] : []).join(', '),
+    });
+    setEditDialogOpen(true);
+    try {
+      if (!usersFetchPromise) {
+        usersFetchPromise = loadUsers();
+      }
+      const mapped = await usersFetchPromise;
+      setUsers(mapped);
+    } finally {
+      usersFetchPromise = null;
+    }
+  };
+
+  const handleTagsInputChange = (value: string) => {
+    setForm((p) => ({
+      ...p,
+      tagsInput: value,
+      tags: value
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+    }));
+  };
+
+  const handleCreateTeam = async () => {
+    if (!form.name.trim()) {
+      toast.error('Nome é obrigatório');
+      return;
+    }
+    if (!form.idManagerUser) {
+      toast.error('Selecione um gestor');
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiService.createTeam({
+        name: form.name.trim(),
+        description: form.description?.trim() || undefined,
+        tags: form.tags?.length ? form.tags : undefined,
+        idManagerUser: form.idManagerUser,
+        memberIds: form.memberIds?.length ? form.memberIds : undefined,
+      });
+      toast.success('Equipe criada com sucesso');
+      setCreateDialogOpen(false);
+      loadTeams();
+    } catch (error) {
+      console.error('Erro ao criar equipe:', error);
+      toast.error('Falha ao criar equipe', {
+        description: 'Tente novamente mais tarde',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUpdateTeam = async () => {
+    if (!teamToEdit) return;
+    if (!form.name.trim()) {
+      toast.error('Nome é obrigatório');
+      return;
+    }
+    if (!form.idManagerUser) {
+      toast.error('Selecione um gestor');
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiService.updateTeam(teamToEdit.id, {
+        name: form.name.trim(),
+        description: form.description?.trim() || undefined,
+        tags: form.tags?.length ? form.tags : undefined,
+        idManagerUser: form.idManagerUser,
+        memberIds: form.memberIds ?? [],
+      });
+      toast.success('Equipe atualizada com sucesso');
+      setEditDialogOpen(false);
+      setTeamToEdit(null);
+      loadTeams();
+    } catch (error) {
+      console.error('Erro ao atualizar equipe:', error);
+      toast.error('Falha ao atualizar equipe', {
+        description: 'Tente novamente mais tarde',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDeleteTeam = async () => {
+    if (!teamToDelete) return;
+    try {
+      await apiService.deleteTeam(teamToDelete.id);
+      toast.success(`${teamToDelete.name} excluído com sucesso`);
+      setTeamToDelete(null);
+      loadTeams();
+    } catch (error) {
+      console.error('Erro ao excluir equipe:', error);
+      toast.error('Falha ao excluir equipe', {
+        description: 'Tente novamente mais tarde',
+      });
+    }
+  };
+
+  const toggleMember = (userId: number) => {
+    setForm((p) => {
+      const ids = p.memberIds ?? [];
+      const has = ids.includes(userId);
+      return {
+        ...p,
+        memberIds: has ? ids.filter((id) => id !== userId) : [...ids, userId],
+      };
+    });
+  };
+
+  const { hasPermission } = usePermissions();
+  const canManage =
+    hasPermission('network_teams', 'create', 'admin') ||
+    hasPermission('network_teams', 'create', 'manager');
+
   if (selectedTeamId) {
     return <TeamDetails teamId={selectedTeamId} onBack={handleBackToTeams} />;
   }
@@ -386,7 +472,6 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
 
   return (
     <div className="space-y-6 fade-in">
-      {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -404,7 +489,6 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
         </BreadcrumbList>
       </Breadcrumb>
 
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Teams</h1>
@@ -412,76 +496,30 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
             Gerencie suas equipes e colaboradores
           </p>
         </div>
-      </div>
-
-      {/* Search and Currency Info */}
-      <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar equipes, gestores ou departamentos..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10 transition-all duration-200 focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
-
-        {/* Currency Rates */}
-        <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
-            <DollarSign className="h-4 w-4 text-green-600" />
-            <span className="text-sm font-medium">USD</span>
-            <span className="text-sm">
-              R$ {currencyRates.usd.rate.toFixed(2)}
-            </span>
-            <div
-              className={`flex items-center space-x-1 ${
-                currencyRates.usd.trend === 'up'
-                  ? 'text-green-600'
-                  : 'text-red-600'
-              }`}
-            >
-              {currencyRates.usd.trend === 'up' ? (
-                <TrendingUp className="h-3 w-3" />
-              ) : (
-                <TrendingDown className="h-3 w-3" />
-              )}
-              <span className="text-xs">
-                {currencyRates.usd.change > 0 ? '+' : ''}
-                {currencyRates.usd.change.toFixed(2)}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2 px-3 py-2 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
-            <Euro className="h-4 w-4 text-blue-600" />
-            <span className="text-sm font-medium">EUR</span>
-            <span className="text-sm">
-              R$ {currencyRates.eur.rate.toFixed(2)}
-            </span>
-            <div
-              className={`flex items-center space-x-1 ${
-                currencyRates.eur.trend === 'up'
-                  ? 'text-green-600'
-                  : 'text-red-600'
-              }`}
-            >
-              {currencyRates.eur.trend === 'up' ? (
-                <TrendingUp className="h-3 w-3" />
-              ) : (
-                <TrendingDown className="h-3 w-3" />
-              )}
-              <span className="text-xs">
-                {currencyRates.eur.change > 0 ? '+' : ''}
-                {currencyRates.eur.change.toFixed(2)}
-              </span>
-            </div>
-          </div>
+        <div className="flex items-center space-x-2">
+          <Button variant="outline" onClick={loadTeams}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Atualizar
+          </Button>
+          {canManage && (
+            <Button onClick={openCreateDialog}>
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Team
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Teams Grid */}
+      <div className="relative flex-1 max-w-md">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Buscar equipes, gestores ou tags..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10 transition-all duration-200 focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {filteredTeams.map((team, index) => (
           <Card
@@ -499,22 +537,71 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                   <CardTitle className="text-lg group-hover:text-primary transition-colors">
                     {team.name}
                   </CardTitle>
-                  <Badge variant="outline" className="mt-2">
-                    {team.department}
-                  </Badge>
+                  {(team.tags?.length ? team.tags : team.department ? [team.department] : []).map(
+                    (tag) => (
+                      <Badge
+                        key={tag}
+                        variant="outline"
+                        className="mt-2 mr-1"
+                      >
+                        {capitalizeTag(tag)}
+                      </Badge>
+                    ),
+                  )}
                 </div>
-                <div
-                  className={`px-2 py-1 rounded-full text-xs font-medium ${getPerformanceColor(
-                    team.performance
-                  )}`}
-                >
-                  {team.performance}%
+                <div className="flex items-center gap-1">
+                  {team.performance > 0 && (
+                    <div
+                      className={`px-2 py-1 rounded-full text-xs font-medium ${getPerformanceColor(
+                        team.performance,
+                      )}`}
+                    >
+                      {team.performance}%
+                    </div>
+                  )}
+                  {canManage && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditDialog(team);
+                          }}
+                        >
+                          <Edit className="mr-2 h-4 w-4" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTeamToDelete(team);
+                          }}
+                          className="text-red-600"
+                        >
+                          <Trash className="mr-2 h-4 w-4" />
+                          Excluir
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </div>
               </div>
             </CardHeader>
 
             <CardContent className="space-y-4">
-              {/* Manager Info */}
               <div className="flex items-center space-x-3 p-3 bg-muted/30 rounded-lg group-hover:bg-muted/50 transition-colors">
                 <div className="relative">
                   <Avatar className="h-12 w-12 ring-2 ring-primary/20 group-hover:ring-primary/40 transition-all">
@@ -534,24 +621,28 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                   <p className="font-medium text-sm truncate">
                     {team.manager.name}
                   </p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {team.manager.position}
-                  </p>
-                  <div className="flex items-center space-x-2 mt-1">
-                    <Mail className="h-3 w-3 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground truncate">
-                      {team.manager.email}
-                    </span>
-                  </div>
+                  {team.manager.position && (
+                    <p className="text-xs text-muted-foreground truncate">
+                      {team.manager.position}
+                    </p>
+                  )}
+                  {team.manager.email && (
+                    <div className="flex items-center space-x-2 mt-1">
+                      <Mail className="h-3 w-3 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground truncate">
+                        {team.manager.email}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Team Description */}
-              <p className="text-sm text-muted-foreground line-clamp-2">
-                {team.description}
-              </p>
+              {team.description && (
+                <p className="text-sm text-muted-foreground line-clamp-2">
+                  {team.description}
+                </p>
+              )}
 
-              {/* Team Members */}
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-medium flex items-center space-x-1">
@@ -559,7 +650,6 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                     <span>Membros ({team.members.length})</span>
                   </span>
                 </div>
-
                 <div className="flex flex-wrap gap-2">
                   {team.members.slice(0, 8).map((member, memberIndex) => (
                     <div
@@ -573,19 +663,21 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                       <Avatar className="h-8 w-8 hover:scale-110 transition-transform cursor-pointer ring-2 ring-background hover:ring-primary/50">
                         <AvatarImage src={member.avatar} alt={member.name} />
                         <AvatarFallback className="text-xs bg-gradient-to-br from-primary/20 to-primary/40">
-                          {getInitials(member.name)}
+                          {member.abbreviation || getInitials(member.name)}
                         </AvatarFallback>
                       </Avatar>
-
-                      {/* Tooltip */}
                       <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                         <div className="font-medium">{member.name}</div>
-                        <div className="text-gray-300">{member.role}</div>
-                        <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-black"></div>
+                        {member.role && (
+                          <div className="text-gray-300">{member.role}</div>
+                        )}
+                        {member.email && (
+                          <div className="text-gray-300">{member.email}</div>
+                        )}
+                        <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-black" />
                       </div>
                     </div>
                   ))}
-
                   {team.members.length > 8 && (
                     <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-muted-foreground hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer">
                       +{team.members.length - 8}
@@ -594,23 +686,27 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                 </div>
               </div>
 
-              {/* Additional Info */}
-              <div className="flex items-center justify-between pt-2 border-t border-muted/50">
-                <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-                  <MapPin className="h-3 w-3" />
-                  <span>{team.manager.location}</span>
+              {(team.manager.location || team.manager.phone) && (
+                <div className="flex items-center justify-between pt-2 border-t border-muted/50">
+                  {team.manager.location && (
+                    <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                      <MapPin className="h-3 w-3" />
+                      <span>{team.manager.location}</span>
+                    </div>
+                  )}
+                  {team.manager.phone && (
+                    <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                      <Phone className="h-3 w-3" />
+                      <span>{team.manager.phone}</span>
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-                  <Phone className="h-3 w-3" />
-                  <span>{team.manager.phone}</span>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Empty State */}
       {filteredTeams.length === 0 && (
         <div className="flex items-center justify-center h-64 border-2 border-dashed border-muted-foreground/25 rounded-lg">
           <div className="text-center">
@@ -625,6 +721,269 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
           </div>
         </div>
       )}
+
+      {/* Create Dialog */}
+      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent
+          className="max-w-md"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <DialogHeader>
+            <DialogTitle>Nova Equipe</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Nome *</Label>
+              <Input
+                id="name"
+                value={form.name}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, name: e.target.value }))
+                }
+                placeholder="Nome da equipe"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="description">Descrição</Label>
+              <Textarea
+                id="description"
+                value={form.description ?? ''}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, description: e.target.value }))
+                }
+                placeholder="Descrição da equipe"
+                rows={3}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tags">Tags (separadas por vírgula)</Label>
+              <Input
+                id="tags"
+                value={form.tagsInput}
+                onChange={(e) => handleTagsInputChange(e.target.value)}
+                placeholder="marketing, social, campanhas"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Gestor *</Label>
+              <Select
+                value={form.idManagerUser ? String(form.idManagerUser) : ''}
+                onValueChange={(v) =>
+                  setForm((p) => ({ ...p, idManagerUser: Number(v) || 0 }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o gestor" />
+                </SelectTrigger>
+                <SelectContent>
+                  {users.map((u) => (
+                    <SelectItem key={u.id} value={String(u.id)}>
+                      {u.name || u.nome || `Usuário ${u.id}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Membros</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-between">
+                    {form.memberIds?.length
+                      ? `${form.memberIds.length} membro(s) selecionado(s)`
+                      : 'Selecionar membros'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-[var(--radix-popover-trigger-width)] p-0"
+                  align="start"
+                >
+                  <ScrollArea className="h-48">
+                    <div className="p-2 space-y-2">
+                      {users
+                        .filter((u) => u.id !== form.idManagerUser)
+                        .map((u) => (
+                          <div
+                            key={u.id}
+                            className="flex items-center space-x-2 p-2 rounded hover:bg-muted"
+                          >
+                            <Checkbox
+                              id={`member-${u.id}`}
+                              checked={form.memberIds?.includes(u.id) ?? false}
+                              onCheckedChange={() => toggleMember(u.id)}
+                            />
+                            <label
+                              htmlFor={`member-${u.id}`}
+                              className="text-sm cursor-pointer flex-1"
+                            >
+                              {u.name || u.nome || `Usuário ${u.id}`}
+                            </label>
+                          </div>
+                        ))}
+                    </div>
+                  </ScrollArea>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCreateDialogOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button onClick={handleCreateTeam} disabled={saving}>
+              {saving ? 'Salvando...' : 'Criar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog
+        open={editDialogOpen}
+        onOpenChange={(open) => !open && setTeamToEdit(null)}
+      >
+        <DialogContent
+          className="max-w-md"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <DialogHeader>
+            <DialogTitle>Editar Equipe</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-name">Nome *</Label>
+              <Input
+                id="edit-name"
+                value={form.name}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, name: e.target.value }))
+                }
+                placeholder="Nome da equipe"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">Descrição</Label>
+              <Textarea
+                id="edit-description"
+                value={form.description ?? ''}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, description: e.target.value }))
+                }
+                placeholder="Descrição da equipe"
+                rows={3}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-tags">Tags (separadas por vírgula)</Label>
+              <Input
+                id="edit-tags"
+                value={form.tagsInput}
+                onChange={(e) => handleTagsInputChange(e.target.value)}
+                placeholder="marketing, social, campanhas"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Gestor *</Label>
+              <Select
+                value={form.idManagerUser ? String(form.idManagerUser) : ''}
+                onValueChange={(v) =>
+                  setForm((p) => ({ ...p, idManagerUser: Number(v) || 0 }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o gestor" />
+                </SelectTrigger>
+                <SelectContent>
+                  {users.map((u) => (
+                    <SelectItem key={u.id} value={String(u.id)}>
+                      {u.name || u.nome || `Usuário ${u.id}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Membros</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-between">
+                    {form.memberIds?.length
+                      ? `${form.memberIds.length} membro(s) selecionado(s)`
+                      : 'Selecionar membros'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-[var(--radix-popover-trigger-width)] p-0"
+                  align="start"
+                >
+                  <ScrollArea className="h-48">
+                    <div className="p-2 space-y-2">
+                      {users
+                        .filter((u) => u.id !== form.idManagerUser)
+                        .map((u) => (
+                          <div
+                            key={u.id}
+                            className="flex items-center space-x-2 p-2 rounded hover:bg-muted"
+                          >
+                            <Checkbox
+                              id={`edit-member-${u.id}`}
+                              checked={form.memberIds?.includes(u.id) ?? false}
+                              onCheckedChange={() => toggleMember(u.id)}
+                            />
+                            <label
+                              htmlFor={`edit-member-${u.id}`}
+                              className="text-sm cursor-pointer flex-1"
+                            >
+                              {u.name || u.nome || `Usuário ${u.id}`}
+                            </label>
+                          </div>
+                        ))}
+                    </div>
+                  </ScrollArea>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={handleUpdateTeam} disabled={saving}>
+              {saving ? 'Salvando...' : 'Salvar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog
+        open={!!teamToDelete}
+        onOpenChange={(open) => !open && setTeamToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir equipe</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir {teamToDelete?.name}? Esta ação não
+              pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDeleteTeam();
+              }}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

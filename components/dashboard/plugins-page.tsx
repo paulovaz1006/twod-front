@@ -1,10 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { apiService } from '@/lib/api';
+import type {
+  PluginsAuditResponse,
+  SitePluginsAudit,
+  PluginAuditItem,
+} from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -15,9 +20,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import {
   Search,
   CheckCircle,
-  AlertCircle,
   ExternalLink,
   ChevronLeft,
   ChevronRight,
@@ -27,706 +37,90 @@ import {
   Puzzle,
   Download,
   RefreshCw,
+  Globe,
+  HelpCircle,
+  AlertCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-interface Plugin {
-  name: string;
-  latestVersion: string;
-}
-
-interface ProjectPlugin {
-  name: string;
-  version: string;
-  isLatest: boolean;
-}
-
-interface Project {
-  id: string;
-  name: string;
-  url: string;
-  avatar?: string;
-  plugins: {
-    activePluginsApi: ProjectPlugin;
-    adInserter: ProjectPlugin;
-    appRedirectPage: ProjectPlugin;
-    botoesInteligentesInternos: ProjectPlugin;
-    codeSnippets: ProjectPlugin;
-    continuarLendoPaginacao: ProjectPlugin;
-    elementor: ProjectPlugin;
-    elementorPro: ProjectPlugin;
-    gTranslate: ProjectPlugin;
-    headFooterCode: ProjectPlugin;
-    imagify: ProjectPlugin;
-  };
+function VersionStatusBadge({ plugin }: { plugin: PluginAuditItem }) {
+  if (plugin.isLatestVersion === true) {
+    return (
+      <Badge variant="outline" className="border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-400">
+        <CheckCircle className="mr-1 h-3 w-3" />
+        Atualizado
+      </Badge>
+    );
+  }
+  if (plugin.isLatestVersion === false) {
+    return (
+      <Badge variant="outline" className="border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400">
+        <Clock className="mr-1 h-3 w-3" />
+        Desatualizado
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="outline" className="border-muted-foreground/30 text-muted-foreground">
+      <HelpCircle className="mr-1 h-3 w-3" />
+      N/A
+    </Badge>
+  );
 }
 
 export default function PluginsPage() {
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
+  const [itemsPerPage] = useState(10);
+  const [data, setData] = useState<PluginsAuditResponse | null>(null);
 
-  // Latest plugin versions for comparison
-  const latestPluginVersions: Record<string, string> = {
-    activePluginsApi: '2.5.3',
-    adInserter: '3.7.1',
-    appRedirectPage: '1.4.2',
-    botoesInteligentesInternos: '2.1.0',
-    codeSnippets: '4.2.1',
-    continuarLendoPaginacao: '1.3.5',
-    elementor: '3.18.2',
-    elementorPro: '3.18.1',
-    gTranslate: '2.9.8',
-    headFooterCode: '1.6.3',
-    imagify: '2.1.3',
-  };
-
-  // Mock projects data
-  const mockProjects: Project[] = [
-    {
-      id: '1',
-      name: 'Blog Corporativo',
-      url: 'https://blog.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/265087/pexels-photo-265087.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.3',
-          isLatest: true,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.7.1', isLatest: true },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.2',
-          isLatest: true,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.1.0',
-          isLatest: true,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.2.1',
-          isLatest: true,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.5',
-          isLatest: true,
-        },
-        elementor: { name: 'Elementor', version: '3.18.2', isLatest: true },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.1',
-          isLatest: true,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.8', isLatest: true },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.3',
-          isLatest: true,
-        },
-        imagify: { name: 'Imagify', version: '2.1.3', isLatest: true },
-      },
-    },
-    {
-      id: '2',
-      name: 'E-commerce Principal',
-      url: 'https://loja.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.1',
-          isLatest: false,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.7.1', isLatest: true },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.0',
-          isLatest: false,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.1.0',
-          isLatest: true,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.2.1',
-          isLatest: true,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.5',
-          isLatest: true,
-        },
-        elementor: { name: 'Elementor', version: '3.18.0', isLatest: false },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.1',
-          isLatest: true,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.8', isLatest: true },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.3',
-          isLatest: true,
-        },
-        imagify: { name: 'Imagify', version: '2.1.3', isLatest: true },
-      },
-    },
-    {
-      id: '3',
-      name: 'Site Institucional',
-      url: 'https://empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/196644/pexels-photo-196644.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.3',
-          isLatest: true,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.6.5', isLatest: false },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.2',
-          isLatest: true,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.0.8',
-          isLatest: false,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.1.9',
-          isLatest: false,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.5',
-          isLatest: true,
-        },
-        elementor: { name: 'Elementor', version: '3.18.2', isLatest: true },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.1',
-          isLatest: true,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.8', isLatest: true },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.3',
-          isLatest: true,
-        },
-        imagify: { name: 'Imagify', version: '2.1.3', isLatest: true },
-      },
-    },
-    {
-      id: '4',
-      name: 'Landing Page Produto',
-      url: 'https://produto.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.3',
-          isLatest: true,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.7.1', isLatest: true },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.2',
-          isLatest: true,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.1.0',
-          isLatest: true,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.2.1',
-          isLatest: true,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.5',
-          isLatest: true,
-        },
-        elementor: { name: 'Elementor', version: '3.18.2', isLatest: true },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.1',
-          isLatest: true,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.8', isLatest: true },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.3',
-          isLatest: true,
-        },
-        imagify: { name: 'Imagify', version: '2.1.3', isLatest: true },
-      },
-    },
-    {
-      id: '5',
-      name: 'Blog de Notícias',
-      url: 'https://noticias.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/518543/pexels-photo-518543.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.4.8',
-          isLatest: false,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.6.9', isLatest: false },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.3.7',
-          isLatest: false,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.0.5',
-          isLatest: false,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.1.8',
-          isLatest: false,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.2',
-          isLatest: false,
-        },
-        elementor: { name: 'Elementor', version: '3.17.5', isLatest: false },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.17.4',
-          isLatest: false,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.5', isLatest: false },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.0',
-          isLatest: false,
-        },
-        imagify: { name: 'Imagify', version: '2.0.9', isLatest: false },
-      },
-    },
-    {
-      id: '6',
-      name: 'Portal de Suporte',
-      url: 'https://suporte.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/267350/pexels-photo-267350.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.2',
-          isLatest: false,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.7.0', isLatest: false },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.1',
-          isLatest: false,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.0.9',
-          isLatest: false,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.2.0',
-          isLatest: false,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.4',
-          isLatest: false,
-        },
-        elementor: { name: 'Elementor', version: '3.18.1', isLatest: false },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.0',
-          isLatest: false,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.7', isLatest: false },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.2',
-          isLatest: false,
-        },
-        imagify: { name: 'Imagify', version: '2.1.2', isLatest: false },
-      },
-    },
-    {
-      id: '7',
-      name: 'Área de Membros',
-      url: 'https://membros.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.3',
-          isLatest: true,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.7.1', isLatest: true },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.2',
-          isLatest: true,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.1.0',
-          isLatest: true,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.2.1',
-          isLatest: true,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.5',
-          isLatest: true,
-        },
-        elementor: { name: 'Elementor', version: '3.18.2', isLatest: true },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.1',
-          isLatest: true,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.8', isLatest: true },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.3',
-          isLatest: true,
-        },
-        imagify: { name: 'Imagify', version: '2.1.3', isLatest: true },
-      },
-    },
-    {
-      id: '8',
-      name: 'Marketplace',
-      url: 'https://marketplace.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/264507/pexels-photo-264507.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.0',
-          isLatest: false,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.6.8', isLatest: false },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.0',
-          isLatest: false,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.0.7',
-          isLatest: false,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.1.9',
-          isLatest: false,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.3',
-          isLatest: false,
-        },
-        elementor: { name: 'Elementor', version: '3.17.8', isLatest: false },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.17.7',
-          isLatest: false,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.6', isLatest: false },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.1',
-          isLatest: false,
-        },
-        imagify: { name: 'Imagify', version: '2.1.0', isLatest: false },
-      },
-    },
-    {
-      id: '9',
-      name: 'Fórum da Comunidade',
-      url: 'https://forum.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/3182812/pexels-photo-3182812.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.3',
-          isLatest: true,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.7.1', isLatest: true },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.2',
-          isLatest: true,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.1.0',
-          isLatest: true,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.2.1',
-          isLatest: true,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.5',
-          isLatest: true,
-        },
-        elementor: { name: 'Elementor', version: '3.18.2', isLatest: true },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.1',
-          isLatest: true,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.8', isLatest: true },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.3',
-          isLatest: true,
-        },
-        imagify: { name: 'Imagify', version: '2.1.3', isLatest: true },
-      },
-    },
-    {
-      id: '10',
-      name: 'Blog de Viagens',
-      url: 'https://viagens.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/1271619/pexels-photo-1271619.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.2',
-          isLatest: false,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.7.0', isLatest: false },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.1',
-          isLatest: false,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.0.9',
-          isLatest: false,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.2.0',
-          isLatest: false,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.4',
-          isLatest: false,
-        },
-        elementor: { name: 'Elementor', version: '3.18.1', isLatest: false },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.0',
-          isLatest: false,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.7', isLatest: false },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.2',
-          isLatest: false,
-        },
-        imagify: { name: 'Imagify', version: '2.1.2', isLatest: false },
-      },
-    },
-    {
-      id: '11',
-      name: 'Portal de Cursos',
-      url: 'https://cursos.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/4145153/pexels-photo-4145153.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.5.3',
-          isLatest: true,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.7.1', isLatest: true },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.4.2',
-          isLatest: true,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.1.0',
-          isLatest: true,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.2.1',
-          isLatest: true,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.5',
-          isLatest: true,
-        },
-        elementor: { name: 'Elementor', version: '3.18.2', isLatest: true },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.18.1',
-          isLatest: true,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.8', isLatest: true },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.3',
-          isLatest: true,
-        },
-        imagify: { name: 'Imagify', version: '2.1.3', isLatest: true },
-      },
-    },
-    {
-      id: '12',
-      name: 'Blog de Tecnologia',
-      url: 'https://tech.empresa.com',
-      avatar:
-        'https://images.pexels.com/photos/2582937/pexels-photo-2582937.jpeg?auto=compress&cs=tinysrgb&w=100',
-      plugins: {
-        activePluginsApi: {
-          name: 'Active Plugins API',
-          version: '2.4.9',
-          isLatest: false,
-        },
-        adInserter: { name: 'Ad Inserter', version: '3.6.7', isLatest: false },
-        appRedirectPage: {
-          name: 'App Redirect Page',
-          version: '1.3.9',
-          isLatest: false,
-        },
-        botoesInteligentesInternos: {
-          name: 'Botões Inteligentes Internos',
-          version: '2.0.6',
-          isLatest: false,
-        },
-        codeSnippets: {
-          name: 'Code Snippets',
-          version: '4.1.8',
-          isLatest: false,
-        },
-        continuarLendoPaginacao: {
-          name: 'Continuar Lendo em Paginação',
-          version: '1.3.2',
-          isLatest: false,
-        },
-        elementor: { name: 'Elementor', version: '3.17.6', isLatest: false },
-        elementorPro: {
-          name: 'Elementor Pro',
-          version: '3.17.5',
-          isLatest: false,
-        },
-        gTranslate: { name: 'GTranslate', version: '2.9.5', isLatest: false },
-        headFooterCode: {
-          name: 'Head & Footer Code',
-          version: '1.6.0',
-          isLatest: false,
-        },
-        imagify: { name: 'Imagify', version: '2.0.9', isLatest: false },
-      },
-    },
-  ];
-
-  useEffect(() => {
-    // Simulate loading
-    setTimeout(() => {
-      setProjects(mockProjects);
-      setFilteredProjects(mockProjects);
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await apiService.getPluginsAudit();
+      setData(result);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erro ao carregar dados de plugins';
+      setError(message);
+      toast.error('Erro ao carregar plugins', { description: message });
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   }, []);
 
   useEffect(() => {
-    const filtered = projects.filter(
-      (project) =>
-        project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        project.url.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setFilteredProjects(filtered);
-    setCurrentPage(1);
-  }, [projects, searchTerm]);
+    fetchData();
+  }, [fetchData]);
 
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase();
-  };
+  const filteredSites = data?.sites?.filter((site) =>
+    site.domain.toLowerCase().includes(searchTerm.toLowerCase())
+  ) ?? [];
 
-  const handleUpdatePlugins = (projectId: string) => {
-    toast.success(
-      `Atualizando plugins para ${
-        projects.find((p) => p.id === projectId)?.name
-      }`,
-      {
-        description: 'Isso pode levar alguns minutos...',
-      }
-    );
+  const totalItems = filteredSites.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentSites = filteredSites.slice(startIndex, endIndex);
+
+  const handleRefreshData = () => {
+    fetchData();
+    toast.success('Dados atualizados com sucesso!');
   };
 
   const handleExportReport = () => {
     toast.success('Relatório de plugins exportado com sucesso!');
   };
 
-  const handleRefreshData = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      toast.success('Dados atualizados com sucesso!');
-    }, 1000);
-  };
-
-  // Pagination calculations
-  const totalItems = filteredProjects.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const currentData = filteredProjects.slice(startIndex, endIndex);
-
-  // Pagination component
   const renderPagination = () => {
+    if (totalPages <= 1) return null;
+
     const getVisiblePages = () => {
       const delta = 2;
-      const range = [];
-      const rangeWithDots = [];
+      const range: number[] = [];
+      const rangeWithDots: (number | string)[] = [];
 
       for (
         let i = Math.max(2, currentPage - delta);
@@ -757,7 +151,7 @@ export default function PluginsPage() {
       <div className="flex items-center justify-between space-x-2 py-4">
         <div className="text-sm text-muted-foreground">
           Mostrando {Math.min(startIndex + 1, totalItems)} a{' '}
-          {Math.min(endIndex, totalItems)} de {totalItems} projetos
+          {Math.min(endIndex, totalItems)} de {totalItems} sites
         </div>
 
         <div className="flex items-center space-x-2">
@@ -769,7 +163,6 @@ export default function PluginsPage() {
           >
             <ChevronsLeft className="h-4 w-4" />
           </Button>
-
           <Button
             variant="outline"
             size="sm"
@@ -778,7 +171,6 @@ export default function PluginsPage() {
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-
           <div className="flex items-center space-x-1">
             {getVisiblePages().map((page, index) => (
               <div key={index}>
@@ -799,7 +191,6 @@ export default function PluginsPage() {
               </div>
             ))}
           </div>
-
           <Button
             variant="outline"
             size="sm"
@@ -808,7 +199,6 @@ export default function PluginsPage() {
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
-
           <Button
             variant="outline"
             size="sm"
@@ -825,12 +215,41 @@ export default function PluginsPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 bg-muted rounded loading-skeleton w-64" />
-        <div className="h-12 bg-muted rounded loading-skeleton" />
-        <div className="h-96 bg-muted rounded loading-skeleton" />
+        <div className="h-8 w-64 animate-pulse rounded bg-muted" />
+        <div className="h-12 animate-pulse rounded bg-muted" />
+        <div className="h-96 animate-pulse rounded bg-muted" />
       </div>
     );
   }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Plugins</h1>
+          <p className="text-muted-foreground">
+            Gerenciamento e monitoramento de plugins em todos os projetos
+          </p>
+        </div>
+        <Card className="border-destructive/50">
+          <CardContent className="flex flex-col items-center justify-center gap-4 py-12">
+            <AlertCircle className="h-12 w-12 text-destructive" />
+            <p className="text-center text-muted-foreground">{error}</p>
+            <Button onClick={fetchData} variant="outline">
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Tentar novamente
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const summary = data?.summary ?? {
+    totalPlugins: 0,
+    pluginsAtualizados: 0,
+    pluginsDesatualizados: 0,
+  };
 
   return (
     <div className="space-y-6 fade-in">
@@ -844,243 +263,206 @@ export default function PluginsPage() {
         </div>
         <div className="flex items-center space-x-2">
           <Button variant="outline" onClick={handleRefreshData}>
-            <RefreshCw className="w-4 h-4 mr-2" />
+            <RefreshCw className="mr-2 h-4 w-4" />
             Atualizar
           </Button>
           <Button variant="outline" onClick={handleExportReport}>
-            <Download className="w-4 h-4 mr-2" />
+            <Download className="mr-2 h-4 w-4" />
             Exportar
           </Button>
         </div>
       </div>
 
+      {/* Summary */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="grid gap-6 md:grid-cols-3">
+            <div className="flex items-center space-x-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/20">
+                <CheckCircle className="h-6 w-6 text-green-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Plugins Atualizados
+                </p>
+                <p className="text-2xl font-bold">
+                  {summary.pluginsAtualizados}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/20">
+                <Clock className="h-6 w-6 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Plugins Desatualizados
+                </p>
+                <p className="text-2xl font-bold">
+                  {summary.pluginsDesatualizados}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/20">
+                <Puzzle className="h-6 w-6 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Total de Plugins
+                </p>
+                <p className="text-2xl font-bold">{summary.totalPlugins}</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Search */}
       <Card>
         <CardContent className="p-4">
           <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Buscar projetos..."
+              placeholder="Buscar por domínio..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
               className="pl-10"
             />
           </div>
         </CardContent>
       </Card>
 
-      {/* Plugins Table */}
+      {/* Sites & Plugins */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <Puzzle className="w-5 h-5" />
-            <span>Lista de Projetos & Plugins</span>
+            <Puzzle className="h-5 w-5" />
+            <span>Sites e Plugins</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="w-full overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[250px]">Projeto</TableHead>
-                  <TableHead className="w-[120px]">
-                    Active Plugins API
-                  </TableHead>
-                  <TableHead className="w-[120px]">Ad Inserter</TableHead>
-                  <TableHead className="w-[120px]">App Redirect Page</TableHead>
-                  <TableHead className="w-[120px]">
-                    Botões Inteligentes
-                  </TableHead>
-                  <TableHead className="w-[120px]">Code Snippets</TableHead>
-                  <TableHead className="w-[120px]">Continuar Lendo</TableHead>
-                  <TableHead className="w-[120px]">Elementor</TableHead>
-                  <TableHead className="w-[120px]">Elementor Pro</TableHead>
-                  <TableHead className="w-[120px]">GTranslate</TableHead>
-                  <TableHead className="w-[120px]">
-                    Head & Footer Code
-                  </TableHead>
-                  <TableHead className="w-[120px]">Imagify</TableHead>
-                  <TableHead className="w-[100px]">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {currentData.map((project) => (
-                  <TableRow key={project.id} className="hover:bg-muted/50">
-                    <TableCell>
-                      <div className="flex items-center space-x-3">
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage
-                            src={project.avatar}
-                            alt={project.name}
-                          />
-                          <AvatarFallback className="bg-primary text-primary-foreground">
-                            {getInitials(project.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate">{project.name}</p>
-                          <a
-                            href={project.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-blue-600 hover:text-blue-800 truncate flex items-center"
-                          >
-                            {project.url}
-                            <ExternalLink className="w-3 h-3 ml-1" />
-                          </a>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.activePluginsApi.version}
+          {currentSites.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <Globe className="mb-4 h-12 w-12 text-muted-foreground" />
+              <p className="text-muted-foreground">
+                {searchTerm
+                  ? 'Nenhum site encontrado para a busca.'
+                  : 'Nenhum site com plugins cadastrado.'}
+              </p>
+            </div>
+          ) : (
+            <Accordion type="single" collapsible className="w-full">
+              {currentSites.map((site) => (
+                <AccordionItem key={site.id} value={`site-${site.id}`}>
+                  <AccordionTrigger className="hover:no-underline">
+                    <div className="flex flex-1 items-center justify-between pr-4">
+                      <div className="flex items-center gap-3">
+                        <Globe className="h-5 w-5 text-muted-foreground" />
+                        <span className="font-medium">{site.domain}</span>
+                        <Badge variant="secondary" className="font-normal">
+                          {site.plugins?.length ?? 0} plugins
                         </Badge>
-                        {project.plugins.activePluginsApi.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
+                        {site.error && (
+                          <Badge variant="destructive" className="font-normal">
+                            Erro
+                          </Badge>
                         )}
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.adInserter.version}
-                        </Badge>
-                        {project.plugins.adInserter.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.appRedirectPage.version}
-                        </Badge>
-                        {project.plugins.appRedirectPage.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.botoesInteligentesInternos.version}
-                        </Badge>
-                        {project.plugins.botoesInteligentesInternos.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.codeSnippets.version}
-                        </Badge>
-                        {project.plugins.codeSnippets.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.continuarLendoPaginacao.version}
-                        </Badge>
-                        {project.plugins.continuarLendoPaginacao.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.elementor.version}
-                        </Badge>
-                        {project.plugins.elementor.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.elementorPro.version}
-                        </Badge>
-                        {project.plugins.elementorPro.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.gTranslate.version}
-                        </Badge>
-                        {project.plugins.gTranslate.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.headFooterCode.version}
-                        </Badge>
-                        {project.plugins.headFooterCode.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {project.plugins.imagify.version}
-                        </Badge>
-                        {project.plugins.imagify.isLatest ? (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-500" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleUpdatePlugins(project.id)}
-                        className="whitespace-nowrap"
+                      <a
+                        href={`https://${site.domain}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-muted-foreground hover:text-foreground"
                       >
-                        <RefreshCw className="w-3 h-3 mr-1" />
-                        Atualizar
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {site.error && (
+                      <div className="mb-4 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+                        {site.error}
+                      </div>
+                    )}
+                    {site.plugins && site.plugins.length > 0 ? (
+                      <div className="overflow-x-auto rounded-md border">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Plugin</TableHead>
+                              <TableHead>Versão</TableHead>
+                              <TableHead>Última versão</TableHead>
+                              <TableHead>Status versão</TableHead>
+                              <TableHead>Ativo</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {site.plugins.map((plugin) => (
+                              <TableRow
+                                key={plugin.plugin}
+                                className={
+                                  plugin.status === 'inactive'
+                                    ? 'opacity-70'
+                                    : ''
+                                }
+                              >
+                                <TableCell>
+                                  <div>
+                                    <p className="font-medium">{plugin.name}</p>
+                                    <p className="text-xs text-muted-foreground font-mono">
+                                      {plugin.plugin}
+                                    </p>
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="outline" className="font-mono">
+                                    {plugin.version}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  {plugin.latestVersion ?? (
+                                    <span className="text-muted-foreground">
+                                      —
+                                    </span>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  <VersionStatusBadge plugin={plugin} />
+                                </TableCell>
+                                <TableCell>
+                                  <Badge
+                                    variant={
+                                      plugin.status === 'active'
+                                        ? 'default'
+                                        : 'secondary'
+                                    }
+                                  >
+                                    {plugin.status === 'active'
+                                      ? 'Ativo'
+                                      : 'Inativo'}
+                                  </Badge>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    ) : (
+                      <p className="py-4 text-sm text-muted-foreground">
+                        Nenhum plugin encontrado.
+                      </p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          )}
 
-          {/* Pagination */}
           {renderPagination()}
         </CardContent>
       </Card>
@@ -1091,75 +473,18 @@ export default function PluginsPage() {
           <CardTitle className="text-sm">Legenda</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap gap-6">
             <div className="flex items-center space-x-2">
-              <CheckCircle className="w-4 h-4 text-green-500" />
+              <CheckCircle className="h-4 w-4 text-green-500" />
               <span className="text-sm">Versão atualizada</span>
             </div>
             <div className="flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-amber-500" />
+              <Clock className="h-4 w-4 text-amber-500" />
               <span className="text-sm">Versão desatualizada</span>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Summary */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center">
-                <CheckCircle className="w-6 h-6 text-green-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Plugins Atualizados
-                </p>
-                <p className="text-2xl font-bold">
-                  {projects.reduce((count, project) => {
-                    const pluginCount = Object.values(project.plugins).filter(
-                      (plugin) => plugin.isLatest
-                    ).length;
-                    return count + pluginCount;
-                  }, 0)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/20 rounded-full flex items-center justify-center">
-                <Clock className="w-6 h-6 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Plugins Desatualizados
-                </p>
-                <p className="text-2xl font-bold">
-                  {projects.reduce((count, project) => {
-                    const pluginCount = Object.values(project.plugins).filter(
-                      (plugin) => !plugin.isLatest
-                    ).length;
-                    return count + pluginCount;
-                  }, 0)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
-                <Puzzle className="w-6 h-6 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Total de Plugins
-                </p>
-                <p className="text-2xl font-bold">
-                  {projects.reduce((count, project) => {
-                    return count + Object.values(project.plugins).length;
-                  }, 0)}
-                </p>
-              </div>
+            <div className="flex items-center space-x-2">
+              <HelpCircle className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm">Sem informação de versão (N/A)</span>
             </div>
           </div>
         </CardContent>
