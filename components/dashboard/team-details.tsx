@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Progress } from '@/components/ui/progress';
 import { Calendar } from '@/components/ui/calendar';
 import {
   Popover,
@@ -19,7 +18,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   Table,
@@ -30,21 +28,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  LineChart,
-  Line,
-  AreaChart,
-  Area,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from 'recharts';
-import {
   ArrowLeft,
   Calendar as CalendarIcon,
   ChevronDown,
@@ -52,19 +35,11 @@ import {
   ArrowUpDown,
   DollarSign,
   TrendingUp,
-  TrendingDown,
   Users,
   Crown,
   Mail,
-  Phone,
-  MapPin,
-  Smartphone,
-  Tablet,
-  Monitor,
-  Globe,
   Target,
   Award,
-  Activity,
   BarChart3,
   PieChart as PieChartIcon,
   ChevronLeft,
@@ -74,7 +49,6 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowRight,
-  Minus,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -280,22 +254,6 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
     commission: 12500,
     roi: 177.8,
   });
-
-  // Mock online users data
-  const [onlineUsersData] = useState([
-    { name: 'Mobile', value: 45, color: '#3b82f6' },
-    { name: 'Desktop', value: 35, color: '#06b6d4' },
-    { name: 'Tablet', value: 20, color: '#8b5cf6' },
-  ]);
-
-  // Mock top countries data
-  const [topCountries] = useState([
-    { country: 'Brasil', visits: 12500, flag: '🇧🇷', percentage: 45 },
-    { country: 'Estados Unidos', visits: 8200, flag: '🇺🇸', percentage: 30 },
-    { country: 'Argentina', visits: 3400, flag: '🇦🇷', percentage: 12 },
-    { country: 'México', visits: 2100, flag: '🇲🇽', percentage: 8 },
-    { country: 'Chile', visits: 1300, flag: '🇨🇱', percentage: 5 },
-  ]);
 
   // Mock daily performance data
   const [dailyData] = useState<DailyData[]>([
@@ -892,13 +850,16 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
             <div>
               <h1 className="text-3xl font-bold tracking-tight">{team.name}</h1>
               <p className="text-muted-foreground">{team.description}</p>
-              {(team.tags?.length ? team.tags : team.department ? [team.department] : []).map(
-                (tag) => (
-                  <Badge key={tag} className="mt-2 mr-1">
-                    {capitalizeTag(tag)}
-                  </Badge>
-                ),
-              )}
+              {(team.tags?.length
+                ? team.tags
+                : team.department
+                  ? [team.department]
+                  : []
+              ).map((tag) => (
+                <Badge key={tag} className="mt-2 mr-1">
+                  {capitalizeTag(tag)}
+                </Badge>
+              ))}
             </div>
           </div>
         </div>

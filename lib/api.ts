@@ -1,5 +1,4 @@
 import { format } from 'date-fns';
-import { ca } from 'date-fns/locale';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 
@@ -186,6 +185,31 @@ export interface TeamResponse {
   createdAt?: string;
   updated_at?: string;
   updatedAt?: string;
+}
+
+export interface PluginAuditItem {
+  plugin: string;
+  name: string;
+  version: string;
+  latestVersion: string | null;
+  isLatestVersion: boolean | null;
+  status: 'active' | 'inactive';
+}
+
+export interface SitePluginsAudit {
+  id: number;
+  domain: string;
+  plugins: PluginAuditItem[];
+  error: string | null;
+}
+
+export interface PluginsAuditResponse {
+  sites: SitePluginsAudit[];
+  summary: {
+    totalPlugins: number;
+    pluginsAtualizados: number;
+    pluginsDesatualizados: number;
+  };
 }
 
 class ApiService {
@@ -519,18 +543,11 @@ class ApiService {
   }
 
   async registerUser(payload: any): Promise<void> {
-    // const response = await fetch(url, {
-    //   method: 'GET',
-    //   headers: this.getHeaders(),
-    // });
-
     await fetch(`${this.baseURL}/user`, {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(payload),
     });
-
-    // return this.handleResponse<CampaignMetric[]>(response);
   }
 
   async metaIsLogged(): Promise<MetaIsLogged> {
@@ -675,6 +692,17 @@ class ApiService {
     });
 
     return this.handleResponse(response);
+  }
+
+  async getPluginsAudit(): Promise<PluginsAuditResponse> {
+    const url = `${this.baseURL}/sites/plugins-audit`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return this.handleResponse<PluginsAuditResponse>(response);
   }
 
   async updateCampaign(id: string, payload: any) {
@@ -932,84 +960,6 @@ class ApiService {
       method: 'GET',
       headers: this.getHeaders(true),
     });
-
-    // return     [
-    //   {
-    //     id: 1,
-    //     name: "João da Silva",
-    //     cpfCnpj: "123.456.789-00",
-    //     company: "-",
-    //     monthlyReturn: 2.5,
-    //     initialAmount: 50000,
-    //     round: "Rodada 1",
-    //     performance: {
-    //       accumulatedAssets: [
-    //         { name: "2024-01-01", accumulated: 50000, investment: 50000 },
-    //         { name: "2024-02-01", accumulated: 51250, investment: 50000 },
-    //         { name: "2024-03-01", accumulated: 52531, investment: 50000 },
-    //         { name: "2024-04-01", accumulated: 53844, investment: 50000 },
-    //         { name: "2024-05-01", accumulated: 55200, investment: 50000 },
-    //       ],
-    //       profitability: [
-    //         { month: "2024-01-01", result: 2.5 },
-    //         { month: "2024-02-01", result: 2.4 },
-    //         { month: "2024-03-01", result: 2.3 },
-    //         { month: "2024-04-01", result: 2.5 },
-    //         { month: "2024-05-01", result: 2.7 },
-    //       ],
-    //     },
-    //   },
-    //   {
-    //     id: 2,
-    //     name: "Empresa XPTO Ltda",
-    //     cpfCnpj: "12.345.678/0001-55",
-    //     company: "XPTO Tecnologia",
-    //     monthlyReturn: 3.1,
-    //     initialAmount: 150000,
-    //     round: "Rodada 2",
-    //     performance: {
-    //       accumulatedAssets: [
-    //         { name: "2024-01-01", accumulated: 150000, investment: 150000 },
-    //         { name: "2024-02-01", accumulated: 154650, investment: 150000 },
-    //         { name: "2024-03-01", accumulated: 159439, investment: 150000 },
-    //         { name: "2024-04-01", accumulated: 164363, investment: 150000 },
-    //         { name: "2024-05-01", accumulated: 169436, investment: 150000 },
-    //       ],
-    //       profitability: [
-    //         { month: "2024-01-01", result: 3.0 },
-    //         { month: "2024-02-01", result: 3.1 },
-    //         { month: "2024-03-01", result: 3.2 },
-    //         { month: "2024-04-01", result: 3.1 },
-    //         { month: "2024-05-01", result: 3.0 },
-    //       ],
-    //     },
-    //   },
-    //   {
-    //     id: 3,
-    //     name: "Maria Oliveira",
-    //     cpfCnpj: "987.654.321-00",
-    //     company: "-",
-    //     monthlyReturn: 1.8,
-    //     initialAmount: 30000,
-    //     round: "Rodada 3",
-    //     performance: {
-    //       accumulatedAssets: [
-    //         { name: "2024-01-01", accumulated: 30000, investment: 30000 },
-    //         { name: "2024-02-01", accumulated: 30540, investment: 30000 },
-    //         { name: "2024-03-01", accumulated: 31090, investment: 30000 },
-    //         { name: "2024-04-01", accumulated: 31648, investment: 30000 },
-    //         { name: "2024-05-01", accumulated: 32216, investment: 30000 },
-    //       ],
-    //       profitability: [
-    //         { month: "2024-01-01", result: 1.8 },
-    //         { month: "2024-02-01", result: 1.7 },
-    //         { month: "2024-03-01", result: 1.9 },
-    //         { month: "2024-04-01", result: 1.8 },
-    //         { month: "2024-05-01", result: 1.9 },
-    //       ],
-    //     },
-    //   },
-    // ]
 
     return this.handleResponse(response);
   }
