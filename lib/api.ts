@@ -212,6 +212,57 @@ export interface PluginsAuditResponse {
   };
 }
 
+export interface ComplianceUser {
+  id: number;
+  full_name: string;
+}
+
+export interface ComplianceItem {
+  id: number;
+  created_at: string;
+  severity: 'critico' | 'urgente' | 'mediano' | 'simples';
+  title: string;
+  project_domain: string;
+  destination_url?: string;
+  reference?: string;
+  description?: string;
+  status: 'em_aberto' | 'em_analise' | 'concluido';
+  responsible?: ComplianceUser;
+  creator?: ComplianceUser;
+}
+
+export interface ComplianceDetailItem extends ComplianceItem {
+  updated_at: string;
+}
+
+export interface ComplianceIndices {
+  total: number;
+  concluidos: number;
+  abertos: number;
+  urgentes: number;
+  resumo_compliance: {
+    criticos: number;
+    medianos: number;
+    simples: number;
+  };
+}
+
+export interface ComplianceListResponse {
+  items: ComplianceItem[];
+  indices: ComplianceIndices;
+}
+
+export interface ComplianceCreatePayload {
+  title: string;
+  severity: string;
+  project_domain: string;
+  destination_url?: string;
+  reference?: string;
+  description?: string;
+  status?: string;
+  responsible_id?: number;
+}
+
 class ApiService {
   private baseURL: string;
   private token: string | null = null;
@@ -1006,6 +1057,58 @@ class ApiService {
     });
 
     return this.handleResponse(response);
+  }
+
+  async getCompliances(): Promise<ComplianceListResponse> {
+    const url = `${this.baseURL}/compliance`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse<ComplianceListResponse>(response);
+  }
+
+  async getComplianceById(id: number): Promise<ComplianceDetailItem> {
+    const url = `${this.baseURL}/compliance/${id}`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse<ComplianceDetailItem>(response);
+  }
+
+  async createCompliance(
+    payload: ComplianceCreatePayload,
+  ): Promise<ComplianceDetailItem> {
+    const url = `${this.baseURL}/compliance`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse<ComplianceDetailItem>(response);
+  }
+
+  async updateCompliance(
+    id: number,
+    payload: Partial<ComplianceCreatePayload>,
+  ): Promise<ComplianceDetailItem> {
+    const url = `${this.baseURL}/compliance/${id}`;
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse<ComplianceDetailItem>(response);
+  }
+
+  async deleteCompliance(id: number): Promise<{ deleted: boolean }> {
+    const url = `${this.baseURL}/compliance/${id}`;
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse<{ deleted: boolean }>(response);
   }
 }
 

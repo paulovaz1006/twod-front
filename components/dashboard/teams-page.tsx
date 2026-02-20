@@ -104,6 +104,8 @@ interface ApiUser {
   id: number;
   name?: string;
   nome?: string;
+  fullName?: string;
+  full_name?: string;
   email?: string;
   profile?: string | { name?: string };
 }
@@ -223,13 +225,18 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
       const list = Array.isArray(response)
         ? response
         : (response?.data ?? response?.users ?? []);
-      const mapped = list.map((u: Record<string, unknown>) => ({
-        id: Number(u.id ?? u.user_id ?? 0),
-        name: String(u.name ?? u.nome ?? ''),
-        nome: String(u.nome ?? u.name ?? ''),
-        email: String(u.email ?? ''),
-        profile: (u.profile ?? u.perfil) as ApiUser['profile'],
-      }));
+      const mapped = list.map((u: Record<string, unknown>) => {
+        const displayName = String(
+          u.fullName ?? u.full_name ?? u.name ?? u.nome ?? '',
+        );
+        return {
+          id: Number(u.id ?? u.user_id ?? u.userId ?? 0),
+          name: displayName,
+          nome: displayName,
+          email: String(u.email ?? u.userEmail ?? ''),
+          profile: (u.profile ?? u.perfil) as ApiUser['profile'],
+        };
+      });
       setUsers(mapped);
       return mapped;
     } catch (error) {
