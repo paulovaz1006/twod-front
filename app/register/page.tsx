@@ -460,7 +460,7 @@ export default function UserRegister() {
                                   checked={infoToSave.site.includes(site.id)}
                                   className="mr-2"
                                 />
-                                {site.site}
+                                {site.domain}
                               </CommandItem>
                             ))}
                           </CommandGroup>
