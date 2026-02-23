@@ -1,11 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { apiService } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,6 +51,7 @@ import {
 import { toast } from 'sonner';
 import TeamDetails from './team-details';
 import { usePermissions } from '@/hooks/user-permissions';
+import { useExport } from '@/hooks/use-export';
 
 interface User {
   id: string;
@@ -57,72 +69,89 @@ interface User {
   performance: number;
 }
 
+function mapApiUserToUser(apiUser: Record<string, unknown>): User {
+  const statusRaw = (apiUser.status as string)?.toLowerCase?.() || 'active';
+  const statusMap: Record<string, User['status']> = {
+    active: 'active',
+    ativo: 'active',
+    inactive: 'inactive',
+    inativo: 'inactive',
+    pending: 'pending',
+    pendente: 'pending',
+  };
+  const validStatus = statusMap[statusRaw] ?? 'active';
+
+  return {
+    id: String(apiUser.id ?? apiUser.user_id ?? apiUser.userId ?? ''),
+    name: String(apiUser.name ?? apiUser.nome ?? apiUser.fullName ?? ''),
+    email: String(apiUser.email ?? apiUser.userEmail ?? ''),
+    role: String(
+      apiUser.profile ??
+        apiUser.role ??
+        apiUser.perfil ??
+        apiUser.profileName ??
+        '',
+    ),
+    department: String(apiUser.department ?? apiUser.departamento ?? ''),
+    status: validStatus,
+    avatar: (apiUser.avatar ?? apiUser.profilePhoto) as string | undefined,
+    phone: String(
+      apiUser.phone ?? apiUser.telefone ?? apiUser.userWhatsapp ?? '',
+    ),
+    location: String(
+      apiUser.location ?? apiUser.localizacao ?? apiUser.address ?? '',
+    ),
+    joinDate: apiUser.created_at
+      ? new Date(apiUser.created_at as string).toISOString().split('T')[0]
+      : String(apiUser.joinDate ?? ''),
+    lastLogin: String(
+      apiUser.last_login ?? apiUser.lastLogin ?? apiUser.updated_at ?? '',
+    ),
+    projects: Number(apiUser.projects ?? apiUser.projetos ?? 0),
+    performance: Number(apiUser.performance ?? 0),
+  };
+}
+
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [departmentFilter, setDepartmentFilter] = useState<string>('all');
+  const [profileFilter, setProfileFilter] = useState<string>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<'list' | 'team-details'>(
-    'list'
+    'list',
   );
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
-  // Mock users data
-  const mockUsers: User[] = [
-    {
-      id: '7',
-      name: 'Fernanda Rocha',
-      email: 'fernanda.rocha@empresa.com',
-      role: 'Backend Developer',
-      department: 'Tecnologia',
-      status: 'pending',
-      phone: '+55 11 99999-0007',
-      location: 'Porto Alegre, RS',
-      joinDate: '2024-12-01',
-      lastLogin: '2024-12-15T07:45:00',
-      projects: 2,
-      performance: 75,
-    },
-    {
-      id: '11',
-      name: 'Beatriz Santos',
-      email: 'beatriz.santos@empresa.com',
-      role: 'Gerente de RH',
-      department: 'RH',
-      status: 'active',
-      phone: '+55 11 99999-0011',
-      location: 'São Paulo, SP',
-      joinDate: '2022-07-08',
-      lastLogin: '2024-12-15T09:30:00',
-      projects: 5,
-      performance: 93,
-    },
-    {
-      id: '12',
-      name: 'Roberto Silva',
-      email: 'roberto.silva@empresa.com',
-      role: 'Vendedor Senior',
-      department: 'Comercial',
-      status: 'inactive',
-      phone: '+55 11 99999-0012',
-      location: 'Rio de Janeiro, RJ',
-      joinDate: '2023-01-30',
-      lastLogin: '2024-12-08T15:20:00',
-      projects: 8,
-      performance: 82,
-    },
-  ];
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await apiService.getUserList();
+      const list = Array.isArray(response)
+        ? response
+        : (response?.data ?? response?.users ?? []);
+      const mapped = list.map((item: Record<string, unknown>) =>
+        mapApiUserToUser(item),
+      );
+      setUsers(mapped);
+      setFilteredUsers(mapped);
+    } catch (error) {
+      console.error('Erro ao carregar usuários:', error);
+      toast.error('Falha ao carregar usuários', {
+        description: 'Verifique sua conexão e tente novamente',
+      });
+      setUsers([]);
+      setFilteredUsers([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    setTimeout(() => {
-      setUsers(mockUsers);
-      setFilteredUsers(mockUsers);
-      setLoading(false);
-    }, 1000);
-  }, []);
+    loadUsers();
+  }, [loadUsers]);
 
   useEffect(() => {
     let filtered = users.filter((user) => {
@@ -131,19 +160,17 @@ export default function UsersPage() {
         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.role.toLowerCase().includes(searchTerm.toLowerCase());
 
-      const matchesRole =
-        roleFilter === 'all' ||
-        user.role.toLowerCase().includes(roleFilter.toLowerCase());
       const matchesStatus =
         statusFilter === 'all' || user.status === statusFilter;
-      const matchesDepartment =
-        departmentFilter === 'all' || user.department === departmentFilter;
+      const matchesProfile =
+        profileFilter === 'all' ||
+        user.role.toLowerCase() === profileFilter.toLowerCase();
 
-      return matchesSearch && matchesRole && matchesStatus && matchesDepartment;
+      return matchesSearch && matchesStatus && matchesProfile;
     });
 
     setFilteredUsers(filtered);
-  }, [users, searchTerm, roleFilter, statusFilter, departmentFilter]);
+  }, [users, searchTerm, statusFilter, profileFilter]);
 
   const getInitials = (name: string) => {
     return name
@@ -179,6 +206,26 @@ export default function UsersPage() {
     }
   };
 
+  const getRoleLabel = (role: string) => {
+    const roleMap: Record<string, string> = {
+      user: 'Usuario',
+      admin: 'Admin',
+      manager: 'Gerente',
+      investor: 'Investidor',
+      usuario: 'Usuario',
+      administrador: 'Administrador',
+    };
+    const normalized = role?.toLowerCase?.()?.trim?.() || '';
+    return roleMap[normalized] ?? role;
+  };
+
+  const PROFILE_OPTIONS = [
+    { value: 'admin', label: 'Admin' },
+    { value: 'manager', label: 'Gerente' },
+    { value: 'user', label: 'Usuario' },
+    { value: 'investor', label: 'Investidor' },
+  ] as const;
+
   const getPerformanceColor = (performance: number) => {
     if (performance >= 90)
       return 'text-green-600 bg-green-100 dark:bg-green-900 dark:text-green-300';
@@ -199,32 +246,110 @@ export default function UsersPage() {
   };
 
   const { hasPermission } = usePermissions();
-  const isAdmin = hasPermission("network_users", "create", "admin");
-  const isManager = hasPermission("network_users", "create", "manager");
-  const handleUserAction = (
+  const { exportToCSV, formatters } = useExport();
+  const isAdmin = hasPermission('network_users', 'create', 'admin');
+  const isManager = hasPermission('network_users', 'create', 'manager');
+
+  const exportColumns = [
+    { key: 'id', label: 'ID' },
+    { key: 'name', label: 'Nome' },
+    { key: 'email', label: 'Email' },
+    {
+      key: 'role',
+      label: 'Perfil',
+      formatter: (v: string) =>
+        ({
+          user: 'Usuario',
+          admin: 'Admin',
+          manager: 'Gerente',
+          investor: 'Investidor',
+        }[v?.toLowerCase?.() || ''] ?? v ?? ''),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      formatter: (v: string) =>
+        ({ active: 'Ativo', inactive: 'Inativo', pending: 'Pendente' }[
+          v || ''
+        ] ?? ''),
+    },
+    { key: 'phone', label: 'Telefone' },
+    { key: 'location', label: 'Endereço' },
+    {
+      key: 'lastLogin',
+      label: 'Último login',
+      formatter: formatters.date,
+    },
+  ];
+  const handleUserAction = async (
     action: string,
     user: User,
-    event: React.MouseEvent
+    event: React.MouseEvent,
   ) => {
-    event.stopPropagation(); // Prevent card click
-    toast.success(`Ação "${action}" executada para ${user.name}`);
+    event.stopPropagation();
+    if (action === 'ativar' || action === 'desativar') {
+      try {
+        const isActive = action === 'ativar';
+        await apiService.updateUser(user.id, {
+          user: { isActive },
+        });
+        toast.success(
+          action === 'ativar'
+            ? `${user.name} ativado com sucesso`
+            : `${user.name} desativado com sucesso`,
+        );
+        loadUsers();
+      } catch (error) {
+        console.error(`Erro ao ${action} usuário:`, error);
+        toast.error(`Falha ao ${action} usuário`, {
+          description: 'Tente novamente mais tarde',
+        });
+      }
+    } else if (action === 'excluir') {
+      setUserToDelete(user);
+    } else {
+      toast.success(`Ação "${action}" executada para ${user.name}`);
+    }
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!userToDelete) return;
+    try {
+      await apiService.deleteUser(userToDelete.id);
+      toast.success(`${userToDelete.name} excluído com sucesso`);
+      setUserToDelete(null);
+      loadUsers();
+    } catch (error) {
+      console.error('Erro ao excluir usuário:', error);
+      toast.error('Falha ao excluir usuário', {
+        description: 'Tente novamente mais tarde',
+      });
+    }
   };
 
   const exportUsers = () => {
-    toast.success('Lista de usuários exportada com sucesso!');
+    if (filteredUsers.length === 0) {
+      toast.warning('Nenhum usuário para exportar');
+      return;
+    }
+    try {
+      exportToCSV(filteredUsers, exportColumns, {
+        filename: 'usuarios.csv',
+        includeTimestamp: true,
+        useBrazilianFormat: true,
+      });
+      toast.success('Lista de usuários exportada com sucesso!');
+    } catch (error) {
+      console.error('Erro ao exportar usuários:', error);
+      toast.error('Falha ao exportar usuários');
+    }
   };
 
   const refreshUsers = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    loadUsers().then(() => {
       toast.success('Lista de usuários atualizada!');
-    }, 1000);
+    });
   };
-
-  const uniqueDepartments = Array.from(
-    new Set(users.map((user) => user.department))
-  );
 
   // If team details view is selected, show team details
   if (currentView === 'team-details' && selectedUserId) {
@@ -268,7 +393,7 @@ export default function UsersPage() {
             Exportar
           </Button>
           {(isAdmin || isManager) && (
-            <Button>
+            <Button onClick={() => (window.location.hash = '#network_register_user')}>
               <UserPlus className="w-4 h-4 mr-2" />
               Novo Usuário
             </Button>
@@ -308,17 +433,17 @@ export default function UsersPage() {
               </Select>
 
               <Select
-                value={departmentFilter}
-                onValueChange={setDepartmentFilter}
+                value={profileFilter}
+                onValueChange={setProfileFilter}
               >
                 <SelectTrigger className="w-[160px]">
-                  <SelectValue placeholder="Departamento" />
+                  <SelectValue placeholder="Perfis" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Perfis</SelectItem>
-                  {uniqueDepartments.map((dept) => (
-                    <SelectItem key={dept} value={dept}>
-                      {dept}
+                  <SelectItem value="all">Todos os perfis</SelectItem>
+                  {PROFILE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -337,7 +462,7 @@ export default function UsersPage() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {filteredUsers.map((user, index) => (
           <Card
-            key={user.id}
+            key={user.id || user.email || `user-${index}`}
             className="group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border-0 shadow-md hover:shadow-primary/10"
             style={{
               animationDelay: `${index * 100}ms`,
@@ -360,8 +485,8 @@ export default function UsersPage() {
                         user.status === 'active'
                           ? 'bg-green-500'
                           : user.status === 'pending'
-                          ? 'bg-yellow-500'
-                          : 'bg-gray-400'
+                            ? 'bg-yellow-500'
+                            : 'bg-gray-400'
                       }`}
                     />
                   </div>
@@ -374,20 +499,20 @@ export default function UsersPage() {
                     </p> */}
                   </div>
                 </div>
- {(isAdmin || isManager) && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {/* <DropdownMenuItem
+                {(isAdmin || isManager) && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {/* <DropdownMenuItem
                       onClick={(e) => handleUserAction('visualizar', user, e)}
                     >
                       <Eye className="mr-2 h-4 w-4" />
@@ -399,31 +524,33 @@ export default function UsersPage() {
                       <Edit className="mr-2 h-4 w-4" />
                       Editar
                     </DropdownMenuItem> */}
-                    {user.status === 'active' ? (
+                      {user.status === 'active' ? (
+                        <DropdownMenuItem
+                          onClick={(e) =>
+                            handleUserAction('desativar', user, e)
+                          }
+                        >
+                          <UserX className="mr-2 h-4 w-4" />
+                          Desativar
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem
+                          onClick={(e) => handleUserAction('ativar', user, e)}
+                        >
+                          <UserCheck className="mr-2 h-4 w-4" />
+                          Ativar
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem
-                        onClick={(e) => handleUserAction('desativar', user, e)}
+                        onClick={(e) => handleUserAction('excluir', user, e)}
+                        className="text-red-600"
                       >
-                        <UserX className="mr-2 h-4 w-4" />
-                        Desativar
+                        <Trash className="mr-2 h-4 w-4" />
+                        Excluir
                       </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem
-                        onClick={(e) => handleUserAction('ativar', user, e)}
-                      >
-                        <UserCheck className="mr-2 h-4 w-4" />
-                        Ativar
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem
-                      onClick={(e) => handleUserAction('excluir', user, e)}
-                      className="text-red-600"
-                    >
-                      <Trash className="mr-2 h-4 w-4" />
-                      Excluir
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
- )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
             </CardHeader>
 
@@ -434,7 +561,7 @@ export default function UsersPage() {
                   {getStatusLabel(user.status)}
                 </Badge>
                 <Badge variant="outline" className="text-xs">
-                  {user.role}
+                  {getRoleLabel(user.role)}
                 </Badge>
               </div>
 
@@ -479,7 +606,9 @@ export default function UsersPage() {
                 <Calendar className="w-3 h-3" />
                 <span>
                   Último login:{' '}
-                  {new Date(user.lastLogin).toLocaleDateString('pt-BR')}
+                  {user.lastLogin && !isNaN(new Date(user.lastLogin).getTime())
+                    ? new Date(user.lastLogin).toLocaleDateString('pt-BR')
+                    : '-'}
                 </span>
               </div>
             </CardContent>
@@ -501,6 +630,33 @@ export default function UsersPage() {
           </div>
         </div>
       )}
+
+      <AlertDialog
+        open={!!userToDelete}
+        onOpenChange={(open) => !open && setUserToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir usuário</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir {userToDelete?.name}? Esta ação pode
+              ser revertida posteriormente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDeleteUser();
+              }}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

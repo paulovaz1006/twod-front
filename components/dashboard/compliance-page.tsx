@@ -1,19 +1,29 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Table,
   TableBody,
@@ -29,10 +39,12 @@ import {
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Search,
   Filter,
@@ -49,332 +61,207 @@ import {
   AlertTriangle,
   CheckSquare,
   X,
+  Plus,
+  MoreHorizontal,
+  Edit,
+  Trash2,
+  User,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Separator } from '@/components/ui/separator';
+import {
+  apiService,
+  type ComplianceItem,
+  type ComplianceIndices,
+  type ComplianceCreatePayload,
+} from '@/lib/api';
 
-interface ComplianceIssue {
-  id: string;
-  title: string;
-  projectUrl: string;
-  projectName: string;
-  targetUrl: string;
-  createdAt: string;
-  reference: string;
-  description: string;
-  severity: 'simple' | 'medium' | 'critical';
-  status: 'completed' | 'open' | 'urgent';
+type SortableKey = 'created_at' | 'severity' | 'title' | 'project_domain' | 'reference' | 'status';
+
+interface UserListItem {
+  id: number;
+  name?: string;
+  nome?: string;
+  fullName?: string;
+  full_name?: string;
+  profile?: { user?: { name?: string } };
 }
+
+const SEVERITY_OPTIONS = [
+  { value: 'critico', label: 'Crítico' },
+  { value: 'urgente', label: 'Urgente' },
+  { value: 'mediano', label: 'Mediano' },
+  { value: 'simples', label: 'Simples' },
+];
+
+const STATUS_OPTIONS = [
+  { value: 'em_aberto', label: 'Em Aberto' },
+  { value: 'em_analise', label: 'Em Análise' },
+  { value: 'concluido', label: 'Concluído' },
+];
+
+const emptyForm = (): ComplianceCreatePayload => ({
+  title: '',
+  severity: '',
+  project_domain: '',
+  destination_url: '',
+  reference: '',
+  description: '',
+  status: 'em_aberto',
+  responsible_id: undefined,
+});
 
 export default function CompliancePage() {
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [items, setItems] = useState<ComplianceItem[]>([]);
+  const [indices, setIndices] = useState<ComplianceIndices>({
+    total: 0,
+    concluidos: 0,
+    abertos: 0,
+    urgentes: 0,
+    resumo_compliance: { criticos: 0, medianos: 0, simples: 0 },
+  });
+  const [users, setUsers] = useState<UserListItem[]>([]);
+
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
-  const [projectSearchTerm, setProjectSearchTerm] = useState('');
-  const [isProjectFilterOpen, setIsProjectFilterOpen] = useState(false);
+  const [severityFilter, setSeverityFilter] = useState<string>('all');
 
-  const [selectedIssue, setSelectedIssue] = useState<ComplianceIssue | null>(
-    null
-  );
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const [sortColumn, setSortColumn] =
-    useState<keyof ComplianceIssue>('createdAt');
+  const [sortColumn, setSortColumn] = useState<SortableKey>('created_at');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
-  const [issues, setIssues] = useState<ComplianceIssue[]>([]);
-  const [filteredIssues, setFilteredIssues] = useState<ComplianceIssue[]>([]);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<ComplianceItem | null>(null);
+  const [detailDialogOpen, setDetailDialogOpen] = useState(false);
 
-  // Mock data for compliance issues
-  const mockIssues: ComplianceIssue[] = [
-    {
-      id: '1',
-      title: 'Broken Link on Homepage',
-      projectUrl: 'https://blog.empresa.com',
-      projectName: 'Blog Corporativo',
-      targetUrl: 'https://blog.empresa.com/about',
-      createdAt: '2024-12-10',
-      reference: 'REF-001',
-      description: 'The "About Us" link on the homepage returns a 404 error.',
-      severity: 'medium',
-      status: 'open',
-    },
-    {
-      id: '2',
-      title: 'Missing Alt Text on Images',
-      projectUrl: 'https://loja.empresa.com',
-      projectName: 'E-commerce Principal',
-      targetUrl: 'https://loja.empresa.com/products',
-      createdAt: '2024-12-08',
-      reference: 'REF-002',
-      description:
-        'Multiple product images are missing alt text, causing accessibility issues.',
-      severity: 'simple',
-      status: 'completed',
-    },
-    {
-      id: '3',
-      title: 'SSL Certificate Expiring',
-      projectUrl: 'https://empresa.com',
-      projectName: 'Site Institucional',
-      targetUrl: 'https://empresa.com',
-      createdAt: '2024-12-14',
-      reference: 'REF-003',
-      description:
-        'The SSL certificate will expire in 5 days. Immediate renewal required.',
-      severity: 'critical',
-      status: 'urgent',
-    },
-    {
-      id: '4',
-      title: 'GDPR Compliance Issue',
-      projectUrl: 'https://produto.empresa.com',
-      projectName: 'Landing Page Produto',
-      targetUrl: 'https://produto.empresa.com/signup',
-      createdAt: '2024-12-05',
-      reference: 'REF-004',
-      description:
-        'The signup form is collecting personal data without explicit consent.',
-      severity: 'critical',
-      status: 'open',
-    },
-    {
-      id: '5',
-      title: 'Slow Loading Time',
-      projectUrl: 'https://noticias.empresa.com',
-      projectName: 'Blog de Notícias',
-      targetUrl: 'https://noticias.empresa.com/featured',
-      createdAt: '2024-12-12',
-      reference: 'REF-005',
-      description:
-        'The featured articles page takes more than 5 seconds to load.',
-      severity: 'medium',
-      status: 'open',
-    },
-    {
-      id: '6',
-      title: 'Duplicate Content',
-      projectUrl: 'https://suporte.empresa.com',
-      projectName: 'Portal de Suporte',
-      targetUrl: 'https://suporte.empresa.com/faq',
-      createdAt: '2024-12-07',
-      reference: 'REF-006',
-      description:
-        'Multiple FAQ pages have identical content, potentially affecting SEO.',
-      severity: 'simple',
-      status: 'completed',
-    },
-    {
-      id: '7',
-      title: 'Mobile Responsiveness Issue',
-      projectUrl: 'https://membros.empresa.com',
-      projectName: 'Área de Membros',
-      targetUrl: 'https://membros.empresa.com/dashboard',
-      createdAt: '2024-12-13',
-      reference: 'REF-007',
-      description:
-        'The dashboard is not properly responsive on mobile devices.',
-      severity: 'medium',
-      status: 'open',
-    },
-    {
-      id: '8',
-      title: 'Payment Gateway Error',
-      projectUrl: 'https://marketplace.empresa.com',
-      projectName: 'Marketplace',
-      targetUrl: 'https://marketplace.empresa.com/checkout',
-      createdAt: '2024-12-15',
-      reference: 'REF-008',
-      description: 'Users are experiencing errors during payment processing.',
-      severity: 'critical',
-      status: 'urgent',
-    },
-    {
-      id: '9',
-      title: 'Outdated Privacy Policy',
-      projectUrl: 'https://forum.empresa.com',
-      projectName: 'Fórum da Comunidade',
-      targetUrl: 'https://forum.empresa.com/privacy',
-      createdAt: '2024-12-09',
-      reference: 'REF-009',
-      description: 'The privacy policy has not been updated since 2022.',
-      severity: 'medium',
-      status: 'completed',
-    },
-    {
-      id: '10',
-      title: 'Broken Contact Form',
-      projectUrl: 'https://viagens.empresa.com',
-      projectName: 'Blog de Viagens',
-      targetUrl: 'https://viagens.empresa.com/contact',
-      createdAt: '2024-12-11',
-      reference: 'REF-010',
-      description: 'The contact form submissions are not being received.',
-      severity: 'medium',
-      status: 'urgent',
-    },
-    {
-      id: '11',
-      title: 'Missing Terms of Service',
-      projectUrl: 'https://cursos.empresa.com',
-      projectName: 'Portal de Cursos',
-      targetUrl: 'https://cursos.empresa.com/terms',
-      createdAt: '2024-12-06',
-      reference: 'REF-011',
-      description: 'The terms of service page returns a 404 error.',
-      severity: 'simple',
-      status: 'open',
-    },
-    {
-      id: '12',
-      title: 'Insecure Form Submission',
-      projectUrl: 'https://tech.empresa.com',
-      projectName: 'Blog de Tecnologia',
-      targetUrl: 'https://tech.empresa.com/newsletter',
-      createdAt: '2024-12-04',
-      reference: 'REF-012',
-      description:
-        'The newsletter signup form is submitting data over HTTP instead of HTTPS.',
-      severity: 'critical',
-      status: 'completed',
-    },
-  ];
+  const [form, setForm] = useState<ComplianceCreatePayload>(emptyForm());
 
-  // Get unique projects for filter
-  const uniqueProjects = Array.from(
-    new Set(issues.map((issue) => issue.projectName))
-  )
-    .map((name) => {
-      const issue = issues.find((i) => i.projectName === name);
-      return {
-        name,
-        url: issue?.projectUrl || '',
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  // Calculate metrics
-  const totalIssues = issues.length;
-  const completedIssues = issues.filter(
-    (issue) => issue.status === 'completed'
-  ).length;
-  const openIssues = issues.filter((issue) => issue.status === 'open').length;
-  const urgentIssues = issues.filter(
-    (issue) => issue.status === 'urgent'
-  ).length;
-
-  useEffect(() => {
-    // Simulate loading
-    setTimeout(() => {
-      setIssues(mockIssues);
-      setFilteredIssues(mockIssues);
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [complianceRes, usersRes] = await Promise.all([
+        apiService.getCompliances(),
+        apiService.getUserList().catch(() => []),
+      ]);
+      setItems(complianceRes.items ?? []);
+      setIndices(complianceRes.indices);
+      const rawUsers = Array.isArray(usersRes) ? usersRes : (usersRes?.data ?? []);
+      const mappedUsers = rawUsers.map((u: Record<string, unknown>) => ({
+        id: Number(u.id ?? u.user_id ?? u.userId ?? 0),
+        fullName: String(u.fullName ?? u.full_name ?? u.name ?? u.nome ?? ''),
+        name: String(u.fullName ?? u.full_name ?? u.name ?? u.nome ?? ''),
+        email: String(u.email ?? ''),
+      }));
+      setUsers(mappedUsers);
+    } catch {
+      toast.error('Erro ao carregar dados de compliance.');
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   }, []);
 
   useEffect(() => {
-    let filtered = [...issues];
+    loadData();
+  }, [loadData]);
 
-    // Apply search filter
+  const getUserDisplayName = (user: UserListItem) =>
+    user.fullName || user.full_name || user.name || user.nome || `Usuário #${user.id}`;
+
+  const filteredItems = (() => {
+    let list = [...items];
+
     if (searchTerm) {
-      filtered = filtered.filter(
-        (issue) =>
-          issue.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          issue.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          issue.projectName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          issue.reference.toLowerCase().includes(searchTerm.toLowerCase())
+      const term = searchTerm.toLowerCase();
+      list = list.filter(
+        (item) =>
+          item.title.toLowerCase().includes(term) ||
+          (item.description ?? '').toLowerCase().includes(term) ||
+          item.project_domain.toLowerCase().includes(term) ||
+          (item.reference ?? '').toLowerCase().includes(term)
       );
     }
 
-    // Apply status filter
     if (statusFilter !== 'all') {
-      filtered = filtered.filter((issue) => issue.status === statusFilter);
+      list = list.filter((item) => item.status === statusFilter);
     }
 
-    // Apply project filter
-    if (selectedProjects.length > 0) {
-      filtered = filtered.filter((issue) =>
-        selectedProjects.includes(issue.projectName)
-      );
+    if (severityFilter !== 'all') {
+      list = list.filter((item) => item.severity === severityFilter);
     }
 
-    // Sort the filtered data
-    const sorted = [...filtered].sort((a, b) => {
-      const aValue = a[sortColumn];
-      const bValue = b[sortColumn];
-
-      if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return sortDirection === 'asc'
-          ? aValue.localeCompare(bValue)
-          : bValue.localeCompare(aValue);
-      }
-
-      return 0;
+    list.sort((a, b) => {
+      const aVal = String(a[sortColumn] ?? '');
+      const bVal = String(b[sortColumn] ?? '');
+      return sortDirection === 'asc'
+        ? aVal.localeCompare(bVal)
+        : bVal.localeCompare(aVal);
     });
 
-    setFilteredIssues(sorted);
-  }, [
-    issues,
-    searchTerm,
-    statusFilter,
-    selectedProjects,
-    sortColumn,
-    sortDirection,
-  ]);
+    return list;
+  })();
 
-  const handleSort = (column: keyof ComplianceIssue) => {
+  const handleSort = (column: SortableKey) => {
     if (sortColumn === column) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+      setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
     } else {
       setSortColumn(column);
       setSortDirection('asc');
     }
   };
 
-  const getSortIcon = (column: keyof ComplianceIssue) => {
-    if (sortColumn === column) {
-      return sortDirection === 'asc' ? (
-        <ChevronUp className="w-3 h-3" />
-      ) : (
-        <ChevronDown className="w-3 h-3" />
-      );
-    }
-    return <ArrowUpDown className="w-3 h-3" />;
+  const SortIcon = ({ column }: { column: SortableKey }) => {
+    if (sortColumn !== column) return <ArrowUpDown className="w-3 h-3" />;
+    return sortDirection === 'asc' ? (
+      <ChevronUp className="w-3 h-3" />
+    ) : (
+      <ChevronDown className="w-3 h-3" />
+    );
   };
 
   const getSeverityBadge = (severity: string) => {
     switch (severity) {
-      case 'simple':
+      case 'simples':
         return (
           <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
             Simples
           </Badge>
         );
-      case 'medium':
+      case 'mediano':
         return (
           <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300">
             Mediano
           </Badge>
         );
-      case 'critical':
+      case 'urgente':
+        return (
+          <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300">
+            Urgente
+          </Badge>
+        );
+      case 'critico':
         return (
           <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">
             Crítico
           </Badge>
         );
       default:
-        return <Badge>Desconhecido</Badge>;
+        return <Badge variant="outline">—</Badge>;
     }
   };
 
   const getSeverityIcon = (severity: string) => {
     switch (severity) {
-      case 'simple':
+      case 'simples':
         return <CheckCircle className="w-4 h-4 text-green-600" />;
-      case 'medium':
+      case 'mediano':
         return <AlertTriangle className="w-4 h-4 text-orange-600" />;
-      case 'critical':
+      case 'urgente':
+        return <AlertTriangle className="w-4 h-4 text-yellow-600" />;
+      case 'critico':
         return <AlertCircle className="w-4 h-4 text-red-600" />;
       default:
         return <AlertCircle className="w-4 h-4" />;
@@ -383,52 +270,138 @@ export default function CompliancePage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'completed':
+      case 'concluido':
         return (
           <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
             Concluído
           </Badge>
         );
-      case 'open':
+      case 'em_aberto':
         return (
           <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">
-            Aberto
+            Em Aberto
           </Badge>
         );
-      case 'urgent':
+      case 'em_analise':
         return (
-          <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">
-            Urgente
+          <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300">
+            Em Análise
           </Badge>
         );
       default:
-        return <Badge>Desconhecido</Badge>;
+        return <Badge variant="outline">—</Badge>;
     }
   };
 
-  const toggleProjectSelection = (projectName: string) => {
-    setSelectedProjects((prev) =>
-      prev.includes(projectName)
-        ? prev.filter((p) => p !== projectName)
-        : [...prev, projectName]
-    );
+  const openCreate = () => {
+    setForm(emptyForm());
+    setCreateDialogOpen(true);
+  };
+
+  const openEdit = (item: ComplianceItem) => {
+    setSelectedItem(item);
+    setForm({
+      title: item.title,
+      severity: item.severity,
+      project_domain: item.project_domain,
+      destination_url: item.destination_url ?? '',
+      reference: item.reference ?? '',
+      description: item.description ?? '',
+      status: item.status,
+      responsible_id: item.responsible?.id,
+    });
+    setEditDialogOpen(true);
+  };
+
+  const openDelete = (item: ComplianceItem) => {
+    setSelectedItem(item);
+    setDeleteDialogOpen(true);
+  };
+
+  const openDetail = (item: ComplianceItem) => {
+    setSelectedItem(item);
+    setDetailDialogOpen(true);
+  };
+
+  const handleCreate = async () => {
+    if (!form.title || !form.severity || !form.project_domain) {
+      toast.error('Preencha os campos obrigatórios: Título, Severidade e Domínio do Projeto.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const payload: ComplianceCreatePayload = {
+        title: form.title,
+        severity: form.severity,
+        project_domain: form.project_domain,
+        ...(form.destination_url && { destination_url: form.destination_url }),
+        ...(form.reference && { reference: form.reference }),
+        ...(form.description && { description: form.description }),
+        ...(form.status && { status: form.status }),
+        ...(form.responsible_id && { responsible_id: form.responsible_id }),
+      };
+      await apiService.createCompliance(payload);
+      toast.success('Caso de compliance criado com sucesso.');
+      setCreateDialogOpen(false);
+      await loadData();
+    } catch {
+      toast.error('Erro ao criar caso de compliance.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEdit = async () => {
+    if (!selectedItem) return;
+    if (!form.title || !form.severity || !form.project_domain) {
+      toast.error('Preencha os campos obrigatórios: Título, Severidade e Domínio do Projeto.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const payload: Partial<ComplianceCreatePayload> = {
+        title: form.title,
+        severity: form.severity,
+        project_domain: form.project_domain,
+        destination_url: form.destination_url || undefined,
+        reference: form.reference || undefined,
+        description: form.description || undefined,
+        status: form.status,
+        responsible_id: form.responsible_id || undefined,
+      };
+      await apiService.updateCompliance(selectedItem.id, payload);
+      toast.success('Caso de compliance atualizado com sucesso.');
+      setEditDialogOpen(false);
+      await loadData();
+    } catch {
+      toast.error('Erro ao atualizar caso de compliance.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedItem) return;
+    setSubmitting(true);
+    try {
+      await apiService.deleteCompliance(selectedItem.id);
+      toast.success('Caso de compliance removido com sucesso.');
+      setDeleteDialogOpen(false);
+      await loadData();
+    } catch {
+      toast.error('Erro ao remover caso de compliance.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const clearFilters = () => {
     setStatusFilter('all');
-    setSelectedProjects([]);
+    setSeverityFilter('all');
     setSearchTerm('');
-    setProjectSearchTerm('');
   };
 
-  const filteredProjects = uniqueProjects.filter((project) =>
-    project.name.toLowerCase().includes(projectSearchTerm.toLowerCase())
-  );
-
-  const handleIssueClick = (issue: ComplianceIssue) => {
-    setSelectedIssue(issue);
-    setIsModalOpen(true);
-  };
+  const hasActiveFilters = statusFilter !== 'all' || severityFilter !== 'all' || searchTerm;
 
   if (loading) {
     return (
@@ -436,10 +409,7 @@ export default function CompliancePage() {
         <div className="h-8 bg-muted rounded loading-skeleton w-64" />
         <div className="grid gap-4 md:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-24 bg-muted rounded-lg loading-skeleton"
-            />
+            <div key={i} className="h-24 bg-muted rounded-lg loading-skeleton" />
           ))}
         </div>
         <div className="h-12 bg-muted rounded loading-skeleton" />
@@ -458,6 +428,10 @@ export default function CompliancePage() {
             Monitoramento e gestão de conformidade para todos os projetos
           </p>
         </div>
+        <Button onClick={openCreate}>
+          <Plus className="w-4 h-4 mr-2" />
+          Novo Caso
+        </Button>
       </div>
 
       {/* Metrics Cards */}
@@ -466,13 +440,9 @@ export default function CompliancePage() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Total
-                </p>
-                <p className="text-2xl font-bold">{totalIssues}</p>
-                <p className="text-xs text-muted-foreground">
-                  Todos os problemas
-                </p>
+                <p className="text-sm font-medium text-muted-foreground">Total</p>
+                <p className="text-2xl font-bold">{indices.total}</p>
+                <p className="text-xs text-muted-foreground">Todos os casos</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
                 <FileText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
@@ -485,15 +455,9 @@ export default function CompliancePage() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Concluídos
-                </p>
-                <p className="text-2xl font-bold text-green-600">
-                  {completedIssues}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Problemas resolvidos
-                </p>
+                <p className="text-sm font-medium text-muted-foreground">Concluídos</p>
+                <p className="text-2xl font-bold text-green-600">{indices.concluidos}</p>
+                <p className="text-xs text-muted-foreground">Casos resolvidos</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/20 flex items-center justify-center">
                 <CheckSquare className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -506,13 +470,9 @@ export default function CompliancePage() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Abertos
-                </p>
-                <p className="text-2xl font-bold text-blue-600">{openIssues}</p>
-                <p className="text-xs text-muted-foreground">
-                  Problemas em análise
-                </p>
+                <p className="text-sm font-medium text-muted-foreground">Abertos</p>
+                <p className="text-2xl font-bold text-blue-600">{indices.abertos}</p>
+                <p className="text-xs text-muted-foreground">Em aberto ou análise</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
                 <Clock className="w-5 h-5 text-blue-600 dark:text-blue-400" />
@@ -525,15 +485,9 @@ export default function CompliancePage() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Urgentes
-                </p>
-                <p className="text-2xl font-bold text-red-600">
-                  {urgentIssues}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Ação imediata necessária
-                </p>
+                <p className="text-sm font-medium text-muted-foreground">Urgentes</p>
+                <p className="text-2xl font-bold text-red-600">{indices.urgentes}</p>
+                <p className="text-xs text-muted-foreground">Ação imediata necessária</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
                 <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
@@ -560,122 +514,49 @@ export default function CompliancePage() {
             <div className="flex flex-wrap gap-2 items-center">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="flex items-center space-x-1"
-                  >
+                  <Button variant="outline" className="flex items-center space-x-1">
                     <Filter className="w-4 h-4 mr-2" />
                     <span>Status: </span>
                     <span className="font-medium">
                       {statusFilter === 'all'
                         ? 'Todos'
-                        : statusFilter === 'completed'
-                        ? 'Concluídos'
-                        : statusFilter === 'open'
-                        ? 'Abertos'
-                        : 'Urgentes'}
+                        : STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label}
                     </span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setStatusFilter('all')}>
-                    Todos
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setStatusFilter('completed')}
-                  >
-                    Concluídos
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setStatusFilter('open')}>
-                    Abertos
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setStatusFilter('urgent')}>
-                    Urgentes
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setStatusFilter('all')}>Todos</DropdownMenuItem>
+                  {STATUS_OPTIONS.map((o) => (
+                    <DropdownMenuItem key={o.value} onClick={() => setStatusFilter(o.value)}>
+                      {o.label}
+                    </DropdownMenuItem>
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <Popover
-                open={isProjectFilterOpen}
-                onOpenChange={setIsProjectFilterOpen}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="flex items-center space-x-1"
-                  >
-                    <Globe className="w-4 h-4 mr-2" />
-                    <span>Projetos: </span>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="flex items-center space-x-1">
+                    <AlertTriangle className="w-4 h-4 mr-2" />
+                    <span>Severidade: </span>
                     <span className="font-medium">
-                      {selectedProjects.length === 0
-                        ? 'Todos'
-                        : selectedProjects.length === 1
-                        ? selectedProjects[0]
-                        : `${selectedProjects.length} selecionados`}
+                      {severityFilter === 'all'
+                        ? 'Todas'
+                        : SEVERITY_OPTIONS.find((o) => o.value === severityFilter)?.label}
                     </span>
                   </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-80 p-0" align="start">
-                  <div className="p-4 border-b">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        placeholder="Buscar projetos..."
-                        value={projectSearchTerm}
-                        onChange={(e) => setProjectSearchTerm(e.target.value)}
-                        className="pl-10"
-                      />
-                    </div>
-                  </div>
-                  <div className="max-h-60 overflow-y-auto p-2">
-                    {filteredProjects.length === 0 ? (
-                      <div className="p-4 text-center text-muted-foreground">
-                        Nenhum projeto encontrado
-                      </div>
-                    ) : (
-                      filteredProjects.map((project) => (
-                        <div
-                          key={project.name}
-                          className="flex items-center space-x-2 p-2 hover:bg-muted rounded"
-                        >
-                          <Checkbox
-                            id={`project-${project.name}`}
-                            checked={selectedProjects.includes(project.name)}
-                            onCheckedChange={() =>
-                              toggleProjectSelection(project.name)
-                            }
-                          />
-                          <Label
-                            htmlFor={`project-${project.name}`}
-                            className="flex-1 cursor-pointer text-sm"
-                          >
-                            {project.name}
-                          </Label>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  <div className="p-2 border-t flex justify-between">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSelectedProjects([])}
-                    >
-                      Limpar
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => setIsProjectFilterOpen(false)}
-                    >
-                      Aplicar
-                    </Button>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setSeverityFilter('all')}>Todas</DropdownMenuItem>
+                  {SEVERITY_OPTIONS.map((o) => (
+                    <DropdownMenuItem key={o.value} onClick={() => setSeverityFilter(o.value)}>
+                      {o.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
 
-              {(statusFilter !== 'all' ||
-                selectedProjects.length > 0 ||
-                searchTerm) && (
+              {hasActiveFilters && (
                 <Button variant="ghost" size="sm" onClick={clearFilters}>
                   <X className="w-4 h-4 mr-1" />
                   Limpar Filtros
@@ -689,7 +570,7 @@ export default function CompliancePage() {
       {/* Issues Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Casos de Compliance</CardTitle>
+          <CardTitle>Casos de Compliance ({filteredItems.length})</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="w-full overflow-x-auto">
@@ -698,12 +579,12 @@ export default function CompliancePage() {
                 <TableRow>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('createdAt')}
+                    onClick={() => handleSort('created_at')}
                   >
                     <div className="flex items-center space-x-1">
                       <Calendar className="w-4 h-4" />
                       <span>Data</span>
-                      {getSortIcon('createdAt')}
+                      <SortIcon column="created_at" />
                     </div>
                   </TableHead>
                   <TableHead
@@ -713,7 +594,7 @@ export default function CompliancePage() {
                     <div className="flex items-center space-x-1">
                       <AlertTriangle className="w-4 h-4" />
                       <span>Severidade</span>
-                      {getSortIcon('severity')}
+                      <SortIcon column="severity" />
                     </div>
                   </TableHead>
                   <TableHead
@@ -722,116 +603,140 @@ export default function CompliancePage() {
                   >
                     <div className="flex items-center space-x-1">
                       <span>Título</span>
-                      {getSortIcon('title')}
+                      <SortIcon column="title" />
                     </div>
                   </TableHead>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('projectName')}
+                    onClick={() => handleSort('project_domain')}
                   >
                     <div className="flex items-center space-x-1">
                       <Globe className="w-4 h-4" />
-                      <span>Projeto</span>
-                      {getSortIcon('projectName')}
+                      <span>Domínio</span>
+                      <SortIcon column="project_domain" />
                     </div>
                   </TableHead>
-                  <TableHead>URL de Destino</TableHead>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('reference')}
                   >
                     <div className="flex items-center space-x-1">
                       <span>Referência</span>
-                      {getSortIcon('reference')}
+                      <SortIcon column="reference" />
                     </div>
                   </TableHead>
-                  <TableHead>Descrição</TableHead>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('status')}
                   >
                     <div className="flex items-center space-x-1">
                       <span>Status</span>
-                      {getSortIcon('status')}
+                      <SortIcon column="status" />
                     </div>
                   </TableHead>
+                  <TableHead>
+                    <div className="flex items-center space-x-1">
+                      <User className="w-4 h-4" />
+                      <span>Responsável</span>
+                    </div>
+                  </TableHead>
+                  <TableHead className="w-[50px]" />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredIssues.length === 0 ? (
+                {filteredItems.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8">
                       <div className="flex flex-col items-center justify-center text-muted-foreground">
                         <FileText className="w-12 h-12 mb-2" />
-                        <h3 className="text-lg font-medium">
-                          Nenhum caso encontrado
-                        </h3>
+                        <h3 className="text-lg font-medium">Nenhum caso encontrado</h3>
                         <p className="text-sm">
-                          Tente ajustar os filtros ou adicione novos casos de
-                          compliance.
+                          Tente ajustar os filtros ou adicione novos casos de compliance.
                         </p>
                       </div>
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredIssues.map((issue) => (
-                    <TableRow
-                      key={issue.id}
-                      className="hover:bg-muted/50 cursor-pointer"
-                      onClick={() => handleIssueClick(issue)}
-                    >
-                      <TableCell className="whitespace-nowrap">
-                        {new Date(issue.createdAt).toLocaleDateString('pt-BR')}
+                  filteredItems.map((item) => (
+                    <TableRow key={item.id} className="hover:bg-muted/50">
+                      <TableCell
+                        className="whitespace-nowrap cursor-pointer"
+                        onClick={() => openDetail(item)}
+                      >
+                        {new Date(item.created_at).toLocaleDateString('pt-BR')}
                       </TableCell>
-                      <TableCell>
+                      <TableCell
+                        className="cursor-pointer"
+                        onClick={() => openDetail(item)}
+                      >
                         <div className="flex items-center space-x-2">
-                          {getSeverityIcon(issue.severity)}
-                          {getSeverityBadge(issue.severity)}
+                          {getSeverityIcon(item.severity)}
+                          {getSeverityBadge(item.severity)}
                         </div>
                       </TableCell>
-                      <TableCell className="font-medium">
-                        {issue.title}
+                      <TableCell
+                        className="font-medium cursor-pointer"
+                        onClick={() => openDetail(item)}
+                      >
+                        {item.title}
+                      </TableCell>
+                      <TableCell className="cursor-pointer" onClick={() => openDetail(item)}>
+                        {item.destination_url ? (
+                          <a
+                            href={item.destination_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center space-x-1 text-blue-600 hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span className="truncate max-w-[150px]">{item.project_domain}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span className="text-muted-foreground">{item.project_domain}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="cursor-pointer" onClick={() => openDetail(item)}>
+                        {item.reference ? (
+                          <code className="bg-muted px-1 py-0.5 rounded text-xs">
+                            {item.reference}
+                          </code>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="cursor-pointer" onClick={() => openDetail(item)}>
+                        {getStatusBadge(item.status)}
+                      </TableCell>
+                      <TableCell className="cursor-pointer" onClick={() => openDetail(item)}>
+                        {item.responsible ? (
+                          <span className="text-sm">{item.responsible.full_name}</span>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">—</span>
+                        )}
                       </TableCell>
                       <TableCell>
-                        <a
-                          href={issue.projectUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center space-x-1 text-blue-600 hover:underline"
-                        >
-                          <span className="truncate max-w-[150px]">
-                            {issue.projectName}
-                          </span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => openEdit(item)}>
+                              <Edit className="w-4 h-4 mr-2" />
+                              Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => openDelete(item)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Remover
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
-                      <TableCell>
-                        <a
-                          href={issue.targetUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center space-x-1 text-blue-600 hover:underline"
-                        >
-                          <span className="truncate max-w-[150px]">
-                            {issue.targetUrl.replace(/^https?:\/\//, '')}
-                          </span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </TableCell>
-                      <TableCell>
-                        <code className="bg-muted px-1 py-0.5 rounded text-xs">
-                          {issue.reference}
-                        </code>
-                      </TableCell>
-                      <TableCell>
-                        <div
-                          className="max-w-xs truncate"
-                          title={issue.description}
-                        >
-                          {issue.description}
-                        </div>
-                      </TableCell>
-                      <TableCell>{getStatusBadge(issue.status)}</TableCell>
                     </TableRow>
                   ))
                 )}
@@ -840,133 +745,6 @@ export default function CompliancePage() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Detail Modal */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          {selectedIssue && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center space-x-2">
-                  {getSeverityIcon(selectedIssue.severity)}
-                  <DialogTitle className="text-xl">
-                    {selectedIssue.title}
-                  </DialogTitle>
-                </div>
-                <DialogDescription>
-                  Referência:{' '}
-                  <code className="bg-muted px-1 py-0.5 rounded text-xs">
-                    {selectedIssue.reference}
-                  </code>
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-6 py-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-sm">Projeto</h4>
-                    <a
-                      href={selectedIssue.projectUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center space-x-2 text-blue-600 hover:underline"
-                    >
-                      <Globe className="w-4 h-4" />
-                      <span>{selectedIssue.projectName}</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-sm">URL de Destino</h4>
-                    <a
-                      href={selectedIssue.targetUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center space-x-2 text-blue-600 hover:underline"
-                    >
-                      <Globe className="w-4 h-4" />
-                      <span className="break-all">
-                        {selectedIssue.targetUrl}
-                      </span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <h4 className="font-medium text-sm">Descrição</h4>
-                  <p className="text-muted-foreground">
-                    {selectedIssue.description}
-                  </p>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-sm">Data de Criação</h4>
-                    <div className="flex items-center space-x-2">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                      <span>
-                        {new Date(selectedIssue.createdAt).toLocaleDateString(
-                          'pt-BR'
-                        )}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-sm">Severidade</h4>
-                    <div>{getSeverityBadge(selectedIssue.severity)}</div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-sm">Status</h4>
-                    <div>{getStatusBadge(selectedIssue.status)}</div>
-                  </div>
-                </div>
-
-                <div className="space-y-2 pt-4 border-t">
-                  <h4 className="font-medium text-sm">Ações Recomendadas</h4>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    {selectedIssue.severity === 'critical' && (
-                      <>
-                        <p>• Prioridade máxima - resolver imediatamente</p>
-                        <p>• Notificar equipe de desenvolvimento</p>
-                        <p>• Monitorar após correção para garantir resolução</p>
-                      </>
-                    )}
-                    {selectedIssue.severity === 'medium' && (
-                      <>
-                        <p>• Resolver dentro de 48 horas</p>
-                        <p>• Incluir na próxima sprint de desenvolvimento</p>
-                        <p>• Verificar impacto em outros sistemas</p>
-                      </>
-                    )}
-                    {selectedIssue.severity === 'simple' && (
-                      <>
-                        <p>• Resolver quando conveniente</p>
-                        <p>• Documentar para futuras referências</p>
-                        <p>• Verificar se é um problema recorrente</p>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-4 border-t">
-                <Button variant="outline" onClick={() => setIsModalOpen(false)}>
-                  Fechar
-                </Button>
-                <Button>
-                  {selectedIssue.status === 'completed'
-                    ? 'Reabrir Caso'
-                    : 'Marcar como Resolvido'}
-                </Button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Summary Section */}
       <Card>
@@ -981,14 +759,7 @@ export default function CompliancePage() {
                 <span>Problemas Críticos</span>
               </h3>
               <p className="text-sm text-muted-foreground">
-                {issues.filter((i) => i.severity === 'critical').length}{' '}
-                problemas críticos identificados, dos quais{' '}
-                {
-                  issues.filter(
-                    (i) => i.severity === 'critical' && i.status === 'completed'
-                  ).length
-                }{' '}
-                foram resolvidos.
+                {indices.resumo_compliance.criticos} caso(s) crítico(s) identificado(s).
               </p>
             </div>
 
@@ -998,14 +769,7 @@ export default function CompliancePage() {
                 <span>Problemas Medianos</span>
               </h3>
               <p className="text-sm text-muted-foreground">
-                {issues.filter((i) => i.severity === 'medium').length} problemas
-                medianos identificados, dos quais{' '}
-                {
-                  issues.filter(
-                    (i) => i.severity === 'medium' && i.status === 'completed'
-                  ).length
-                }{' '}
-                foram resolvidos.
+                {indices.resumo_compliance.medianos} caso(s) mediano(s) identificado(s).
               </p>
             </div>
 
@@ -1015,14 +779,7 @@ export default function CompliancePage() {
                 <span>Problemas Simples</span>
               </h3>
               <p className="text-sm text-muted-foreground">
-                {issues.filter((i) => i.severity === 'simple').length} problemas
-                simples identificados, dos quais{' '}
-                {
-                  issues.filter(
-                    (i) => i.severity === 'simple' && i.status === 'completed'
-                  ).length
-                }{' '}
-                foram resolvidos.
+                {indices.resumo_compliance.simples} caso(s) simples identificado(s).
               </p>
             </div>
           </div>
@@ -1033,13 +790,286 @@ export default function CompliancePage() {
             <div className="text-sm text-muted-foreground">
               Taxa de resolução:{' '}
               <span className="font-medium text-green-600">
-                {Math.round((completedIssues / totalIssues) * 100)}%
+                {indices.total > 0
+                  ? Math.round((indices.concluidos / indices.total) * 100)
+                  : 0}
+                %
               </span>
             </div>
-            <Button variant="outline">Exportar Relatório</Button>
           </div>
         </CardContent>
       </Card>
+
+      {/* Detail Dialog */}
+      <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          {selectedItem && (
+            <>
+              <DialogHeader>
+                <div className="flex items-center space-x-2">
+                  {getSeverityIcon(selectedItem.severity)}
+                  <DialogTitle className="text-xl">{selectedItem.title}</DialogTitle>
+                </div>
+              </DialogHeader>
+
+              <div className="space-y-4 py-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Domínio do Projeto</p>
+                    <p className="text-sm font-medium">{selectedItem.project_domain}</p>
+                  </div>
+                  {selectedItem.destination_url && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">URL de Destino</p>
+                      <a
+                        href={selectedItem.destination_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center space-x-1 text-sm text-blue-600 hover:underline"
+                      >
+                        <span className="break-all">{selectedItem.destination_url}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    </div>
+                  )}
+                  {selectedItem.reference && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Referência</p>
+                      <code className="bg-muted px-1.5 py-0.5 rounded text-sm">
+                        {selectedItem.reference}
+                      </code>
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Data de Criação</p>
+                    <p className="text-sm">
+                      {new Date(selectedItem.created_at).toLocaleDateString('pt-BR', {
+                        day: '2-digit', month: 'long', year: 'numeric',
+                      })}
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Severidade</p>
+                    {getSeverityBadge(selectedItem.severity)}
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Status</p>
+                    {getStatusBadge(selectedItem.status)}
+                  </div>
+                  {selectedItem.responsible && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Responsável</p>
+                      <p className="text-sm">{selectedItem.responsible.full_name}</p>
+                    </div>
+                  )}
+                  {selectedItem.creator && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Criado por</p>
+                      <p className="text-sm">{selectedItem.creator.full_name}</p>
+                    </div>
+                  )}
+                </div>
+
+                {selectedItem.description && (
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Descrição</p>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                      {selectedItem.description}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setDetailDialogOpen(false)}>
+                  Fechar
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setDetailDialogOpen(false);
+                    openEdit(selectedItem);
+                  }}
+                >
+                  <Edit className="w-4 h-4 mr-2" />
+                  Editar
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Create / Edit Dialog */}
+      {[
+        { open: createDialogOpen, setOpen: setCreateDialogOpen, title: 'Novo Caso de Compliance', onSubmit: handleCreate },
+        { open: editDialogOpen, setOpen: setEditDialogOpen, title: 'Editar Caso de Compliance', onSubmit: handleEdit },
+      ].map(({ open, setOpen, title, onSubmit }) => (
+        <Dialog key={title} open={open} onOpenChange={setOpen}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{title}</DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4 py-2">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="form-title">
+                    Título <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="form-title"
+                    placeholder="Título do caso"
+                    value={form.title}
+                    onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="form-severity">
+                    Severidade <span className="text-destructive">*</span>
+                  </Label>
+                  <Select
+                    value={form.severity}
+                    onValueChange={(v) => setForm((f) => ({ ...f, severity: v }))}
+                  >
+                    <SelectTrigger id="form-severity">
+                      <SelectValue placeholder="Selecione a severidade" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SEVERITY_OPTIONS.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="form-status">Status</Label>
+                  <Select
+                    value={form.status ?? 'em_aberto'}
+                    onValueChange={(v) => setForm((f) => ({ ...f, status: v }))}
+                  >
+                    <SelectTrigger id="form-status">
+                      <SelectValue placeholder="Selecione o status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="form-domain">
+                    Domínio do Projeto <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="form-domain"
+                    placeholder="exemplo.com"
+                    value={form.project_domain}
+                    onChange={(e) => setForm((f) => ({ ...f, project_domain: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="form-url">URL de Destino</Label>
+                  <Input
+                    id="form-url"
+                    placeholder="https://exemplo.com/pagina"
+                    value={form.destination_url ?? ''}
+                    onChange={(e) => setForm((f) => ({ ...f, destination_url: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="form-reference">Referência</Label>
+                  <Input
+                    id="form-reference"
+                    placeholder="REF-001"
+                    value={form.reference ?? ''}
+                    onChange={(e) => setForm((f) => ({ ...f, reference: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="form-responsible">Responsável</Label>
+                  <Select
+                    value={form.responsible_id ? String(form.responsible_id) : 'none'}
+                    onValueChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        responsible_id: v === 'none' ? undefined : Number(v),
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="form-responsible">
+                      <SelectValue placeholder="Selecione um responsável" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Sem responsável</SelectItem>
+                      {users.map((u) => (
+                        <SelectItem key={u.id} value={String(u.id)}>
+                          {getUserDisplayName(u)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="form-description">Descrição</Label>
+                  <Textarea
+                    id="form-description"
+                    placeholder="Descrição detalhada do problema"
+                    rows={4}
+                    value={form.description ?? ''}
+                    onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
+                Cancelar
+              </Button>
+              <Button onClick={onSubmit} disabled={submitting}>
+                {submitting ? 'Salvando...' : 'Salvar'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ))}
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover caso de compliance</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja remover o caso{' '}
+              <strong>&ldquo;{selectedItem?.title}&rdquo;</strong>? Esta ação é permanente e não
+              pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={submitting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={submitting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {submitting ? 'Removendo...' : 'Remover'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

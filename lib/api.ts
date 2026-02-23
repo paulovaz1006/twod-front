@@ -1,7 +1,6 @@
-import { format } from 'date-fns'
-import { ca } from 'date-fns/locale';
+import { format } from 'date-fns';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 
 export interface LoginRequest {
   login: string;
@@ -9,18 +8,17 @@ export interface LoginRequest {
 }
 
 export interface MetaAccounts {
-  id: string,
-  account_id: string,
-  name: string,
-  account_status: number,
-  balance: string,
-  currency: string,
-  timezone_name: string,
-  status: string
+  id: string;
+  account_id: string;
+  name: string;
+  account_status: number;
+  balance: string;
+  currency: string;
+  timezone_name: string;
+  status: string;
 }
 
-export interface MetaCampaignsResponse extends MetaCampaigns{
-}
+export interface MetaCampaignsResponse extends MetaCampaigns {}
 
 export interface MetaAccount {
   id: string;
@@ -37,13 +35,10 @@ export interface MetaCampaigns {
   start_time: string; // formato ISO com timezone, ex: "2025-09-24T10:59:35-0800"
 }
 export interface MetaIsLogged {
-  status: string,
-  message: string,
-  valid: boolean,
+  status: string;
+  message: string;
+  valid: boolean;
 }
-
-
-
 
 export interface LoginResponse {
   id: number;
@@ -60,7 +55,7 @@ export interface UserProfile {
   company: string | null;
   cnpj: string | null;
   profile: string;
-  permissions: string
+  permissions: string;
 }
 
 interface CountryData {
@@ -148,6 +143,126 @@ export interface TicketTypeItem {
   name: string;
 }
 
+export interface TeamCreatePayload {
+  name: string;
+  description?: string;
+  tags?: string[];
+  idManagerUser: number;
+  memberIds?: number[];
+}
+
+export interface TeamResponse {
+  id: number;
+  name: string;
+  description?: string;
+  tags?: string[];
+  id_manager_user?: number;
+  idManagerUser?: number;
+  manager?: {
+    id: number;
+    name?: string;
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+    role?: string;
+    profilePhoto?: string;
+    profile?: { name?: string };
+  };
+  members?: Array<{
+    id: number;
+    name?: string;
+    abbreviation?: string;
+    profilePhoto?: string;
+    email?: string;
+    phone?: string;
+    profile?: { name?: string };
+    tooltip?: { name?: string; role?: string };
+  }>;
+  is_active?: boolean;
+  isActive?: boolean;
+  created_at?: string;
+  createdAt?: string;
+  updated_at?: string;
+  updatedAt?: string;
+}
+
+export interface PluginAuditItem {
+  plugin: string;
+  name: string;
+  version: string;
+  latestVersion: string | null;
+  isLatestVersion: boolean | null;
+  status: 'active' | 'inactive';
+}
+
+export interface SitePluginsAudit {
+  id: number;
+  domain: string;
+  plugins: PluginAuditItem[];
+  error: string | null;
+}
+
+export interface PluginsAuditResponse {
+  sites: SitePluginsAudit[];
+  summary: {
+    totalPlugins: number;
+    pluginsAtualizados: number;
+    pluginsDesatualizados: number;
+  };
+}
+
+export interface ComplianceUser {
+  id: number;
+  full_name: string;
+}
+
+export interface ComplianceItem {
+  id: number;
+  created_at: string;
+  severity: 'critico' | 'urgente' | 'mediano' | 'simples';
+  title: string;
+  project_domain: string;
+  destination_url?: string;
+  reference?: string;
+  description?: string;
+  status: 'em_aberto' | 'em_analise' | 'concluido';
+  responsible?: ComplianceUser;
+  creator?: ComplianceUser;
+}
+
+export interface ComplianceDetailItem extends ComplianceItem {
+  updated_at: string;
+}
+
+export interface ComplianceIndices {
+  total: number;
+  concluidos: number;
+  abertos: number;
+  urgentes: number;
+  resumo_compliance: {
+    criticos: number;
+    medianos: number;
+    simples: number;
+  };
+}
+
+export interface ComplianceListResponse {
+  items: ComplianceItem[];
+  indices: ComplianceIndices;
+}
+
+export interface ComplianceCreatePayload {
+  title: string;
+  severity: string;
+  project_domain: string;
+  destination_url?: string;
+  reference?: string;
+  description?: string;
+  status?: string;
+  responsible_id?: number;
+}
+
 class ApiService {
   private baseURL: string;
   private token: string | null = null;
@@ -179,12 +294,11 @@ class ApiService {
     return headers;
   }
 
-
   private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(
-        errorData.message || `HTTP error! status: ${response.status}`
+        errorData.message || `HTTP error! status: ${response.status}`,
       );
     }
 
@@ -240,101 +354,95 @@ class ApiService {
 
   // Campaign endpoints
 
-async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignMetricsResponse> {
-
-  const from = dateRange?.from
-    ? format(dateRange.from, 'yyyy-MM-dd')
-    : undefined
-
-  const to = dateRange?.to
-    ? format(dateRange.to, 'yyyy-MM-dd')
-    : undefined
-
-  const query = new URLSearchParams()
-
-  if (from) query.set('start_date', from)
-  if (to) query.set('end_date', to)
-
-  const url = `${this.baseURL}/campaigns/metrics/${idAccount}?${query.toString()}`
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: this.getHeaders(),
-  })
-
-  return this.handleResponse<CampaignMetricsResponse>(response)
-}
-
-  async getDashboardCards(dateRange?: any, sites?: string[]): Promise<any[]> {
-    console.log("dateRange", dateRange)
+  async getCampaignMetrics(
+    idAccount?: string,
+    dateRange?: any,
+  ): Promise<CampaignMetricsResponse> {
     const from = dateRange?.from
       ? format(dateRange.from, 'yyyy-MM-dd')
-      : undefined
+      : undefined;
 
-    const to = dateRange?.to
-      ? format(dateRange.to, 'yyyy-MM-dd')
-      : undefined
+    const to = dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
 
-    const query = new URLSearchParams()
+    const query = new URLSearchParams();
 
-    if (from) query.set('start_date', from)
-    if (to) query.set('end_date', to)
-    if (sites && sites.length > 0) query.set('sites', sites.join(','))
+    if (from) query.set('start_date', from);
+    if (to) query.set('end_date', to);
 
-    const url = `${this.baseURL}/dashboard/cards?${query.toString()}`
+    const url = `${this.baseURL}/campaigns/metrics/${idAccount}?${query.toString()}`;
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(),
-    })
+    });
 
-    return this.handleResponse<any[]>(response)
+    return this.handleResponse<CampaignMetricsResponse>(response);
+  }
+
+  async getDashboardCards(dateRange?: any, sites?: string[]): Promise<any[]> {
+    console.log('dateRange', dateRange);
+    const from = dateRange?.from
+      ? format(dateRange.from, 'yyyy-MM-dd')
+      : undefined;
+
+    const to = dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
+
+    const query = new URLSearchParams();
+
+    if (from) query.set('start_date', from);
+    if (to) query.set('end_date', to);
+    if (sites && sites.length > 0) query.set('sites', sites.join(','));
+
+    const url = `${this.baseURL}/dashboard/cards?${query.toString()}`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse<any[]>(response);
   }
 
   async getDashboardCharts(dateRange?: any, sites?: string[]): Promise<any[]> {
     const from = dateRange?.from
       ? format(dateRange.from, 'yyyy-MM-dd')
-      : undefined
+      : undefined;
 
-    const to = dateRange?.to
-      ? format(dateRange.to, 'yyyy-MM-dd')
-      : undefined
+    const to = dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
 
-    const query = new URLSearchParams()
+    const query = new URLSearchParams();
 
-    if (from) query.set('start_date', from)
-    if (to) query.set('end_date', to)
-    if (sites && sites.length > 0) query.set('sites', sites.join(','))
+    if (from) query.set('start_date', from);
+    if (to) query.set('end_date', to);
+    if (sites && sites.length > 0) query.set('sites', sites.join(','));
 
-    const url = `${this.baseURL}/dashboard/charts?${query.toString()}`
+    const url = `${this.baseURL}/dashboard/charts?${query.toString()}`;
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(),
-    })
+    });
 
-    return this.handleResponse<any[]>(response)
+    return this.handleResponse<any[]>(response);
   }
 
   async getDashboardTable(dateRange?: any, sites?: string[]): Promise<any[]> {
     const from = dateRange?.from
       ? format(dateRange.from, 'yyyy-MM-dd')
-      : undefined
+      : undefined;
 
-    const to = dateRange?.to
-      ? format(dateRange.to, 'yyyy-MM-dd')
-      : undefined
+    const to = dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
 
-    const query = new URLSearchParams()
+    const query = new URLSearchParams();
 
-    if (from) query.set('start_date', from)
-    if (to) query.set('end_date', to)
-    if (sites && sites.length > 0) query.set('sites', sites.join(','))
+    if (from) query.set('start_date', from);
+    if (to) query.set('end_date', to);
+    if (sites && sites.length > 0) query.set('sites', sites.join(','));
 
-    const url = `${this.baseURL}/dashboard/table?${query.toString()}`
+    const url = `${this.baseURL}/dashboard/table?${query.toString()}`;
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(),
-    })
+    });
 
-    return this.handleResponse<any[]>(response)
+    return this.handleResponse<any[]>(response);
   }
 
   async getTickets(): Promise<TicketItem[]> {
@@ -368,7 +476,10 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse<TicketItem>(response);
   }
 
-  async updateTicket(id: string, payload: Partial<TicketPayload>): Promise<TicketItem> {
+  async updateTicket(
+    id: string,
+    payload: Partial<TicketPayload>,
+  ): Promise<TicketItem> {
     const url = `${this.baseURL}/ticket/${id}`;
     const response = await fetch(url, {
       method: 'PATCH',
@@ -389,20 +500,105 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     await this.handleResponse(response);
   }
 
+  async getUserList(): Promise<any> {
+    const url = `${this.baseURL}/user/list`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse(response);
+  }
+
+  async updateUser(
+    id: string,
+    payload: {
+      user?: Record<string, unknown>;
+      infoUser?: Record<string, unknown>;
+    },
+  ): Promise<void> {
+    const url = `${this.baseURL}/user/${id}`;
+
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+
+    await this.handleResponse(response);
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    const url = `${this.baseURL}/user/${id}`;
+
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+
+    await this.handleResponse(response);
+  }
+
+  async getTeams(): Promise<TeamResponse[]> {
+    const url = `${this.baseURL}/teams`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    const result = await this.handleResponse<
+      TeamResponse[] | { data?: TeamResponse[] }
+    >(response);
+    return Array.isArray(result) ? result : (result?.data ?? []);
+  }
+
+  async getTeamById(id: string | number): Promise<TeamResponse> {
+    const url = `${this.baseURL}/teams/${id}`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    return this.handleResponse<TeamResponse>(response);
+  }
+
+  async createTeam(payload: TeamCreatePayload): Promise<TeamResponse> {
+    const url = `${this.baseURL}/teams`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse<TeamResponse>(response);
+  }
+
+  async updateTeam(
+    id: string | number,
+    payload: Partial<TeamCreatePayload>,
+  ): Promise<TeamResponse> {
+    const url = `${this.baseURL}/teams/${id}`;
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse<TeamResponse>(response);
+  }
+
+  async deleteTeam(id: string | number): Promise<void> {
+    const url = `${this.baseURL}/teams/${id}`;
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    await this.handleResponse(response);
+  }
 
   async registerUser(payload: any): Promise<void> {
-    // const response = await fetch(url, {
-    //   method: 'GET',
-    //   headers: this.getHeaders(),
-    // });
-
     await fetch(`${this.baseURL}/user`, {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(payload),
-    })
-
-    // return this.handleResponse<CampaignMetric[]>(response);
+    });
   }
 
   async metaIsLogged(): Promise<MetaIsLogged> {
@@ -447,9 +643,8 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
     return this.handleResponse(response);
   }
-  
 
-   async getMetaAccounts(): Promise<MetaAccounts[]> {
+  async getMetaAccounts(): Promise<MetaAccounts[]> {
     const url = `${this.baseURL}/meta/accounts`;
 
     const response = await fetch(url, {
@@ -471,7 +666,9 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse<MetaCampaignsResponse[]>(response);
   }
 
-  async fetchMetaCampaignByAccountId(accountId: string): Promise<MetaCampaignsResponse[]> {
+  async fetchMetaCampaignByAccountId(
+    accountId: string,
+  ): Promise<MetaCampaignsResponse[]> {
     const url = `${this.baseURL}/meta/account/${accountId}/campaigns`;
 
     const response = await fetch(url, {
@@ -504,7 +701,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return !!this.token;
   }
 
-   async loginMeta() {
+  async loginMeta() {
     const url = `${this.baseURL}/meta/autorizathion`;
 
     const response = await fetch(url, {
@@ -512,11 +709,10 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       headers: this.getHeaders(true),
     });
 
-
     return this.handleResponse(response);
   }
 
-  async getListAccounts():Promise<any[]> {
+  async getListAccounts(): Promise<any[]> {
     let url = `${this.baseURL}/sites/list-painel`;
 
     const response = await fetch(url, {
@@ -524,11 +720,10 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       headers: this.getHeaders(true),
     });
 
-
     return this.handleResponse(response);
   }
 
-  async getListSitesActiveView():Promise<any[]> {
+  async getListSitesActiveView(): Promise<any[]> {
     let url = `${this.baseURL}/sites/active-view`;
 
     const response = await fetch(url, {
@@ -536,12 +731,10 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       headers: this.getHeaders(true),
     });
 
-
     return this.handleResponse(response);
   }
- 
 
-   async getListSitesForUser():Promise<any[]> {
+  async getListSitesForUser(): Promise<any[]> {
     let url = `${this.baseURL}/sites/active-view-for-user`;
 
     const response = await fetch(url, {
@@ -549,8 +742,18 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       headers: this.getHeaders(true),
     });
 
-
     return this.handleResponse(response);
+  }
+
+  async getPluginsAudit(): Promise<PluginsAuditResponse> {
+    const url = `${this.baseURL}/sites/plugins-audit`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    return this.handleResponse<PluginsAuditResponse>(response);
   }
 
   async updateCampaign(id: string, payload: any) {
@@ -570,7 +773,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
     const response = await fetch(url, {
       method: 'PATCH',
-      headers: this.getHeaders(true)
+      headers: this.getHeaders(true),
     });
 
     return this.handleResponse(response);
@@ -594,7 +797,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
     const response = await fetch(url, {
       method: 'DELETE',
-      headers: this.getHeaders(true)
+      headers: this.getHeaders(true),
     });
 
     return this.handleResponse(response);
@@ -614,49 +817,49 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
 
   async getMainInfos() {
     try {
-    let url = `${this.baseURL}/investor/main-infos`;
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: this.getHeaders(true)
-    });
+      let url = `${this.baseURL}/investor/main-infos`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.getHeaders(true),
+      });
 
-    return this.handleResponse(response);
-    } catch(error) {
-      console.error("Erro ao buscar main infos:", error);
+      return this.handleResponse(response);
+    } catch (error) {
+      console.error('Erro ao buscar main infos:', error);
     }
-  }  
+  }
 
   async getAccumulatedAssets() {
-     let url = `${this.baseURL}/investor/accumulated-assets`;
+    let url = `${this.baseURL}/investor/accumulated-assets`;
 
     const response = await fetch(url, {
       method: 'GET',
-      headers: this.getHeaders(true)
+      headers: this.getHeaders(true),
     });
-   
+
     return this.handleResponse(response);
   }
 
   async getProfiability() {
-     let url = `${this.baseURL}/investor/month-profiability`;
+    let url = `${this.baseURL}/investor/month-profiability`;
 
     const response = await fetch(url, {
       method: 'GET',
-      headers: this.getHeaders(true)
+      headers: this.getHeaders(true),
     });
     return [
       {
-        month: "2025-11-16",
-        result: 10.00,
+        month: '2025-11-16',
+        result: 10.0,
       },
       {
-        month: "2025-12-16",
-        result: 100.00,
+        month: '2025-12-16',
+        result: 100.0,
       },
-    ]
+    ];
     return this.handleResponse(response);
   }
-  
+
   async getDeposits() {
     let url = `${this.baseURL}/investor/deposits`;
 
@@ -702,7 +905,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     });
 
     return this.handleResponse(response);
-  }  
+  }
 
   async getProfileInvestor() {
     let url = `${this.baseURL}/investor/profile`;
@@ -715,7 +918,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
-   async getInvestorWithdrawals() {
+  async getInvestorWithdrawals() {
     let url = `${this.baseURL}/investor/withdrawals/list`;
 
     const response = await fetch(url, {
@@ -726,7 +929,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
-    async postSendWithdraw(payload: any) {
+  async postSendWithdraw(payload: any) {
     let url = `${this.baseURL}/investor/withdraw`;
 
     const response = await fetch(url, {
@@ -735,7 +938,7 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       body: JSON.stringify(payload),
     });
 
-    return { id: 'p1', name: "Nome teste", company: "company name" }
+    return { id: 'p1', name: 'Nome teste', company: 'company name' };
 
     return this.handleResponse(response);
   }
@@ -761,12 +964,12 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       body: JSON.stringify(payload),
     });
 
-    return { id: 'p1', name: "Nome teste", company: "company name" }
+    return { id: 'p1', name: 'Nome teste', company: 'company name' };
 
     return this.handleResponse(response);
   }
 
-   async sendTransferReceipt(payload: any) {
+  async sendTransferReceipt(payload: any) {
     let url = `${this.baseURL}/investor/send-invoice`;
 
     const response = await fetch(url, {
@@ -775,13 +978,10 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       body: JSON.stringify(payload),
     });
 
-    return { id: 'p1', name: "Nome teste", company: "company name" }
+    return { id: 'p1', name: 'Nome teste', company: 'company name' };
 
     return this.handleResponse(response);
   }
-
-  
-  
 
   async getHistoryWithdraw(userId: number) {
     let url = `${this.baseURL}/investor/withdrawals/list/${userId}`;
@@ -790,7 +990,6 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
       method: 'GET',
       headers: this.getHeaders(true),
     });
-
 
     return this.handleResponse(response);
   }
@@ -805,91 +1004,13 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     return this.handleResponse(response);
   }
 
-   async getListInvestor() {
+  async getListInvestor() {
     let url = `${this.baseURL}/investor/list-investor`;
 
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(true),
     });
-
-    // return     [
-    //   {
-    //     id: 1,
-    //     name: "João da Silva",
-    //     cpfCnpj: "123.456.789-00",
-    //     company: "-",
-    //     monthlyReturn: 2.5,
-    //     initialAmount: 50000,
-    //     round: "Rodada 1",
-    //     performance: {
-    //       accumulatedAssets: [
-    //         { name: "2024-01-01", accumulated: 50000, investment: 50000 },
-    //         { name: "2024-02-01", accumulated: 51250, investment: 50000 },
-    //         { name: "2024-03-01", accumulated: 52531, investment: 50000 },
-    //         { name: "2024-04-01", accumulated: 53844, investment: 50000 },
-    //         { name: "2024-05-01", accumulated: 55200, investment: 50000 },
-    //       ],
-    //       profitability: [
-    //         { month: "2024-01-01", result: 2.5 },
-    //         { month: "2024-02-01", result: 2.4 },
-    //         { month: "2024-03-01", result: 2.3 },
-    //         { month: "2024-04-01", result: 2.5 },
-    //         { month: "2024-05-01", result: 2.7 },
-    //       ],
-    //     },
-    //   },
-    //   {
-    //     id: 2,
-    //     name: "Empresa XPTO Ltda",
-    //     cpfCnpj: "12.345.678/0001-55",
-    //     company: "XPTO Tecnologia",
-    //     monthlyReturn: 3.1,
-    //     initialAmount: 150000,
-    //     round: "Rodada 2",
-    //     performance: {
-    //       accumulatedAssets: [
-    //         { name: "2024-01-01", accumulated: 150000, investment: 150000 },
-    //         { name: "2024-02-01", accumulated: 154650, investment: 150000 },
-    //         { name: "2024-03-01", accumulated: 159439, investment: 150000 },
-    //         { name: "2024-04-01", accumulated: 164363, investment: 150000 },
-    //         { name: "2024-05-01", accumulated: 169436, investment: 150000 },
-    //       ],
-    //       profitability: [
-    //         { month: "2024-01-01", result: 3.0 },
-    //         { month: "2024-02-01", result: 3.1 },
-    //         { month: "2024-03-01", result: 3.2 },
-    //         { month: "2024-04-01", result: 3.1 },
-    //         { month: "2024-05-01", result: 3.0 },
-    //       ],
-    //     },
-    //   },
-    //   {
-    //     id: 3,
-    //     name: "Maria Oliveira",
-    //     cpfCnpj: "987.654.321-00",
-    //     company: "-",
-    //     monthlyReturn: 1.8,
-    //     initialAmount: 30000,
-    //     round: "Rodada 3",
-    //     performance: {
-    //       accumulatedAssets: [
-    //         { name: "2024-01-01", accumulated: 30000, investment: 30000 },
-    //         { name: "2024-02-01", accumulated: 30540, investment: 30000 },
-    //         { name: "2024-03-01", accumulated: 31090, investment: 30000 },
-    //         { name: "2024-04-01", accumulated: 31648, investment: 30000 },
-    //         { name: "2024-05-01", accumulated: 32216, investment: 30000 },
-    //       ],
-    //       profitability: [
-    //         { month: "2024-01-01", result: 1.8 },
-    //         { month: "2024-02-01", result: 1.7 },
-    //         { month: "2024-03-01", result: 1.9 },
-    //         { month: "2024-04-01", result: 1.8 },
-    //         { month: "2024-05-01", result: 1.9 },
-    //       ],
-    //     },
-    //   },
-    // ]
 
     return this.handleResponse(response);
   }
@@ -936,6 +1057,58 @@ async getCampaignMetrics(idAccount?: string, dateRange?: any): Promise<CampaignM
     });
 
     return this.handleResponse(response);
+  }
+
+  async getCompliances(): Promise<ComplianceListResponse> {
+    const url = `${this.baseURL}/compliance`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse<ComplianceListResponse>(response);
+  }
+
+  async getComplianceById(id: number): Promise<ComplianceDetailItem> {
+    const url = `${this.baseURL}/compliance/${id}`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse<ComplianceDetailItem>(response);
+  }
+
+  async createCompliance(
+    payload: ComplianceCreatePayload,
+  ): Promise<ComplianceDetailItem> {
+    const url = `${this.baseURL}/compliance`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse<ComplianceDetailItem>(response);
+  }
+
+  async updateCompliance(
+    id: number,
+    payload: Partial<ComplianceCreatePayload>,
+  ): Promise<ComplianceDetailItem> {
+    const url = `${this.baseURL}/compliance/${id}`;
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse<ComplianceDetailItem>(response);
+  }
+
+  async deleteCompliance(id: number): Promise<{ deleted: boolean }> {
+    const url = `${this.baseURL}/compliance/${id}`;
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse<{ deleted: boolean }>(response);
   }
 }
 
