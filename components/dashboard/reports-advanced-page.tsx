@@ -153,7 +153,8 @@ interface ReportData {
 interface Site {
   id: string;
   user_id: string;
-  site: string;
+  site?: string;
+  domain?: string;
   in_active_view: boolean;
   created_at: string;
   updated_at: string;
@@ -1488,8 +1489,8 @@ export default function ReportsAdvancedPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {activeViewSites.map((s) => (
-                    <SelectItem key={s.id} value={s.site}>
-                      {s.site}
+                    <SelectItem key={s.id} value={String(s.domain)}>
+                      {s.domain}
                     </SelectItem>
                   ))}
                 </SelectContent>
