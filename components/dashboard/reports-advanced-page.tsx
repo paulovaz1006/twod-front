@@ -249,7 +249,7 @@ export default function ReportsAdvancedPage() {
   };
 
   // Infinite scroll state
-  const [displayedItems, setDisplayedItems] = useState(3);
+  const [displayedItems, setDisplayedItems] = useState(10);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const observerTarget = useRef<HTMLDivElement>(null);
   const [activeViewSites, setActiveViewSites] = useState<Site[]>([]);
@@ -347,14 +347,14 @@ export default function ReportsAdvancedPage() {
 
     setErrorMessage('');
     setIsLoading(true);
-    setDisplayedItems(10);
+    setDisplayedItems(20);
     setDataLoaded(false);
     await loadCampaignData();
     setIsLoading(false);
   };
 
   const handleFilterCampaigns = () => {
-    setDisplayedItems(10);
+    setDisplayedItems(20);
     setDataLoaded(false);
   };
 
@@ -424,7 +424,7 @@ export default function ReportsAdvancedPage() {
 
   // Handle refresh button click
   const handleRefresh = () => {
-    setDisplayedItems(10);
+    setDisplayedItems(20);
     loadCampaignData(true);
   };
 
@@ -921,19 +921,25 @@ export default function ReportsAdvancedPage() {
     if (!observerTarget.current) return;
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (
-          entries[0].isIntersecting &&
-          displayedItems < sortedData.length &&
-          !isLoadingMore
-        ) {
-          setIsLoadingMore(true);
-          setTimeout(() => {
-            setDisplayedItems((prev) => Math.min(prev + 10, sortedData.length));
+        (entries) => {
+          if (
+            entries[0].isIntersecting &&
+            displayedItems < sortedData.length &&
+            !isLoadingMore
+          ) {
+            setIsLoadingMore(true);
+            setDisplayedItems((prev) => {
+              const next = Math.min(prev + 10, sortedData.length);
+              // Se chegou ao fim, desativa o loading
+              if (next === sortedData.length) {
+                setIsLoadingMore(false);
+              }
+              return next;
+            });
+            // Desativa o loading após incremento
             setIsLoadingMore(false);
-          }, 300);
-        }
-      },
+          }
+        },
       {
         root: null,
         threshold: 0.1,
@@ -957,7 +963,7 @@ export default function ReportsAdvancedPage() {
 
   // Reset displayed items when filters change
   useEffect(() => {
-    setDisplayedItems(10);
+    setDisplayedItems(20);
   }, [projectFilter, typeFilter, hideZeros, sortOrder]);
 
   // const handleMainRowClick = (row: ReportData) => {
@@ -994,7 +1000,7 @@ export default function ReportsAdvancedPage() {
     // Depois chama a função de busca se houver site selecionado
     if (siteSelected.trim() !== '') {
       setIsLoading(true);
-      setDisplayedItems(10);
+      setDisplayedItems(20);
       setDataLoaded(false);
 
       try {
@@ -1508,7 +1514,7 @@ export default function ReportsAdvancedPage() {
                 placeholder="Filtrar por PostID"
                 onChange={(e) => {
                   setPostIdSelected(e.target.value);
-                  setDisplayedItems(10);
+                  setDisplayedItems(20);
                 }}
               />
             </div>
