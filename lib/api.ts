@@ -262,8 +262,92 @@ export interface ComplianceCreatePayload {
   status?: string;
   responsible_id?: number;
 }
+export type FinanceManagerStatus = 'pending' | 'closed' | 'paid' | 'active';
+export type FinanceExpenseType = 'fixed' | 'payroll' | 'extra';
+export type FinanceExpenseStatus = 'active' | 'inactive';
+
+export interface FinanceManagerRow {
+  id: string;
+  manager: {
+    avatarUrl?: string;
+    name: string;
+    role: string;
+  };
+  projects: Array<{
+    id: string;
+    name: string;
+    thumbnailUrl?: string;
+  }>;
+  revenue: number;
+  investment: number;
+  profit: number;
+  commission: number;
+  roi: number;
+  payoneer: string;
+  status: FinanceManagerStatus;
+  hidden: boolean;
+}
+
+export interface FinanceCompanyInfo {
+  id: string;
+  company: {
+    avatarUrl?: string;
+    name: string;
+  };
+  revenue: number;
+  investment: number;
+  profit: number;
+  commissions: number;
+  contingency: number;
+  roi: number;
+  revshare: number;
+  hidden: boolean;
+}
+
+export interface FinanceExpense {
+  id: string;
+  type: FinanceExpenseType;
+  title: string;
+  amount: number;
+  month: string;
+  note: string;
+  status: FinanceExpenseStatus;
+}
+
+export interface FinanceGrossValues {
+  revenue: number;
+  revshare: number;
+  investment: number;
+  fixedCosts: number;
+  payrollCosts: number;
+  extraCosts: number;
+  contingency: number;
+  andhy: number;
+  commissionsPaid: number;
+  netProfit?: number;
+}
+
+export interface FinanceGoal {
+  id?: number;
+  company_name?: string;
+  roi_percentage: number;
+  target_percentage: number;
+  target_completed?: boolean;
+  reference_month?: string;
+  created_at?: string;
+  updated_at?: string;
+}
 
 class ApiService {
+    // Valores absolutos lançados no fechamento
+    async getFinanceDashboardValues(): Promise<any> {
+      const url = `${this.baseURL}/finance/dashboard-values`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.getHeaders(true),
+      });
+      return this.handleResponse<any>(response);
+    }
   private baseURL: string;
   private token: string | null = null;
 
@@ -293,6 +377,19 @@ class ApiService {
 
     return headers;
   }
+
+  private buildDateRangeQuery(dateRange?: { from?: Date; to?: Date }) {
+    const from = dateRange?.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined;
+    const to = dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
+
+    const query = new URLSearchParams();
+
+    if (from) query.set('start_date', from);
+    if (to) query.set('end_date', to);
+
+    return query;
+  }
+
 
   private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
@@ -443,6 +540,343 @@ class ApiService {
     });
 
     return this.handleResponse<any[]>(response);
+  }
+
+  async getFinanceMonthlyClosing(
+    dateRange?: any
+  ): Promise<FinanceManagerRow[]> {
+    if (!this.baseURL) {
+      return this.getFinanceMonthlyClosingMock();
+    }
+
+    const query = this.buildDateRangeQuery(dateRange);
+    const url = `${this.baseURL}/finance/monthly-closing?${query.toString()}`;
+
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.getHeaders(true),
+      });
+
+      const result = await this.handleResponse<any>(response);
+
+      if (Array.isArray(result)) {
+        return result as FinanceManagerRow[];
+      }
+
+      if (Array.isArray(result?.data)) {
+        return result.data as FinanceManagerRow[];
+      }
+
+      return this.getFinanceMonthlyClosingMock();
+    } catch (error) {
+      return this.getFinanceMonthlyClosingMock();
+    }
+  }
+
+  async getFinanceCompanyInfo(dateRange?: any): Promise<FinanceCompanyInfo> {
+    if (!this.baseURL) {
+      return this.getFinanceCompanyInfoMock();
+    }
+
+    const query = this.buildDateRangeQuery(dateRange);
+    const url = `${this.baseURL}/finance/company?${query.toString()}`;
+
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.getHeaders(true),
+      });
+
+      const result = await this.handleResponse<any>(response);
+
+      if (result?.company) {
+        return result as FinanceCompanyInfo;
+      }
+
+      if (result?.data?.company) {
+        return result.data as FinanceCompanyInfo;
+      }
+
+      return this.getFinanceCompanyInfoMock();
+    } catch (error) {
+      return this.getFinanceCompanyInfoMock();
+    }
+  }
+
+  async getFinanceExpenses(dateRange?: any): Promise<FinanceExpense[]> {
+    if (!this.baseURL) {
+      return this.getFinanceExpensesMock();
+    }
+
+    const query = this.buildDateRangeQuery(dateRange);
+    const url = `${this.baseURL}/finance/expenses?${query.toString()}`;
+
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.getHeaders(true),
+      });
+
+      const result = await this.handleResponse<any>(response);
+
+      if (Array.isArray(result)) {
+        return result as FinanceExpense[];
+      }
+
+      if (Array.isArray(result?.data)) {
+        return result.data as FinanceExpense[];
+      }
+
+      return this.getFinanceExpensesMock();
+    } catch (error) {
+      return this.getFinanceExpensesMock();
+    }
+  }
+
+  async createFinanceExpense(payload: {
+    type: FinanceExpenseType;
+    title: string;
+    amount: number;
+    month: string;
+    note: string;
+  }): Promise<FinanceExpense> {
+    const mockExpense: FinanceExpense = {
+      id: `mock-${Date.now()}`,
+      type: payload.type,
+      title: payload.title,
+      amount: payload.amount,
+      month: payload.month,
+      note: payload.note,
+      status: 'active',
+    };
+
+    if (!this.baseURL) {
+      return mockExpense;
+    }
+
+    const url = `${this.baseURL}/finance/expenses`;
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: this.getHeaders(true),
+        body: JSON.stringify(payload),
+      });
+
+      const result = await this.handleResponse<any>(response);
+
+      if (result?.data) {
+        return result.data as FinanceExpense;
+      }
+
+      return result as FinanceExpense;
+    } catch (error) {
+      return mockExpense;
+    }
+  }
+
+
+  private getFinanceMonthlyClosingMock(): FinanceManagerRow[] {
+    return [
+      {
+        id: '1',
+        manager: {
+          avatarUrl: '',
+          name: 'Ana Silva',
+          role: 'Marketing Manager',
+        },
+        projects: [
+          {
+            id: '1',
+            name: 'Black Friday',
+            thumbnailUrl:
+              'https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=100',
+          },
+          {
+            id: '2',
+            name: 'Holiday 2024',
+            thumbnailUrl:
+              'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=100',
+          },
+        ],
+        revenue: 125000,
+        investment: 45000,
+        profit: 80000,
+        commission: 12500,
+        roi: 177.8,
+        payoneer: '@ana.silva.marketing',
+        status: 'closed',
+        hidden: false,
+      },
+      {
+        id: '2',
+        manager: {
+          avatarUrl: '',
+          name: 'Pedro Almeida',
+          role: 'Campaign Specialist',
+        },
+        projects: [
+          {
+            id: '3',
+            name: 'Tech Gadgets',
+            thumbnailUrl:
+              'https://images.pexels.com/photos/356056/pexels-photo-356056.jpeg?auto=compress&cs=tinysrgb&w=100',
+          },
+        ],
+        revenue: 89000,
+        investment: 32000,
+        profit: 57000,
+        commission: 8900,
+        roi: 178.1,
+        payoneer: '@pedro.almeida.ads',
+        status: 'pending',
+        hidden: false,
+      },
+      {
+        id: '3',
+        manager: {
+          avatarUrl: '',
+          name: 'Juliana Mendes',
+          role: 'Performance Analyst',
+        },
+        projects: [
+          {
+            id: '4',
+            name: 'Fitness Equipment',
+            thumbnailUrl:
+              'https://images.pexels.com/photos/416778/pexels-photo-416778.jpeg?auto=compress&cs=tinysrgb&w=100',
+          },
+          {
+            id: '5',
+            name: 'Beauty Premium',
+            thumbnailUrl:
+              'https://images.pexels.com/photos/3373736/pexels-photo-3373736.jpeg?auto=compress&cs=tinysrgb&w=100',
+          },
+        ],
+        revenue: 156000,
+        investment: 68000,
+        profit: 88000,
+        commission: 15600,
+        roi: 129.4,
+        payoneer: '@juliana.performance',
+        status: 'paid',
+        hidden: false,
+      },
+    ];
+  }
+
+  private getFinanceCompanyInfoMock(): FinanceCompanyInfo {
+    return {
+      id: '1',
+      company: {
+        avatarUrl: '',
+        name: 'TwoD Marketing Agency',
+      },
+      revenue: 370000,
+      investment: 145000,
+      profit: 225000,
+      commissions: 37000,
+      contingency: 18500,
+      roi: 155.2,
+      revshare: 74000,
+      hidden: false,
+    };
+  }
+
+  private getFinanceExpensesMock(): FinanceExpense[] {
+    return [
+      {
+        id: '1',
+        type: 'fixed',
+        title: 'Office Rent',
+        amount: 8500,
+        month: 'december',
+        note: 'Main office Sao Paulo',
+        status: 'active',
+      },
+      {
+        id: '2',
+        type: 'fixed',
+        title: 'Internet and Phone',
+        amount: 1200,
+        month: 'december',
+        note: 'Business plan',
+        status: 'active',
+      },
+      {
+        id: '3',
+        type: 'fixed',
+        title: 'Software and Licenses',
+        amount: 3400,
+        month: 'december',
+        note: 'Adobe, Microsoft, tools',
+        status: 'active',
+      },
+      {
+        id: '4',
+        type: 'fixed',
+        title: 'Electricity',
+        amount: 850,
+        month: 'december',
+        note: 'Power bill',
+        status: 'active',
+      },
+      {
+        id: '5',
+        type: 'payroll',
+        title: 'Team Salaries',
+        amount: 45000,
+        month: 'december',
+        note: '12 employees',
+        status: 'active',
+      },
+      {
+        id: '6',
+        type: 'payroll',
+        title: 'Benefits',
+        amount: 8500,
+        month: 'december',
+        note: 'Meal, transport, health plan',
+        status: 'active',
+      },
+      {
+        id: '7',
+        type: 'payroll',
+        title: 'Payroll Taxes',
+        amount: 12000,
+        month: 'december',
+        note: 'Labor charges',
+        status: 'active',
+      },
+      {
+        id: '8',
+        type: 'extra',
+        title: 'Company Marketing',
+        amount: 5500,
+        month: 'december',
+        note: 'Internal campaigns',
+        status: 'active',
+      },
+      {
+        id: '9',
+        type: 'extra',
+        title: 'Training',
+        amount: 2800,
+        month: 'december',
+        note: 'Courses and certifications',
+        status: 'active',
+      },
+      {
+        id: '10',
+        type: 'extra',
+        title: 'Equipment',
+        amount: 12000,
+        month: 'december',
+        note: 'Laptops and monitors',
+        status: 'active',
+      },
+    ];
   }
 
   async getTickets(): Promise<TicketItem[]> {

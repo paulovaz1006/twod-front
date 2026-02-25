@@ -192,13 +192,20 @@ export default function UserRegister() {
       },
     };
 
-    const response = await apiService.registerUser(payload);
-    
+    try {
+      await apiService.registerUser(payload);
+
+      // Resetar o perfil conforme regra
+      let resetProfile = 'user';
+      if (isAdmin) {
+        resetProfile = 'manager';
+      }
+
       setInfoToSave({
         fullName: '',
         email: '',
         cpf: '',
-        profile: '',
+        profile: resetProfile,
         whatsapp: '',
         password: '',
         confirmPassword: '',
@@ -230,7 +237,10 @@ export default function UserRegister() {
       }
 
       toast.success('Gestor cadastrado com sucesso!');
-    
+    } catch (error) {
+      toast.error('Erro ao cadastrar usuário. Tente novamente.');
+      // Não reseta os inputs
+    }
   };
 
   const handleSubmitSendInvite = async () => {
