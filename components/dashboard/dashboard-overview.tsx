@@ -275,7 +275,7 @@ export default function DashboardOverview() {
                     <TableHead className="text-right">CPC</TableHead>
                     <TableHead className="text-right">eCPM</TableHead>
                     <TableHead className="text-right">Investimento</TableHead>
-                    <TableHead className="text-right">Faturamento</TableHead>
+                    <TableHead className="text-right">Receita</TableHead>
                     <TableHead className="text-right">Lucro</TableHead>
                     <TableHead className="text-right">ROI</TableHead>
                   </TableRow>
