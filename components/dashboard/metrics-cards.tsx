@@ -24,7 +24,7 @@ export default function MetricsCards({ data, hideCostMetrics }: MetricsCardsProp
         return {
           key: metrics.key,
           title: metrics.title,
-          value: metrics.format === 'currency' ? formatCurrency(Number(metrics.value)) : formatPercentage(Number(metrics.value)),
+          value: metrics.format === null ? metrics.value : metrics.format === 'currency' ? formatCurrency(Number(metrics.value)) : formatPercentage(Number(metrics.value)),
           icon: Eye,
           // trend: '+12.5%',
           // trendUp: true,

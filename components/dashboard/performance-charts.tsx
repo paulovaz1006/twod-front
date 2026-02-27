@@ -146,7 +146,7 @@ export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
 
             <Card>
               <CardHeader>
-                <CardTitle>Comparativos dos sites em faturamento dolar</CardTitle>
+                <CardTitle>Comparativos dos sites em receita dolar</CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>

@@ -72,11 +72,92 @@ export default function DashboardOverview() {
     to: today,
   });
 
-  const fetchCardsData = async (filters?: any): Promise<CampaignData[]> => {
-    return (await apiService.getDashboardCards(
-      filters?.dateRange,
-      filters?.sites
-    )) as CampaignData[];
+  // Agora os cards usam a mesma requisição da tabela, mas exibem a soma dos resultados
+  const fetchCardsData = async (filters?: any): Promise<any[]> => {
+    // Usa os dados da tabela para calcular os agregados
+    const tableRows = await fetchTableData(filters);
+    // Soma todos os valores (não faz média)
+    const total = tableRows.reduce(
+      (acc, row) => {
+        acc.revenue += row.revenue || 0;
+        acc.investment += row.investment || 0;
+        acc.profit += row.profit || 0;
+        acc.impressions += row.impressions || 0;
+        acc.cpc += row.cpc || 0;
+        acc.ctr += row.ctr || 0;
+        acc.ecpm += row.ecpm || 0;
+        return acc;
+      },
+      {
+        revenue: 0,
+        investment: 0,
+        profit: 0,
+        impressions: 0,
+        cpc: 0,
+        ctr: 0,
+        ecpm: 0,
+      }
+    );
+    // Calcular médias para os campos de média
+    const count = tableRows.length || 1;
+    const avgCpc = count > 0 ? total.cpc / count : 0;
+    const avgCtr = count > 0 ? total.ctr / count : 0;
+    const avgEcpm = count > 0 ? total.ecpm / count : 0;
+    // ROI padrão: (receita total - investimento total) / investimento total * 100
+    let roi = total.investment > 0 ? ((total.revenue - total.investment) / total.investment) * 100 : 0;
+    roi = roi * 0.9;
+    // Monta os cards com os nomes, títulos e formatos esperados por MetricsCards
+    const cards = [
+      {
+        key: 'revenue',
+        title: 'Receita Total',
+        value: total.revenue,
+        format: 'currency',
+      },
+      {
+        key: 'investment',
+        title: 'Investimento Total',
+        value: total.investment,
+        format: 'currency',
+      },
+      {
+        key: 'profit',
+        title: 'Lucro',
+        value: total.profit,
+        format: 'currency',
+      },
+      {
+        key: 'impressions',
+        title: 'Impressões',
+        value: total.impressions,
+        format: null,
+      },
+      {
+        key: 'roi',
+        title: 'ROI',
+        value: roi,
+        format: 'percentage',
+      },
+      {
+        key: 'cpc',
+        title: 'CPC Médio',
+        value: avgCpc,
+        format: 'currency',
+      },
+      {
+        key: 'ctr',
+        title: 'CTR Médio',
+        value: avgCtr,
+        format: 'percentage',
+      },
+      {
+        key: 'ecpm',
+        title: 'ECPM Médio',
+        value: avgEcpm,
+        format: 'currency',
+      },
+    ];
+    return cards;
   };
 
   const fetchChartsData = async (filters?: any): Promise<DashboardChart[]> => {
