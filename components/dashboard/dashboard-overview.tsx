@@ -68,8 +68,8 @@ export default function DashboardOverview() {
   const [selectedChannel, setSelectedChannel] = useState<string>('all');
   const today = new Date();
   const [activeDateRange, setActiveDateRange] = useState<DashboardDateRange>({
-    from: today,
-    to: today,
+    from: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
+    to: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
   });
 
   // Agora os cards usam a mesma requisição da tabela, mas exibem a soma dos resultados
