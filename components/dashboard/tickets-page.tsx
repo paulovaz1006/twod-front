@@ -154,7 +154,6 @@ export default function TicketsPage() {
   };
 
   const mapApiTicketToUi = (ticket: TicketItem): TicketData => {
-    console.log("ticket", ticket)
     return {
     id: ticket.id,
     date: ticket.created_at,

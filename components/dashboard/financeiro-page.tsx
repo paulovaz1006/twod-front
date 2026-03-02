@@ -8,13 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Calendar } from '@/components/ui/calendar';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
-import { Progress } from '@/components/ui/progress';
 import {
   Select,
   SelectContent,
@@ -47,8 +40,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Progress } from '@/components/ui/progress';
 import {
-  CalendarIcon,
   DollarSign,
   Euro,
   TrendingUp,
@@ -74,11 +67,18 @@ import {
   ChevronDown,
   ArrowUpDown,
 } from 'lucide-react';
-import { format, addDays } from 'date-fns';
+import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { DateRange } from 'react-day-picker';
 import { cn } from '@/lib/utils';
-import { formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
+import { formatCurrency, formatPercentage } from '@/lib/utils';
+import {
+  apiService,
+  type FinanceCompanyInfo,
+  type FinanceExpense,
+  type FinanceGoal,
+  type FinanceGrossValues,
+  type FinanceManagerRow,
+} from '@/lib/api';
 import { toast } from 'sonner';
 
 interface CurrencyRate {
@@ -92,70 +92,39 @@ interface CurrencyRates {
   eur: CurrencyRate;
 }
 
-interface GestorData {
-  id: string;
-  gestor: {
-    avatar?: string;
-    nome: string;
-    cargo: string;
-  };
-  projetos: Array<{
-    id: string;
-    nome: string;
-    thumbnail?: string;
-  }>;
-  receita: number;
-  investimento: number;
-  lucro: number;
-  comissao: number;
-  roi: number;
-  payoneer: string;
-  status: 'pendente' | 'finalizado' | 'pago';
-  hidden: boolean;
+interface ExpenseFormData {
+  expense_type_id: string;
+  title: string;
+  amount: string;
+  referenceMonth: string;
+  description: string;
 }
 
-interface EmpresaData {
-  id: string;
-  empresa: {
-    avatar?: string;
-    nome: string;
-  };
-  receita: number;
-  investimento: number;
-  lucro: number;
-  comissoes: number;
-  contingencia: number;
-  roi: number;
-  revshare: number;
-  hidden: boolean;
-}
-
-interface GastoData {
-  id: string;
-  tipo: 'fixos' | 'funcionarios' | 'extras';
-  titulo: string;
-  valor: number;
-  mes: string;
-  nota: string;
-  status: 'ativo' | 'inativo';
-}
-
-interface GastoFormData {
-  tipo: string;
-  titulo: string;
-  valor: string;
-  mes: string;
-  descricao: string;
-}
+const EMPTY_COMPANY_DATA: FinanceCompanyInfo = {
+  id: 'company-0',
+  company: {
+    avatarUrl: '',
+    name: '',
+  },
+  revenue: 0,
+  investment: 0,
+  profit: 0,
+  commissions: 0,
+  contingency: 0,
+  roi: 0,
+  revshare: 0,
+  hidden: false,
+};
 
 export default function FinanceiroPage() {
+      // Estado para valores absolutos do fechamento
+      const [dashboardValues, setDashboardValues] = useState<any>(null);
+    const [expenseTypes, setExpenseTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dateRange, setDateRange] = useState<DateRange>({
-    from: new Date(2024, 11, 1), // December 1, 2024
-    to: new Date(2024, 11, 15), // December 15, 2024
-  });
+  const [error, setError] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
 
-  const [sortColumn, setSortColumn] = useState<string>('gestor.nome');
+  const [sortColumn, setSortColumn] = useState<string>('manager.name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const [currencyRates, setCurrencyRates] = useState<CurrencyRates>({
@@ -163,240 +132,104 @@ export default function FinanceiroPage() {
     eur: { rate: 5.89, change: -0.08, trend: 'down' },
   });
 
-  const [gastoForm, setGastoForm] = useState<GastoFormData>({
-    tipo: '',
-    titulo: '',
-    valor: '',
-    mes: '',
-    descricao: '',
+  // expensesData agora é um objeto: { [categoria]: Expense[] }
+  const [expensesData, setExpensesData] = useState<Record<string, any[]>>({});
+  const [expenseForm, setExpenseForm] = useState<ExpenseFormData>({
+    expense_type_id: '',
+    title: '',
+    amount: '',
+    referenceMonth: '',
+    description: '',
   });
 
-  // Mock data for gestores
-  const [gestoresData, setGestoresData] = useState<GestorData[]>([
-    {
-      id: '1',
-      gestor: {
-        avatar: '',
-        nome: 'Ana Silva',
-        cargo: 'Gerente de Marketing',
-      },
-      projetos: [
-        {
-          id: '1',
-          nome: 'Black Friday',
-          thumbnail:
-            'https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=100',
-        },
-        {
-          id: '2',
-          nome: 'Natal 2024',
-          thumbnail:
-            'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=100',
-        },
-      ],
-      receita: 125000,
-      investimento: 45000,
-      lucro: 80000,
-      comissao: 12500,
-      roi: 177.8,
-      payoneer: '@ana.silva.marketing',
-      status: 'finalizado',
-      hidden: false,
-    },
-    {
-      id: '2',
-      gestor: {
-        avatar: '',
-        nome: 'Pedro Almeida',
-        cargo: 'Especialista em Campanhas',
-      },
-      projetos: [
-        {
-          id: '3',
-          nome: 'Tech Gadgets',
-          thumbnail:
-            'https://images.pexels.com/photos/356056/pexels-photo-356056.jpeg?auto=compress&cs=tinysrgb&w=100',
-        },
-      ],
-      receita: 89000,
-      investimento: 32000,
-      lucro: 57000,
-      comissao: 8900,
-      roi: 178.1,
-      payoneer: '@pedro.almeida.ads',
-      status: 'pendente',
-      hidden: false,
-    },
-    {
-      id: '3',
-      gestor: {
-        avatar: '',
-        nome: 'Juliana Mendes',
-        cargo: 'Analista de Performance',
-      },
-      projetos: [
-        {
-          id: '4',
-          nome: 'Fitness Equipment',
-          thumbnail:
-            'https://images.pexels.com/photos/416778/pexels-photo-416778.jpeg?auto=compress&cs=tinysrgb&w=100',
-        },
-        {
-          id: '5',
-          nome: 'Beauty Premium',
-          thumbnail:
-            'https://images.pexels.com/photos/3373736/pexels-photo-3373736.jpeg?auto=compress&cs=tinysrgb&w=100',
-        },
-      ],
-      receita: 156000,
-      investimento: 68000,
-      lucro: 88000,
-      comissao: 15600,
-      roi: 129.4,
-      payoneer: '@juliana.performance',
-      status: 'pago',
-      hidden: false,
-    },
-  ]);
-
-  // Mock data for empresa
-  const [empresaData] = useState<EmpresaData>({
-    id: '1',
-    empresa: {
-      avatar: '',
-      nome: 'TwoD Marketing Agency',
-    },
-    receita: 370000,
-    investimento: 145000,
-    lucro: 225000,
-    comissoes: 37000,
-    contingencia: 18500,
-    roi: 155.2,
-    revshare: 74000,
-    hidden: false,
+  const [managersData, setManagersData] = useState<FinanceManagerRow[]>([]);
+  const [companyData, setCompanyData] =
+    useState<FinanceCompanyInfo>(EMPTY_COMPANY_DATA);
+  const [grossValues, setGrossValues] = useState<FinanceGrossValues | null>(
+    null
+  );
+  const [financeGoal, setFinanceGoal] = useState<FinanceGoal>({
+    roi_percentage: 0,
+    target_percentage: 150,
+    id: 0, // Adiciona id para meta
   });
 
-  // Mock data for gastos
-  const [gastosData, setGastosData] = useState<GastoData[]>([
-    // Gastos Fixos
-    {
-      id: '1',
-      tipo: 'fixos',
-      titulo: 'Aluguel do Escritório',
-      valor: 8500,
-      mes: 'dezembro',
-      nota: 'Escritório principal São Paulo',
-      status: 'ativo',
-    },
-    {
-      id: '2',
-      tipo: 'fixos',
-      titulo: 'Internet e Telefonia',
-      valor: 1200,
-      mes: 'dezembro',
-      nota: 'Plano empresarial',
-      status: 'ativo',
-    },
-    {
-      id: '3',
-      tipo: 'fixos',
-      titulo: 'Software e Licenças',
-      valor: 3400,
-      mes: 'dezembro',
-      nota: 'Adobe, Microsoft, ferramentas',
-      status: 'ativo',
-    },
-    {
-      id: '4',
-      tipo: 'fixos',
-      titulo: 'Energia Elétrica',
-      valor: 850,
-      mes: 'dezembro',
-      nota: 'Conta de luz',
-      status: 'ativo',
-    },
-
-    // Gastos com Funcionários
-    {
-      id: '5',
-      tipo: 'funcionarios',
-      titulo: 'Salários Equipe',
-      valor: 45000,
-      mes: 'dezembro',
-      nota: '12 funcionários',
-      status: 'ativo',
-    },
-    {
-      id: '6',
-      tipo: 'funcionarios',
-      titulo: 'Benefícios',
-      valor: 8500,
-      mes: 'dezembro',
-      nota: 'VR, VT, Plano de Saúde',
-      status: 'ativo',
-    },
-    {
-      id: '7',
-      tipo: 'funcionarios',
-      titulo: 'FGTS e Encargos',
-      valor: 12000,
-      mes: 'dezembro',
-      nota: 'Encargos trabalhistas',
-      status: 'ativo',
-    },
-
-    // Gastos Extras
-    {
-      id: '8',
-      tipo: 'extras',
-      titulo: 'Marketing da Empresa',
-      valor: 5500,
-      mes: 'dezembro',
-      nota: 'Campanhas próprias',
-      status: 'ativo',
-    },
-    {
-      id: '9',
-      tipo: 'extras',
-      titulo: 'Treinamentos',
-      valor: 2800,
-      mes: 'dezembro',
-      nota: 'Cursos e certificações',
-      status: 'ativo',
-    },
-    {
-      id: '10',
-      tipo: 'extras',
-      titulo: 'Equipamentos',
-      valor: 12000,
-      mes: 'dezembro',
-      nota: 'Notebooks e monitores',
-      status: 'ativo',
-    },
-  ]);
-
-  const meses = [
-    'janeiro',
-    'fevereiro',
-    'março',
-    'abril',
-    'maio',
-    'junho',
-    'julho',
-    'agosto',
-    'setembro',
-    'outubro',
-    'novembro',
-    'dezembro',
+  const monthOptions: Array<{ value: string; label: string }> = [
+    { value: 'january', label: 'Janeiro' },
+    { value: 'february', label: 'Fevereiro' },
+    { value: 'march', label: 'Março' },
+    { value: 'april', label: 'Abril' },
+    { value: 'may', label: 'Maio' },
+    { value: 'june', label: 'Junho' },
+    { value: 'july', label: 'Julho' },
+    { value: 'august', label: 'Agosto' },
+    { value: 'september', label: 'Setembro' },
+    { value: 'october', label: 'Outubro' },
+    { value: 'november', label: 'Novembro' },
+    { value: 'december', label: 'Dezembro' },
   ];
 
   useEffect(() => {
-    // Simulate loading
-    setTimeout(() => {
-      setLoading(false);
-    }, 1000);
+        // Busca tipos de gasto
+        fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/finance/expense-types`, {
+          method: 'GET',
+          headers: {
+            'authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          },
+        })
+          .then(res => res.json())
+          .then(data => setExpenseTypes(data))
+          .catch(() => setExpenseTypes([]));
+    let isActive = true;
 
-    // Update currency rates periodically
+    const loadFinanceData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const [year, month] = selectedMonth.split('-').map(Number);
+        const monthStart = new Date(year, month - 1, 1);
+        const monthEnd = new Date(year, month, 0);
+        const monthDateRange = { from: monthStart, to: monthEnd };
+
+        const [monthlyClosing, dashboardData] = await Promise.all([
+          apiService.getFinanceMonthlyClosingByMonth(month),
+          apiService.getFinanceDashboardValues(month),
+        ]);
+        // GET expenses from new API
+        const allExpenses = await apiService.getFinanceExpenses(month);
+        if (!isActive) return;
+        setManagersData(monthlyClosing || []);
+        // setCompanyData(companyInfo || EMPTY_COMPANY_DATA);
+        setExpensesData(allExpenses || []);
+        setGrossValues(dashboardData || null);
+        console.log("dashboardData", dashboardData)
+        setDashboardValues(dashboardData || null);
+        // Atualiza o id da meta com o id retornado de dashboardValues
+        if (dashboardData && dashboardData.id) {
+          setFinanceGoal((prev) => ({ ...prev, id: dashboardData.id }));
+        }
+      } catch (err) {
+        if (!isActive) return;
+        console.error('Error loading finance data:', err);
+        setError('Erro ao carregar dados financeiros');
+        toast.error('Erro ao carregar dados', {
+          description: 'Nao foi possivel carregar os dados financeiros',
+        });
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadFinanceData();
+
+    return () => {
+      isActive = false;
+    };
+  }, [selectedMonth]);
+
+  useEffect(() => {
     const interval = setInterval(() => {
       setCurrencyRates((prev) => ({
         usd: {
@@ -415,6 +248,8 @@ export default function FinanceiroPage() {
     return () => clearInterval(interval);
   }, []);
 
+  console.log(expensesData)
+
   const getInitials = (name: string) => {
     return name
       .split(' ')
@@ -425,15 +260,15 @@ export default function FinanceiroPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'finalizado':
+      case 'closed':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
-      case 'pendente':
+      case 'pending':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'pago':
+      case 'paid':
         return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-      case 'ativo':
+      case 'active':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
-      case 'inativo':
+      case 'inactive':
         return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
       default:
         return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
@@ -442,15 +277,15 @@ export default function FinanceiroPage() {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'finalizado':
+      case 'closed':
         return 'Finalizado';
-      case 'pendente':
+      case 'pending':
         return 'Pendente';
-      case 'pago':
+      case 'paid':
         return 'Pago';
-      case 'ativo':
+      case 'active':
         return 'Ativo';
-      case 'inativo':
+      case 'inactive':
         return 'Inativo';
       default:
         return status;
@@ -484,8 +319,8 @@ export default function FinanceiroPage() {
     }, obj);
   };
 
-  // Sort gestores data
-  const sortedGestores = [...gestoresData].sort((a, b) => {
+  // Sort managers data
+  const sortedManagers = [...managersData].sort((a, b) => {
     const aValue = getNestedValue(a, sortColumn);
     const bValue = getNestedValue(b, sortColumn);
 
@@ -511,25 +346,27 @@ export default function FinanceiroPage() {
     }
   };
 
-  const handleGestorAction = (action: string, gestorId: string) => {
+  const handleManagerAction = (action: string, managerId: string) => {
     switch (action) {
-      case 'esconder':
-        setGestoresData((prev) =>
-          prev.map((g) => (g.id === gestorId ? { ...g, hidden: !g.hidden } : g))
+      case 'hide':
+        setManagersData((prev) =>
+          prev.map((g) =>
+            g.id === managerId ? { ...g, hidden: !g.hidden } : g
+          )
         );
         toast.success('Linha ocultada temporariamente');
         break;
-      case 'finalizar':
-        setGestoresData((prev) =>
+      case 'close':
+        setManagersData((prev) =>
           prev.map((g) =>
-            g.id === gestorId ? { ...g, status: 'finalizado' } : g
+            g.id === managerId ? { ...g, status: 'closed' } : g
           )
         );
         toast.success('Marcado como finalizado');
         break;
-      case 'pagamento':
-        setGestoresData((prev) =>
-          prev.map((g) => (g.id === gestorId ? { ...g, status: 'pago' } : g))
+      case 'pay':
+        setManagersData((prev) =>
+          prev.map((g) => (g.id === managerId ? { ...g, status: 'paid' } : g))
         );
         toast.success('Pagamento informado com sucesso');
         break;
@@ -538,93 +375,178 @@ export default function FinanceiroPage() {
     }
   };
 
-  const handleGastoSubmit = (e: React.FormEvent) => {
+  const handleExpenseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (
-      !gastoForm.tipo ||
-      !gastoForm.titulo ||
-      !gastoForm.valor ||
-      !gastoForm.mes
-    ) {
+    if (!expenseForm.expense_type_id || !expenseForm.title || !expenseForm.amount || !expenseForm.referenceMonth) {
       toast.error('Preencha todos os campos obrigatórios');
       return;
     }
-
-    const novoGasto: GastoData = {
-      id: Date.now().toString(),
-      tipo: gastoForm.tipo as 'fixos' | 'funcionarios' | 'extras',
-      titulo: gastoForm.titulo,
-      valor: parseFloat(gastoForm.valor),
-      mes: gastoForm.mes,
-      nota: gastoForm.descricao,
-      status: 'ativo',
-    };
-
-    setGastosData((prev) => [...prev, novoGasto]);
-    setGastoForm({ tipo: '', titulo: '', valor: '', mes: '', descricao: '' });
-    toast.success('Gasto inserido com sucesso!');
+    try {
+      // Corrige para ISO 8601 (yyyy-MM-dd)
+      let isoMonth = '';
+      if (expenseForm.referenceMonth) {
+        const monthMap: { [key: string]: number } = {
+          january: 1,
+          february: 2,
+          march: 3,
+          april: 4,
+          may: 5,
+          june: 6,
+          july: 7,
+          august: 8,
+          september: 9,
+          october: 10,
+          november: 11,
+          december: 12,
+        };
+        const year = new Date().getFullYear();
+        const monthNum = monthMap[expenseForm.referenceMonth];
+        isoMonth = `${year}-${String(monthNum).padStart(2, '0')}-01`;
+      }
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/finance/expenses`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authorization': `Bearer ${localStorage.getItem('access_token')}`,
+        },
+        body: JSON.stringify({
+          expense_type_id: expenseForm.expense_type_id, // Corrigido para expense_type
+          title: expenseForm.title,
+          amount: parseFloat(expenseForm.amount),
+          referenceMonth: isoMonth,
+        }),
+      });
+      if (!res.ok) throw new Error('Erro ao inserir gasto');
+      const created = await res.json();
+      
+      // Recarregar gastos após criar com sucesso
+      const [year, month] = selectedMonth.split('-').map(Number);
+      const updatedExpenses = await apiService.getFinanceExpenses(month);
+      setExpensesData(updatedExpenses || {});
+      
+      setExpenseForm({
+        expense_type_id: '',
+        title: '',
+        amount: '',
+        referenceMonth: '',
+        description: '',
+      });
+      toast.success('Gasto inserido com sucesso!');
+    } catch (error) {
+      toast.error('Erro ao inserir gasto');
+    }
   };
 
-  const handleGastoAction = (action: string, gastoId: string) => {
+  const handleExpenseAction = (action: string, expenseId: string) => {
     switch (action) {
-      case 'inativar':
-        setGastosData((prev) =>
-          prev.map((g) =>
-            g.id === gastoId
-              ? { ...g, status: g.status === 'ativo' ? 'inativo' : 'ativo' }
-              : g
-          )
-        );
-        toast.success('Status alterado com sucesso');
+      case 'remove':
+        fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/finance/expenses/${expenseId}`, {
+          method: 'DELETE',
+          headers: {
+            'authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          },
+        }).then(() => {
+          toast.success('Gasto removido com sucesso');
+        }).catch(() => toast.error('Erro ao remover gasto'));
         break;
-      case 'remover':
-        setGastosData((prev) => prev.filter((g) => g.id !== gastoId));
-        toast.success('Gasto removido com sucesso');
+      case 'edit':
+        // Implementar edição (PUT)
         break;
       default:
         toast.info(`Ação "${action}" executada`);
     }
   };
 
-  const getGastosByTipo = (tipo: 'fixos' | 'funcionarios' | 'extras') => {
-    return gastosData.filter((g) => g.tipo === tipo);
+  const handleUpdateGoal = async () => {
+    const value = window.prompt(
+      'Nova meta de ROI (%)',
+      financeGoal.target_percentage.toString()
+    );
+
+    if (!value) return;
+
+    const parsed = Number(value.replace(',', '.'));
+
+    if (Number.isNaN(parsed)) {
+      toast.error('Valor inválido');
+      return;
+    }
+
+    try {
+      // PATCH para /finance/monthly-closing/meta
+      const [year, month] = selectedMonth.split('-').map(Number);
+      await apiService.updateFinanceMeta({
+        roiTarget: parsed,
+        month: month,
+        companyName: 'twod',
+      });
+
+      setDashboardValues((prev: any) => ({
+        ...(prev || {}),
+        roi_target: parsed,
+      }));
+
+      const refreshedDashboardValues =
+        await apiService.getFinanceDashboardValues(month);
+
+      if (refreshedDashboardValues) {
+        setDashboardValues((prev: any) => ({
+          ...(prev || {}),
+          ...refreshedDashboardValues,
+          roi_target: parsed,
+        }));
+      } else {
+        setDashboardValues((prev: any) => ({
+          ...(prev || {}),
+          roi_target: parsed,
+        }));
+      }
+
+      setFinanceGoal((prev) => ({
+        ...prev,
+        target_percentage: parsed,
+      }));
+      toast.success('Meta atualizada');
+    } catch (error) {
+      toast.error('Erro ao atualizar meta');
+    }
   };
 
-  const getTotalGastosByTipo = (tipo: 'fixos' | 'funcionarios' | 'extras') => {
-    return getGastosByTipo(tipo)
-      .filter((g) => g.status === 'ativo')
-      .reduce((total, g) => total + g.valor, 0);
+  const getExpensesByType = (type: string) => {
+    
+    // Se expensesData for um objeto agrupado por categoria
+    if (typeof expensesData === 'object' && !Array.isArray(expensesData)) {
+      // type pode ser o nome da categoria
+      return expensesData[type] || [];
+    }
+    // fallback para array vazio
+    return [];
   };
 
-  // Cálculos para valores brutos
-  const valoresBrutos = {
-    receita: empresaData.receita,
-    revshare: empresaData.revshare,
-    investimento: empresaData.investimento,
-    gastosFixos: getTotalGastosByTipo('fixos'),
-    gastosFuncionarios: getTotalGastosByTipo('funcionarios'),
-    gastosExtras: getTotalGastosByTipo('extras'),
-    contingencia: empresaData.contingencia,
-    andhy: 25000, // Valor fixo exemplo
-    comissoesPagas: empresaData.comissoes,
-    lucroLiquido: 0, // Será calculado
+  const getTotalExpensesByType = (type: FinanceExpense['type']) => {
+    return getExpensesByType(type)
+      .filter((g) => g.status === 'active')
+      .reduce((total, g) => total + g.amount, 0);
   };
 
-  valoresBrutos.lucroLiquido =
-    valoresBrutos.receita -
-    valoresBrutos.investimento -
-    valoresBrutos.gastosFixos -
-    valoresBrutos.gastosFuncionarios -
-    valoresBrutos.gastosExtras -
-    valoresBrutos.contingencia -
-    valoresBrutos.andhy -
-    valoresBrutos.comissoesPagas;
+  // Usar valores do endpoint getFinanceDashboardValues
+  const totalRevenueFromManagers = dashboardValues?.total_revenue ?? 0;
+  const totalInvestmentFromManagers = dashboardValues?.total_investment ?? 0;
+  const totalComissionsFromManagers = dashboardValues?.total_commission ?? 0;
+  const totalFixedExpenses = dashboardValues?.fixed_expenses ?? 0;
+  const totalPayrollExpenses = dashboardValues?.employee_expenses ?? 0;
+  const totalExtraExpenses = dashboardValues?.extra_expenses ?? 0;
+  const netProfit = dashboardValues?.net_profit ?? 0;
+  const roiEmpresa = dashboardValues?.roi_percentage ?? 0;
 
-  const roiEmpresa =
-    valoresBrutos.investimento > 0
-      ? (valoresBrutos.lucroLiquido / valoresBrutos.investimento) * 100
-      : 0;
+  // Meta de ROI
+  const metaRoi =
+    dashboardValues &&
+    typeof dashboardValues.roi_target === 'number' &&
+    dashboardValues.roi_target > 0
+      ? dashboardValues.roi_target
+      : financeGoal.target_percentage;
+ 
 
   if (loading) {
     return (
@@ -632,6 +554,22 @@ export default function FinanceiroPage() {
         <div className="h-8 bg-muted rounded loading-skeleton w-64" />
         <div className="h-32 bg-muted rounded loading-skeleton" />
         <div className="h-96 bg-muted rounded loading-skeleton" />
+      </div>
+    );
+  }
+
+  console.log(expensesData["Fixed Expenses"])
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="text-center py-12">
+          <AlertTriangle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Erro ao carregar dados</h3>
+          <p className="text-muted-foreground mb-4">{error}</p>
+          <Button onClick={() => window.location.reload()}>
+            Tentar novamente
+          </Button>
+        </div>
       </div>
     );
   }
@@ -650,45 +588,14 @@ export default function FinanceiroPage() {
 
       {/* Filters and Currency */}
       <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-        {/* Date Range Filter */}
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className={cn(
-                'w-[240px] justify-start text-left font-normal',
-                !dateRange.from && 'text-muted-foreground'
-              )}
-            >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {dateRange.from ? (
-                dateRange.to ? (
-                  <>
-                    {format(dateRange.from, 'dd/MM/yyyy', { locale: ptBR })} -{' '}
-                    {format(dateRange.to, 'dd/MM/yyyy', { locale: ptBR })}
-                  </>
-                ) : (
-                  format(dateRange.from, 'dd/MM/yyyy', { locale: ptBR })
-                )
-              ) : (
-                'Selecionar período'
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              initialFocus
-              mode="range"
-              defaultMonth={dateRange.from}
-              selected={dateRange}
-              onSelect={(range) =>
-                setDateRange(range || { from: undefined, to: undefined })
-              }
-              numberOfMonths={2}
-              locale={ptBR}
-            />
-          </PopoverContent>
-        </Popover>
+        {/* Month Filter */}
+        <div className="w-[240px]">
+          <Input
+            type="month"
+            value={selectedMonth}
+            onChange={(event) => setSelectedMonth(event.target.value)}
+          />
+        </div>
 
         {/* Currency Rates */}
         <div className="flex items-center space-x-4">
@@ -756,48 +663,48 @@ export default function FinanceiroPage() {
                 <TableRow>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('gestor.nome')}
+                    onClick={() => handleSort('manager.name')}
                   >
                     <div className="flex items-center space-x-1">
                       <span>Gestor</span>
-                      {getSortIcon('gestor.nome')}
+                      {getSortIcon('manager.name')}
                     </div>
                   </TableHead>
-                  <TableHead>Projetos</TableHead>
+                  {/* <TableHead>Projetos</TableHead> */}
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('receita')}
+                    onClick={() => handleSort('revenue')}
                   >
                     <div className="flex items-center space-x-1">
                       <span>Receita</span>
-                      {getSortIcon('receita')}
+                      {getSortIcon('revenue')}
                     </div>
                   </TableHead>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('investimento')}
+                    onClick={() => handleSort('investment')}
                   >
                     <div className="flex items-center space-x-1">
                       <span>Investimento</span>
-                      {getSortIcon('investimento')}
+                      {getSortIcon('investment')}
                     </div>
                   </TableHead>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('lucro')}
+                    onClick={() => handleSort('profit')}
                   >
                     <div className="flex items-center space-x-1">
                       <span>Lucro</span>
-                      {getSortIcon('lucro')}
+                      {getSortIcon('profit')}
                     </div>
                   </TableHead>
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => handleSort('comissao')}
+                    onClick={() => handleSort('commission')}
                   >
                     <div className="flex items-center space-x-1">
                       <span>Comissão</span>
-                      {getSortIcon('comissao')}
+                      {getSortIcon('commission')}
                     </div>
                   </TableHead>
                   <TableHead
@@ -809,7 +716,7 @@ export default function FinanceiroPage() {
                       {getSortIcon('roi')}
                     </div>
                   </TableHead>
-                  <TableHead
+                  {/* <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('payoneer')}
                   >
@@ -827,99 +734,99 @@ export default function FinanceiroPage() {
                       {getSortIcon('status')}
                     </div>
                   </TableHead>
-                  <TableHead className="w-[120px]">Ações</TableHead>
+                  <TableHead className="w-[120px]">Ações</TableHead> */}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedGestores.map((gestor) => (
+                {sortedManagers.map((manager) => (
                   <TableRow
-                    key={gestor.id}
+                    key={manager.id}
                     className={cn(
                       'hover:bg-muted/50',
-                      gestor.hidden && 'opacity-30 blur-sm'
+                      manager.hidden && 'opacity-30 blur-sm'
                     )}
                   >
                     <TableCell>
                       <div className="flex items-center space-x-3">
                         <Avatar className="h-10 w-10">
                           <AvatarImage
-                            src={gestor.gestor.avatar}
-                            alt={gestor.gestor.nome}
+                            src={manager.manager.avatarUrl}
+                            alt={manager.manager.name}
                           />
                           <AvatarFallback className="bg-primary text-primary-foreground">
-                            {getInitials(gestor.gestor.nome)}
+                            {getInitials(manager.manager.name)}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-medium">{gestor.gestor.nome}</p>
+                          <p className="font-medium">{manager.manager.name}</p>
                           <p className="text-sm text-muted-foreground">
-                            {gestor.gestor.cargo}
+                            {manager.manager.role}
                           </p>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    {/* <TableCell>
                       <div className="flex -space-x-2">
-                        {gestor.projetos.slice(0, 3).map((projeto, index) => (
+                        {manager.projects.slice(0, 3).map((project) => (
                           <div
-                            key={projeto.id}
+                            key={project.id}
                             className="w-8 h-8 rounded-full border-2 border-background overflow-hidden"
-                            title={projeto.nome}
+                            title={project.name}
                           >
-                            {projeto.thumbnail ? (
+                            {project.thumbnailUrl ? (
                               <img
-                                src={projeto.thumbnail}
-                                alt={projeto.nome}
+                                src={project.thumbnailUrl}
+                                alt={project.name}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
                               <div className="w-full h-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">
-                                {projeto.nome.charAt(0)}
+                                {project.name.charAt(0)}
                               </div>
                             )}
                           </div>
                         ))}
-                        {gestor.projetos.length > 3 && (
+                        {manager.projects.length > 3 && (
                           <div className="w-8 h-8 rounded-full border-2 border-background bg-muted flex items-center justify-center text-xs font-medium">
-                            +{gestor.projetos.length - 3}
+                            +{manager.projects.length - 3}
                           </div>
                         )}
                       </div>
-                    </TableCell>
+                    </TableCell> */}
                     <TableCell className="text-green-600 font-medium">
-                      {formatCurrency(gestor.receita)}
+                      {formatCurrency(manager.revenue)}
                     </TableCell>
                     <TableCell className="text-red-600 font-medium">
-                      {formatCurrency(gestor.investimento)}
+                      {formatCurrency(manager.investment)}
                     </TableCell>
                     <TableCell className="text-blue-600 font-medium">
-                      {formatCurrency(gestor.lucro)}
+                      {formatCurrency(manager.profit)}
                     </TableCell>
                     <TableCell className="text-orange-600 font-medium">
-                      {formatCurrency(gestor.comissao)}
+                      {formatCurrency(manager.commission)}
                     </TableCell>
                     <TableCell>
                       <Badge
                         className={
-                          gestor.roi >= 150
+                          manager.roi >= 150
                             ? 'bg-green-100 text-green-800'
-                            : gestor.roi >= 100
+                            : manager.roi >= 100
                             ? 'bg-yellow-100 text-yellow-800'
                             : 'bg-red-100 text-red-800'
                         }
                       >
-                        {formatPercentage(gestor.roi)}
+                        {formatPercentage(manager.roi)}
                       </Badge>
                     </TableCell>
-                    <TableCell>
+                    {/* <TableCell>
                       <div className="flex items-center space-x-2">
                         <code className="bg-muted px-2 py-1 rounded text-sm font-mono">
-                          {gestor.payoneer}
+                          {manager.payoneer}
                         </code>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleCopyPayoneer(gestor.payoneer)}
+                          onClick={() => handleCopyPayoneer(manager.payoneer)}
                           className="h-8 w-8 p-0"
                         >
                           <Copy className="w-4 h-4" />
@@ -927,8 +834,8 @@ export default function FinanceiroPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge className={getStatusColor(gestor.status)}>
-                        {getStatusLabel(gestor.status)}
+                      <Badge className={getStatusColor(manager.status)}>
+                        {getStatusLabel(manager.status)}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -941,19 +848,19 @@ export default function FinanceiroPage() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem
                             onClick={() =>
-                              handleGestorAction('esconder', gestor.id)
+                              handleManagerAction('hide', manager.id)
                             }
                           >
-                            {gestor.hidden ? (
+                            {manager.hidden ? (
                               <Eye className="mr-2 h-4 w-4" />
                             ) : (
                               <EyeOff className="mr-2 h-4 w-4" />
                             )}
-                            {gestor.hidden ? 'Mostrar linha' : 'Esconder linha'}
+                            {manager.hidden ? 'Mostrar linha' : 'Esconder linha'}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() =>
-                              handleGestorAction('finalizar', gestor.id)
+                              handleManagerAction('close', manager.id)
                             }
                           >
                             <CheckCircle className="mr-2 h-4 w-4" />
@@ -961,7 +868,7 @@ export default function FinanceiroPage() {
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() =>
-                              handleGestorAction('pagamento', gestor.id)
+                              handleManagerAction('pay', manager.id)
                             }
                           >
                             <CreditCard className="mr-2 h-4 w-4" />
@@ -969,7 +876,7 @@ export default function FinanceiroPage() {
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    </TableCell>
+                    </TableCell> */}
                   </TableRow>
                 ))}
               </TableBody>
@@ -979,7 +886,7 @@ export default function FinanceiroPage() {
       </Card>
 
       {/* Empresa Section */}
-      <Card>
+      {/* <Card>
         <CardHeader>
           <CardTitle>Informações da Empresa</CardTitle>
         </CardHeader>
@@ -996,56 +903,56 @@ export default function FinanceiroPage() {
                   <TableHead className="w-[120px]">Contingência</TableHead>
                   <TableHead className="w-[100px]">ROI</TableHead>
                   <TableHead className="w-[120px]">Revshare</TableHead>
-                  <TableHead className="w-[100px]">Ações</TableHead>
+                   <TableHead className="w-[100px]">Ações</TableHead> 
                 </TableRow>
               </TableHeader>
               <TableBody>
                 <TableRow
                   className={cn(
                     'hover:bg-muted/50',
-                    empresaData.hidden && 'opacity-30 blur-sm'
+                    companyData.hidden && 'opacity-30 blur-sm'
                   )}
                 >
                   <TableCell>
                     <div className="flex items-center space-x-3">
                       <Avatar className="h-12 w-12">
                         <AvatarImage
-                          src={empresaData.empresa.avatar}
-                          alt={empresaData.empresa.nome}
+                          src={companyData.company.avatarUrl}
+                          alt={companyData.company.name}
                         />
                         <AvatarFallback className="bg-primary text-primary-foreground text-lg">
-                          {getInitials(empresaData.empresa.nome)}
+                          {getInitials(companyData.company.name || 'Empresa')}
                         </AvatarFallback>
                       </Avatar>
                       <div>
                         <p className="font-medium text-lg">
-                          {empresaData.empresa.nome}
+                          {companyData.company.name || 'Empresa'}
                         </p>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-green-600 font-medium text-lg">
-                    {formatCurrency(empresaData.receita)}
+                    {formatCurrency(companyData.revenue)}
                   </TableCell>
                   <TableCell className="text-red-600 font-medium text-lg">
-                    {formatCurrency(empresaData.investimento)}
+                    {formatCurrency(companyData.investment)}
                   </TableCell>
                   <TableCell className="text-blue-600 font-medium text-lg">
-                    {formatCurrency(empresaData.lucro)}
+                    {formatCurrency(companyData.profit)}
                   </TableCell>
                   <TableCell className="text-orange-600 font-medium text-lg">
-                    {formatCurrency(empresaData.comissoes)}
+                    {formatCurrency(companyData.commissions)}
                   </TableCell>
                   <TableCell className="text-purple-600 font-medium text-lg">
-                    {formatCurrency(empresaData.contingencia)}
+                    {formatCurrency(companyData.contingency)}
                   </TableCell>
                   <TableCell>
                     <Badge className="text-lg px-3 py-1 bg-green-100 text-green-800">
-                      {formatPercentage(empresaData.roi)}
+                      {formatPercentage(companyData.roi)}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-indigo-600 font-medium text-lg">
-                    {formatCurrency(empresaData.revshare)}
+                    {formatCurrency(companyData.revshare)}
                   </TableCell>
                   <TableCell>
                     <Button variant="ghost" size="sm">
@@ -1057,7 +964,7 @@ export default function FinanceiroPage() {
             </Table>
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
 
       {/* Inserir Gasto Form */}
       <Card>
@@ -1068,38 +975,31 @@ export default function FinanceiroPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleGastoSubmit} className="space-y-4">
+          <form onSubmit={handleExpenseSubmit} className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2">
                 <Label htmlFor="tipo">Tipo *</Label>
                 <Select
-                  value={gastoForm.tipo}
+                  value={expenseForm.expense_type_id}
                   onValueChange={(value) =>
-                    setGastoForm((prev) => ({ ...prev, tipo: value }))
+                    setExpenseForm((prev) => ({ ...prev, expense_type_id: value }))
                   }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione o tipo" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="fixos">
-                      <div className="flex items-center space-x-2">
-                        <Building className="w-4 h-4" />
-                        <span>Gastos Fixos</span>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="funcionarios">
-                      <div className="flex items-center space-x-2">
-                        <Users className="w-4 h-4" />
-                        <span>Gastos com Funcionários</span>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="extras">
-                      <div className="flex items-center space-x-2">
-                        <Briefcase className="w-4 h-4" />
-                        <span>Gastos Extras</span>
-                      </div>
-                    </SelectItem>
+                    {expenseTypes.map((type) => (
+                      <SelectItem key={type.id} value={type.id}>
+                        <div className="flex items-center space-x-2">
+                          {type.name.includes('Fixed') && <Building className="w-4 h-4" />}
+                          {type.name.includes('Employee') && <Users className="w-4 h-4" />}
+                          {type.name.includes('Extra') && <Briefcase className="w-4 h-4" />}
+                          <span>{type.name}</span>
+                        </div>
+                        <div className="text-xs text-muted-foreground">{type.description}</div>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -1108,11 +1008,11 @@ export default function FinanceiroPage() {
                 <Label htmlFor="titulo">Título *</Label>
                 <Input
                   id="titulo"
-                  value={gastoForm.titulo}
+                  value={expenseForm.title}
                   onChange={(e) =>
-                    setGastoForm((prev) => ({
+                    setExpenseForm((prev) => ({
                       ...prev,
-                      titulo: e.target.value,
+                      title: e.target.value,
                     }))
                   }
                   placeholder="Digite o título do gasto"
@@ -1127,11 +1027,11 @@ export default function FinanceiroPage() {
                     id="valor"
                     type="number"
                     step="0.01"
-                    value={gastoForm.valor}
+                    value={expenseForm.amount}
                     onChange={(e) =>
-                      setGastoForm((prev) => ({
+                      setExpenseForm((prev) => ({
                         ...prev,
-                        valor: e.target.value,
+                        amount: e.target.value,
                       }))
                     }
                     placeholder="0,00"
@@ -1143,18 +1043,18 @@ export default function FinanceiroPage() {
               <div className="space-y-2">
                 <Label htmlFor="mes">Mês de referência *</Label>
                 <Select
-                  value={gastoForm.mes}
+                  value={expenseForm.referenceMonth}
                   onValueChange={(value) =>
-                    setGastoForm((prev) => ({ ...prev, mes: value }))
+                    setExpenseForm((prev) => ({ ...prev, referenceMonth: value }))
                   }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione o mês" />
                   </SelectTrigger>
                   <SelectContent>
-                    {meses.map((mes) => (
-                      <SelectItem key={mes} value={mes}>
-                        {mes.charAt(0).toUpperCase() + mes.slice(1)}
+                    {monthOptions.map((month) => (
+                      <SelectItem key={month.value} value={month.value}>
+                        {month.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1166,11 +1066,11 @@ export default function FinanceiroPage() {
               <Label htmlFor="descricao">Descrição</Label>
               <Textarea
                 id="descricao"
-                value={gastoForm.descricao}
+                value={expenseForm.description}
                 onChange={(e) =>
-                  setGastoForm((prev) => ({
+                  setExpenseForm((prev) => ({
                     ...prev,
-                    descricao: e.target.value,
+                    description: e.target.value,
                   }))
                 }
                 placeholder="Observações sobre o gasto..."
@@ -1188,7 +1088,9 @@ export default function FinanceiroPage() {
 
       {/* Gastos Tables */}
       <div className="grid gap-6 md:grid-cols-3">
+        {/* {expensesData.map(item => {console.log(item); return true})} */}
         {/* Gastos Fixos */}
+        
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
@@ -1197,24 +1099,26 @@ export default function FinanceiroPage() {
                 <span>Gastos Fixos</span>
               </div>
               <Badge variant="outline">
-                {formatCurrency(getTotalGastosByTipo('fixos'))}
+                {formatCurrency(totalFixedExpenses)}
               </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {getGastosByTipo('fixos').map((gasto) => (
-                <div key={gasto.id} className="p-3 border rounded-lg">
+              {expensesData["Fixed Expenses"]?.map((expense) => (
+                <div key={expense.id} className="p-3 border rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-medium text-sm">{gasto.titulo}</h4>
+                    <h4 className="font-medium text-sm">{expense.title}</h4>
                     <div className="flex items-center space-x-1">
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleGastoAction('inativar', gasto.id)}
+                        onClick={() =>
+                          handleExpenseAction('toggle-status', expense.id)
+                        }
                         className="h-6 w-6 p-0"
                       >
-                        {gasto.status === 'ativo' ? (
+                        {expense.status === 'active' ? (
                           <EyeOff className="w-3 h-3" />
                         ) : (
                           <Eye className="w-3 h-3" />
@@ -1242,7 +1146,7 @@ export default function FinanceiroPage() {
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
                             <AlertDialogAction
                               onClick={() =>
-                                handleGastoAction('remover', gasto.id)
+                                handleExpenseAction('remove', expense.id)
                               }
                             >
                               Remover
@@ -1253,14 +1157,14 @@ export default function FinanceiroPage() {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground mb-2">
-                    {gasto.nota}
+                    {expense.note}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-green-600">
-                      {formatCurrency(gasto.valor)}
+                      {formatCurrency(expense.amount)}
                     </span>
-                    <Badge className={getStatusColor(gasto.status)}>
-                      {getStatusLabel(gasto.status)}
+                    <Badge className={getStatusColor(expense.status)}>
+                      {getStatusLabel(expense.status)}
                     </Badge>
                   </div>
                 </div>
@@ -1278,24 +1182,26 @@ export default function FinanceiroPage() {
                 <span>Gastos com Funcionários</span>
               </div>
               <Badge variant="outline">
-                {formatCurrency(getTotalGastosByTipo('funcionarios'))}
+                {formatCurrency(totalPayrollExpenses)}
               </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {getGastosByTipo('funcionarios').map((gasto) => (
-                <div key={gasto.id} className="p-3 border rounded-lg">
+              {expensesData["Employee Expenses"]?.map((expense) => (
+                <div key={expense.id} className="p-3 border rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-medium text-sm">{gasto.titulo}</h4>
+                    <h4 className="font-medium text-sm">{expense.title}</h4>
                     <div className="flex items-center space-x-1">
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleGastoAction('inativar', gasto.id)}
+                        onClick={() =>
+                          handleExpenseAction('toggle-status', expense.id)
+                        }
                         className="h-6 w-6 p-0"
                       >
-                        {gasto.status === 'ativo' ? (
+                        {expense.status === 'active' ? (
                           <EyeOff className="w-3 h-3" />
                         ) : (
                           <Eye className="w-3 h-3" />
@@ -1323,7 +1229,7 @@ export default function FinanceiroPage() {
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
                             <AlertDialogAction
                               onClick={() =>
-                                handleGastoAction('remover', gasto.id)
+                                handleExpenseAction('remove', expense.id)
                               }
                             >
                               Remover
@@ -1334,14 +1240,14 @@ export default function FinanceiroPage() {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground mb-2">
-                    {gasto.nota}
+                    {expense.note}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-blue-600">
-                      {formatCurrency(gasto.valor)}
+                      {formatCurrency(expense.amount)}
                     </span>
-                    <Badge className={getStatusColor(gasto.status)}>
-                      {getStatusLabel(gasto.status)}
+                    <Badge className={getStatusColor(expense.status)}>
+                      {getStatusLabel(expense.status)}
                     </Badge>
                   </div>
                 </div>
@@ -1359,24 +1265,26 @@ export default function FinanceiroPage() {
                 <span>Gastos Extras</span>
               </div>
               <Badge variant="outline">
-                {formatCurrency(getTotalGastosByTipo('extras'))}
+                {formatCurrency(totalExtraExpenses)}
               </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {getGastosByTipo('extras').map((gasto) => (
-                <div key={gasto.id} className="p-3 border rounded-lg">
+              {expensesData["Extra Expenses"]?.map((expense) => (
+                <div key={expense.id} className="p-3 border rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-medium text-sm">{gasto.titulo}</h4>
+                    <h4 className="font-medium text-sm">{expense.title}</h4>
                     <div className="flex items-center space-x-1">
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleGastoAction('inativar', gasto.id)}
+                        onClick={() =>
+                          handleExpenseAction('toggle-status', expense.id)
+                        }
                         className="h-6 w-6 p-0"
                       >
-                        {gasto.status === 'ativo' ? (
+                        {expense.status === 'active' ? (
                           <EyeOff className="w-3 h-3" />
                         ) : (
                           <Eye className="w-3 h-3" />
@@ -1404,7 +1312,7 @@ export default function FinanceiroPage() {
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
                             <AlertDialogAction
                               onClick={() =>
-                                handleGastoAction('remover', gasto.id)
+                                handleExpenseAction('remove', expense.id)
                               }
                             >
                               Remover
@@ -1415,14 +1323,14 @@ export default function FinanceiroPage() {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground mb-2">
-                    {gasto.nota}
+                    {expense.note}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-purple-600">
-                      {formatCurrency(gasto.valor)}
+                      {formatCurrency(expense.amount)}
                     </span>
-                    <Badge className={getStatusColor(gasto.status)}>
-                      {getStatusLabel(gasto.status)}
+                    <Badge className={getStatusColor(expense.status)}>
+                      {getStatusLabel(expense.status)}
                     </Badge>
                   </div>
                 </div>
@@ -1439,15 +1347,17 @@ export default function FinanceiroPage() {
             <div className="flex items-center space-x-3">
               <Avatar className="h-12 w-12">
                 <AvatarImage
-                  src={empresaData.empresa.avatar}
-                  alt={empresaData.empresa.nome}
+                  src={companyData.company.avatarUrl}
+                  alt={companyData.company.name}
                 />
                 <AvatarFallback className="bg-primary text-primary-foreground text-lg">
-                  {getInitials(empresaData.empresa.nome)}
+                  {getInitials(companyData.company.name || 'Empresa')}
                 </AvatarFallback>
               </Avatar>
               <div>
-                <span className="text-xl">{empresaData.empresa.nome}</span>
+                <span className="text-xl">
+                  {companyData.company.name || 'Empresa'}
+                </span>
                 <Badge className="ml-3 bg-blue-100 text-blue-800">
                   Fechamento
                 </Badge>
@@ -1470,19 +1380,7 @@ export default function FinanceiroPage() {
                   <Receipt className="w-4 h-4 text-green-600" />
                 </div>
                 <p className="text-2xl font-bold text-green-600">
-                  {formatCurrency(valoresBrutos.receita)}
-                </p>
-              </div>
-
-              <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
-                    Revshare
-                  </span>
-                  <Target className="w-4 h-4 text-indigo-600" />
-                </div>
-                <p className="text-2xl font-bold text-indigo-600">
-                  {formatCurrency(valoresBrutos.revshare)}
+                  {formatCurrency(totalRevenueFromManagers)}
                 </p>
               </div>
 
@@ -1494,67 +1392,7 @@ export default function FinanceiroPage() {
                   <DollarSign className="w-4 h-4 text-red-600" />
                 </div>
                 <p className="text-2xl font-bold text-red-600">
-                  {formatCurrency(valoresBrutos.investimento)}
-                </p>
-              </div>
-
-              <div className="p-4 bg-gray-50 dark:bg-gray-900/20 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Gastos Fixos
-                  </span>
-                  <Building className="w-4 h-4 text-gray-600" />
-                </div>
-                <p className="text-2xl font-bold text-gray-600">
-                  {formatCurrency(valoresBrutos.gastosFixos)}
-                </p>
-              </div>
-
-              <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
-                    Gastos com Funcionários
-                  </span>
-                  <Users className="w-4 h-4 text-blue-600" />
-                </div>
-                <p className="text-2xl font-bold text-blue-600">
-                  {formatCurrency(valoresBrutos.gastosFuncionarios)}
-                </p>
-              </div>
-
-              <div className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-purple-700 dark:text-purple-300">
-                    Gastos Extras
-                  </span>
-                  <Briefcase className="w-4 h-4 text-purple-600" />
-                </div>
-                <p className="text-2xl font-bold text-purple-600">
-                  {formatCurrency(valoresBrutos.gastosExtras)}
-                </p>
-              </div>
-
-              <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
-                    Contingência
-                  </span>
-                  <PiggyBank className="w-4 h-4 text-yellow-600" />
-                </div>
-                <p className="text-2xl font-bold text-yellow-600">
-                  {formatCurrency(valoresBrutos.contingencia)}
-                </p>
-              </div>
-
-              <div className="p-4 bg-teal-50 dark:bg-teal-900/20 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-teal-700 dark:text-teal-300">
-                    Andhy
-                  </span>
-                  <AlertTriangle className="w-4 h-4 text-teal-600" />
-                </div>
-                <p className="text-2xl font-bold text-teal-600">
-                  {formatCurrency(valoresBrutos.andhy)}
+                  {formatCurrency(totalInvestmentFromManagers)}
                 </p>
               </div>
 
@@ -1566,9 +1404,71 @@ export default function FinanceiroPage() {
                   <CreditCard className="w-4 h-4 text-orange-600" />
                 </div>
                 <p className="text-2xl font-bold text-orange-600">
-                  {formatCurrency(valoresBrutos.comissoesPagas)}
+                  {formatCurrency(totalComissionsFromManagers)}
                 </p>
               </div>
+
+              <div className="p-4 bg-gray-50 dark:bg-gray-900/20 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Gastos Fixos
+                  </span>
+                  <Building className="w-4 h-4 text-gray-600" />
+                </div>
+                <p className="text-2xl font-bold text-gray-600">
+                  {formatCurrency(totalFixedExpenses)}
+                </p>
+              </div>
+
+              <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                    Gastos com Funcionários
+                  </span>
+                  <Users className="w-4 h-4 text-blue-600" />
+                </div>
+                <p className="text-2xl font-bold text-blue-600">
+                  {formatCurrency(totalPayrollExpenses)}
+                </p>
+              </div>
+
+              <div className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-purple-700 dark:text-purple-300">
+                    Gastos Extras
+                  </span>
+                  <Briefcase className="w-4 h-4 text-purple-600" />
+                </div>
+                <p className="text-2xl font-bold text-purple-600">
+                  {formatCurrency(totalExtraExpenses)}
+                </p>
+              </div>
+
+              {/* <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
+                    Contingência
+                  </span>
+                  <PiggyBank className="w-4 h-4 text-yellow-600" />
+                </div>
+                <p className="text-2xl font-bold text-yellow-600">
+                  {formatCurrency(dashboardValues?.contingencia ?? 0)}
+                </p>
+              </div> */}
+
+              {/* <div className="p-4 bg-teal-50 dark:bg-teal-900/20 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-teal-700 dark:text-teal-300">
+                    Andhy
+                  </span>
+                  <AlertTriangle className="w-4 h-4 text-teal-600" />
+                </div>
+                <p className="text-2xl font-bold text-teal-600">
+                  {formatCurrency(dashboardValues?.andhy ?? 0)}
+                </p>
+              </div> */}
+
+            
             </div>
 
             {/* Lucro Líquido - Destaque */}
@@ -1579,7 +1479,7 @@ export default function FinanceiroPage() {
                     Lucro Líquido
                   </span>
                   <p className="text-4xl font-bold">
-                    {formatCurrency(valoresBrutos.lucroLiquido)}
+                    {formatCurrency(netProfit)}
                   </p>
                 </div>
                 <BarChart3 className="w-12 h-12 opacity-80" />
@@ -1600,12 +1500,26 @@ export default function FinanceiroPage() {
                 </span>
               </div>
               <Progress
-                value={Math.min(Math.max(roiEmpresa, 0), 200)}
+                value={
+                  metaRoi > 0
+                    ? Math.min(Math.max((roiEmpresa / metaRoi) * 100, 0), 200)
+                    : 0
+                }
                 className="h-4"
               />
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>0%</span>
-                <span>Meta: 150%</span>
+                <span className="flex items-center gap-2">
+                  Meta: {formatPercentage(metaRoi)}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleUpdateGoal}
+                    className="h-6 w-6 p-0"
+                  >
+                    <Edit className="h-3 w-3" />
+                  </Button>
+                </span>
                 <span>200%</span>
               </div>
             </div>

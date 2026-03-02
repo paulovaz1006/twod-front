@@ -329,7 +329,6 @@ export interface FinanceGrossValues {
 
 export interface FinanceGoal {
   id?: number;
-  company_name?: string;
   roi_percentage: number;
   target_percentage: number;
   target_completed?: boolean;
@@ -338,10 +337,31 @@ export interface FinanceGoal {
   updated_at?: string;
 }
 
+export interface FinanceManagerDailyClosingItem {
+  id: string;
+  manager_id: string;
+  manager_name: string;
+  domain: string;
+  total_revenue: string;
+  total_investment: string;
+  total_profit: string;
+  total_commission: string;
+  roi_percentage: string;
+  total_active_view: string;
+  total_roi: string | null;
+  date_reference: string;
+  created_at: string;
+  updated_at: string;
+}
+
 class ApiService {
     // Valores absolutos lançados no fechamento
-    async getFinanceDashboardValues(): Promise<any> {
-      const url = `${this.baseURL}/finance/dashboard-values`;
+    async getFinanceDashboardValues(month?: number): Promise<any> {
+      const query = new URLSearchParams();
+      if (month) {
+        query.set('month', month.toString());
+      }
+      const url = `${this.baseURL}/finance/dashboard-values${query.toString() ? '?' + query.toString() : ''}`;
       const response = await fetch(url, {
         method: 'GET',
         headers: this.getHeaders(true),
@@ -574,6 +594,70 @@ class ApiService {
     }
   }
 
+  async getFinanceManagerDailyClosing(day: Date): Promise<FinanceManagerDailyClosingItem[]> {
+    if (!this.baseURL) {
+      return [];
+    }
+
+    const query = new URLSearchParams();
+    query.set('day', format(day, 'yyyy-MM-dd'));
+
+    const url = `${this.baseURL}/finance/manager-daily-closing?${query.toString()}`;
+
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.getHeaders(true),
+      });
+
+      const result = await this.handleResponse<any>(response);
+
+      if (Array.isArray(result)) {
+        return result as FinanceManagerDailyClosingItem[];
+      }
+
+      if (Array.isArray(result?.data)) {
+        return result.data as FinanceManagerDailyClosingItem[];
+      }
+
+      return [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  async getFinanceMonthlyClosingByMonth(month: number): Promise<FinanceManagerRow[]> {
+    if (!this.baseURL) {
+      return this.getFinanceMonthlyClosingMock();
+    }
+
+    const query = new URLSearchParams();
+    query.set('month', month.toString());
+
+    const url = `${this.baseURL}/finance/monthly-closing?${query.toString()}`;
+
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.getHeaders(true),
+      });
+
+      const result = await this.handleResponse<any>(response);
+
+      if (Array.isArray(result)) {
+        return result as FinanceManagerRow[];
+      }
+
+      if (Array.isArray(result?.data)) {
+        return result.data as FinanceManagerRow[];
+      }
+
+      return this.getFinanceMonthlyClosingMock();
+    } catch (error) {
+      return this.getFinanceMonthlyClosingMock();
+    }
+  }
+
   async getFinanceCompanyInfo(dateRange?: any): Promise<FinanceCompanyInfo> {
     if (!this.baseURL) {
       return this.getFinanceCompanyInfoMock();
@@ -604,12 +688,16 @@ class ApiService {
     }
   }
 
-  async getFinanceExpenses(dateRange?: any): Promise<FinanceExpense[]> {
+  async getFinanceExpenses(month?: number): Promise<any> {
     if (!this.baseURL) {
       return this.getFinanceExpensesMock();
     }
 
-    const query = this.buildDateRangeQuery(dateRange);
+    const query = new URLSearchParams();
+    if (month) {
+      query.set('month', month.toString());
+    }
+
     const url = `${this.baseURL}/finance/expenses?${query.toString()}`;
 
     try {
@@ -620,17 +708,9 @@ class ApiService {
 
       const result = await this.handleResponse<any>(response);
 
-      if (Array.isArray(result)) {
-        return result as FinanceExpense[];
-      }
-
-      if (Array.isArray(result?.data)) {
-        return result.data as FinanceExpense[];
-      }
-
-      return this.getFinanceExpensesMock();
+      return result || {};
     } catch (error) {
-      return this.getFinanceExpensesMock();
+      return {};
     }
   }
 
@@ -641,20 +721,6 @@ class ApiService {
     month: string;
     note: string;
   }): Promise<FinanceExpense> {
-    const mockExpense: FinanceExpense = {
-      id: `mock-${Date.now()}`,
-      type: payload.type,
-      title: payload.title,
-      amount: payload.amount,
-      month: payload.month,
-      note: payload.note,
-      status: 'active',
-    };
-
-    if (!this.baseURL) {
-      return mockExpense;
-    }
-
     const url = `${this.baseURL}/finance/expenses`;
 
     try {
@@ -672,10 +738,33 @@ class ApiService {
 
       return result as FinanceExpense;
     } catch (error) {
-      return mockExpense;
+      return (error as any)?.message || 'Erro ao criar despesa' as unknown as FinanceExpense;
     }
   }
 
+  async updateFinanceMeta(payload: {
+    roiTarget: number;
+    month: number;
+    companyName?: string;
+  }): Promise<any> {
+    const url = `${this.baseURL}/finance/monthly-closing/meta`;
+
+    try {
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: this.getHeaders(true),
+        body: JSON.stringify({
+          companyName: payload.companyName || 'twod',
+          roiTarget: payload.roiTarget,
+          month: payload.month,
+        }),
+      });
+
+      return this.handleResponse<any>(response);
+    } catch (error) {
+      throw new Error('Erro ao atualizar meta');
+    }
+  }
 
   private getFinanceMonthlyClosingMock(): FinanceManagerRow[] {
     return [
