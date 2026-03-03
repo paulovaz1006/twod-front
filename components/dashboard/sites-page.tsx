@@ -425,10 +425,14 @@ export default function SitesPage() {
   }, []);
 
   const handleDateRangeChange = (range: DateRange | undefined) => {
-    const newRange = range || { from: undefined, to: undefined };
-    setDateRange(newRange);
-    if (newRange.from && newRange.to) {
-      loadMetrics(newRange);
+    if (!range) {
+      setDateRange({ from: undefined, to: undefined });
+      return;
+    }
+    setDateRange(range);
+    // Only fetch when both dates are selected and form a complete range
+    if (range.from && range.to && range.from.getTime() !== range.to.getTime()) {
+      loadMetrics(range);
     }
   };
 
