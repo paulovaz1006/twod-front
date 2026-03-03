@@ -149,6 +149,7 @@ export interface TeamCreatePayload {
   tags?: string[];
   idManagerUser: number;
   memberIds?: number[];
+  siteIds?: number[];
 }
 
 export interface TeamResponse {
@@ -178,6 +179,12 @@ export interface TeamResponse {
     phone?: string;
     profile?: { name?: string };
     tooltip?: { name?: string; role?: string };
+  }>;
+  sites?: Array<{
+    id: number;
+    domain: string;
+    name?: string;
+    cover_photo?: string;
   }>;
   is_active?: boolean;
   isActive?: boolean;
