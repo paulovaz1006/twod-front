@@ -172,43 +172,80 @@ function getPricingRuleLabel(rule: string) {
   }
 }
 
-function getTranslationLabel(translation: string) {
-  switch (translation) {
-    case 'gtranslate':
-      return 'GTranslate';
-    case 'translatepress':
-      return 'TranslatePress';
-    case 'none':
-      return 'Nenhuma';
-    default:
-      return translation;
-  }
+function getTranslationLabel(_translation: string) {
+  return 'TranslateX';
 }
 
+const LANGUAGES: Record<string, { label: string; flag: string }> = {
+  // Nomes completos
+  portuguese: { label: 'Português', flag: '🇧🇷' },
+  english: { label: 'Inglês', flag: '🇺🇸' },
+  spanish: { label: 'Espanhol', flag: '🇪🇸' },
+  french: { label: 'Francês', flag: '🇫🇷' },
+  german: { label: 'Alemão', flag: '🇩🇪' },
+  italian: { label: 'Italiano', flag: '🇮🇹' },
+  dutch: { label: 'Holandês', flag: '🇳🇱' },
+  japanese: { label: 'Japonês', flag: '🇯🇵' },
+  chinese: { label: 'Chinês', flag: '🇨🇳' },
+  korean: { label: 'Coreano', flag: '🇰🇷' },
+  russian: { label: 'Russo', flag: '🇷🇺' },
+  arabic: { label: 'Árabe', flag: '🇸🇦' },
+  turkish: { label: 'Turco', flag: '🇹🇷' },
+  polish: { label: 'Polonês', flag: '🇵🇱' },
+  swedish: { label: 'Sueco', flag: '🇸🇪' },
+  norwegian: { label: 'Norueguês', flag: '🇳🇴' },
+  danish: { label: 'Dinamarquês', flag: '🇩🇰' },
+  finnish: { label: 'Finlandês', flag: '🇫🇮' },
+  greek: { label: 'Grego', flag: '🇬🇷' },
+  czech: { label: 'Tcheco', flag: '🇨🇿' },
+  romanian: { label: 'Romeno', flag: '🇷🇴' },
+  hungarian: { label: 'Húngaro', flag: '🇭🇺' },
+  hebrew: { label: 'Hebraico', flag: '🇮🇱' },
+  thai: { label: 'Tailandês', flag: '🇹🇭' },
+  indonesian: { label: 'Indonésio', flag: '🇮🇩' },
+  vietnamese: { label: 'Vietnamita', flag: '🇻🇳' },
+  hindi: { label: 'Hindi', flag: '🇮🇳' },
+  // Códigos ISO (retornados pela API)
+  pt: { label: 'Português', flag: '🇧🇷' },
+  'pt-br': { label: 'Português', flag: '🇧🇷' },
+  en: { label: 'Inglês', flag: '🇺🇸' },
+  'en-us': { label: 'Inglês', flag: '🇺🇸' },
+  'en-gb': { label: 'Inglês', flag: '🇬🇧' },
+  es: { label: 'Espanhol', flag: '🇪🇸' },
+  fr: { label: 'Francês', flag: '🇫🇷' },
+  de: { label: 'Alemão', flag: '🇩🇪' },
+  it: { label: 'Italiano', flag: '🇮🇹' },
+  nl: { label: 'Holandês', flag: '🇳🇱' },
+  ja: { label: 'Japonês', flag: '🇯🇵' },
+  zh: { label: 'Chinês', flag: '🇨🇳' },
+  ko: { label: 'Coreano', flag: '🇰🇷' },
+  ru: { label: 'Russo', flag: '🇷🇺' },
+  ar: { label: 'Árabe', flag: '🇸🇦' },
+  tr: { label: 'Turco', flag: '🇹🇷' },
+  pl: { label: 'Polonês', flag: '🇵🇱' },
+  sv: { label: 'Sueco', flag: '🇸🇪' },
+  no: { label: 'Norueguês', flag: '🇳🇴' },
+  da: { label: 'Dinamarquês', flag: '🇩🇰' },
+  fi: { label: 'Finlandês', flag: '🇫🇮' },
+  el: { label: 'Grego', flag: '🇬🇷' },
+  cs: { label: 'Tcheco', flag: '🇨🇿' },
+  ro: { label: 'Romeno', flag: '🇷🇴' },
+  hu: { label: 'Húngaro', flag: '🇭🇺' },
+  he: { label: 'Hebraico', flag: '🇮🇱' },
+  th: { label: 'Tailandês', flag: '🇹🇭' },
+  id: { label: 'Indonésio', flag: '🇮🇩' },
+  vi: { label: 'Vietnamita', flag: '🇻🇳' },
+  hi: { label: 'Hindi', flag: '🇮🇳' },
+};
+
 function getLanguageLabel(language: string) {
-  switch (language) {
-    case 'portuguese':
-      return 'Português';
-    case 'english':
-      return 'Inglês';
-    case 'spanish':
-      return 'Espanhol';
-    default:
-      return language;
-  }
+  const key = language.toLowerCase();
+  return LANGUAGES[key]?.label ?? language;
 }
 
 function getLanguageFlag(language: string) {
-  switch (language) {
-    case 'portuguese':
-      return '🇧🇷';
-    case 'english':
-      return '🇺🇸';
-    case 'spanish':
-      return '🇪🇸';
-    default:
-      return '🌐';
-  }
+  const key = language.toLowerCase();
+  return LANGUAGES[key]?.flag ?? '🌐';
 }
 
 function getInitials(name: string) {
@@ -791,8 +828,10 @@ export default function SitesPage() {
                 }
               >
                 {!site.banner && (
-                  <div className="h-full flex items-center justify-center">
-                    <Globe className="h-12 w-12 text-muted-foreground/40" />
+                  <div className="h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/30">
+                    <span className="text-2xl font-bold text-primary/60">
+                      {(site.name || site.domain).replace(/\.com$/, '')}
+                    </span>
                   </div>
                 )}
                 <div className="absolute top-2 right-2 flex items-center gap-1">
@@ -833,7 +872,7 @@ export default function SitesPage() {
                     alt={site.manager.name}
                   />
                   <AvatarFallback className="bg-primary text-primary-foreground font-medium">
-                    {getInitials(site.manager.name || '??')}
+                    {site.domain.charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
               </div>
