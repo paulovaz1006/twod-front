@@ -78,10 +78,9 @@ interface UserOperationData {
 
 export default function ResumoOperacaoPage() {
   const [loading, setLoading] = useState(true);
-  const [selectedDay, setSelectedDay] = useState(() => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    return format(yesterday, 'yyyy-MM-dd');
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const today = new Date();
+    return format(today, 'yyyy-MM');
   });
 
   const [sortColumn, setSortColumn] = useState<keyof DailyData>('date');
@@ -153,12 +152,12 @@ export default function ResumoOperacaoPage() {
     async function fetchData() {
       setLoading(true);
       try {
-        const selectedDate = new Date(`${selectedDay}T00:00:00`);
-        const selectedMonth = selectedDate.getMonth() + 1;
+        const [year, month] = selectedMonth.split('-');
+        const monthNumber = Number(month);
 
         // Cards de resumo
         const dashboardValues =
-          await apiService.getFinanceDashboardValues(selectedMonth);
+          await apiService.getFinanceDashboardValues(monthNumber);
         setMetrics(dashboardValues);
 
         // Relatório consolidado
@@ -166,7 +165,7 @@ export default function ResumoOperacaoPage() {
         setConsolidado([companyInfo]);
 
         // Chamada para o endpoint diário
-        const dailyClosing = await apiService.getFinanceManagerDailyClosing(selectedDate);
+        const dailyClosing = await apiService.getFinanceManagerDailyClosing(monthNumber);
 
         const dailyMap = dailyClosing.reduce((acc: any, item: any) => {
           const key = item.date_reference;
@@ -263,7 +262,7 @@ export default function ResumoOperacaoPage() {
     }
     fetchData();
     // eslint-disable-next-line
-  }, [selectedDay]);
+  }, [selectedMonth]);
 
   const getInitials = (name: string) => {
     return name
@@ -327,18 +326,13 @@ export default function ResumoOperacaoPage() {
 
       {/* Filters and Currency */}
       <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-        {/* Day Filter */}
+        {/* Month Filter */}
         <div className="w-[240px]">
           <Input
-            type="date"
-            value={selectedDay}
-            onChange={(event) => setSelectedDay(event.target.value)}
+            type="month"
+            value={selectedMonth}
+            onChange={(event) => setSelectedMonth(event.target.value)}
           />
-          {selectedDay === format(new Date(), 'yyyy-MM-dd') && (
-            <p className="mt-2 text-xs text-amber-600">
-              o dia de hj sera processado somente meia noite
-            </p>
-          )}
         </div>
 
         {/* Currency Rates */}

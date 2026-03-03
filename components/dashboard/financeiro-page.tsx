@@ -202,7 +202,6 @@ export default function FinanceiroPage() {
         // setCompanyData(companyInfo || EMPTY_COMPANY_DATA);
         setExpensesData(allExpenses || []);
         setGrossValues(dashboardData || null);
-        console.log("dashboardData", dashboardData)
         setDashboardValues(dashboardData || null);
         // Atualiza o id da meta com o id retornado de dashboardValues
         if (dashboardData && dashboardData.id) {
@@ -248,7 +247,6 @@ export default function FinanceiroPage() {
     return () => clearInterval(interval);
   }, []);
 
-  console.log(expensesData)
 
   const getInitials = (name: string) => {
     return name
@@ -545,7 +543,7 @@ export default function FinanceiroPage() {
     typeof dashboardValues.roi_target === 'number' &&
     dashboardValues.roi_target > 0
       ? dashboardValues.roi_target
-      : financeGoal.target_percentage;
+      : 0;
  
 
   if (loading) {
@@ -558,7 +556,6 @@ export default function FinanceiroPage() {
     );
   }
 
-  console.log(expensesData["Fixed Expenses"])
   if (error) {
     return (
       <div className="space-y-6">
@@ -1086,10 +1083,7 @@ export default function FinanceiroPage() {
         </CardContent>
       </Card>
 
-      {/* Gastos Tables */}
       <div className="grid gap-6 md:grid-cols-3">
-        {/* {expensesData.map(item => {console.log(item); return true})} */}
-        {/* Gastos Fixos */}
         
         <Card>
           <CardHeader>
@@ -1510,7 +1504,7 @@ export default function FinanceiroPage() {
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>0%</span>
                 <span className="flex items-center gap-2">
-                  Meta: {formatPercentage(metaRoi)}
+                  Meta: {formatPercentage(metaRoi || 0)}
                   <Button
                     variant="ghost"
                     size="sm"

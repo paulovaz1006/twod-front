@@ -262,8 +262,6 @@ let roi =
 
   const handleFilterChange = async (filters: any) => {
     const channel = (filters.channel ?? 'all').toLowerCase();
-    console.log('Channel recebido nos filtros:', filters.channel);
-    console.log('Channel normalizado:', channel);
     setSelectedChannel(channel);
 
     const nextDateRange = filters?.dateRange ?? activeDateRange;
@@ -326,7 +324,6 @@ let roi =
       </div>
     );
   }
-  console.log('selectedChannel atual:', selectedChannel, 'hideCostMetrics:', selectedChannel === 'gam')
 
   const siteRows = [...filteredTableData].sort(
     (a, b) => b.revenue - a.revenue

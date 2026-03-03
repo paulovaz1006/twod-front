@@ -141,7 +141,6 @@ export default function TicketsPage() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   const mapTypeIdToType = (typeId: number): TicketData['type'] => {
-    console.log(typeId)
     if (typeId === 1) return 'problema';
     if (typeId === 2) return 'sugestao';
     if (typeId === 3) return 'Em progresso';

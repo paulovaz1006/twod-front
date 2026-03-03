@@ -496,7 +496,6 @@ class ApiService {
   }
 
   async getDashboardCards(dateRange?: any, sites?: string[]): Promise<any[]> {
-    console.log('dateRange', dateRange);
     const from = dateRange?.from
       ? format(dateRange.from, 'yyyy-MM-dd')
       : undefined;
@@ -594,13 +593,13 @@ class ApiService {
     }
   }
 
-  async getFinanceManagerDailyClosing(day: Date): Promise<FinanceManagerDailyClosingItem[]> {
+  async getFinanceManagerDailyClosing(month: number): Promise<FinanceManagerDailyClosingItem[]> {
     if (!this.baseURL) {
       return [];
     }
 
     const query = new URLSearchParams();
-    query.set('day', format(day, 'yyyy-MM-dd'));
+    query.set('month', month.toString());
 
     const url = `${this.baseURL}/finance/manager-daily-closing?${query.toString()}`;
 
@@ -612,8 +611,34 @@ class ApiService {
 
       const result = await this.handleResponse<any>(response);
 
+      // Transformar a nova estrutura em um array simples
       if (Array.isArray(result)) {
-        return result as FinanceManagerDailyClosingItem[];
+        const flattened: FinanceManagerDailyClosingItem[] = [];
+        
+        result.forEach((dayData: any) => {
+          if (dayData.managers && typeof dayData.managers === 'object') {
+            Object.entries(dayData.managers).forEach(([managerName, managerData]: [string, any]) => {
+              flattened.push({
+                id: `${managerData.manager_id}-${dayData.data}`,
+                manager_id: managerData.manager_id,
+                manager_name: managerName,
+                domain: dayData.data,
+                total_revenue: managerData.total_revenue?.toString() || '0',
+                total_investment: managerData.total_investment?.toString() || '0',
+                total_profit: managerData.total_profit?.toString() || '0',
+                total_commission: managerData.total_commission?.toString() || '0',
+                roi_percentage: managerData.roi_percentage?.toString() || '0',
+                total_active_view: '0',
+                total_roi: managerData.roi_percentage?.toString() || '0',
+                date_reference: managerData.date_reference,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              });
+            });
+          }
+        });
+        
+        return flattened;
       }
 
       if (Array.isArray(result?.data)) {
