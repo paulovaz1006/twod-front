@@ -22,8 +22,15 @@ import {
   Link,
   Globe,
   Volume2,
+  ArrowLeft,
+  Mic,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import GenerateTextPage from './generate-text-page';
+import EncurtadorPage from './encurtador-page';
+import ElevenlabsPage from './elevenlabs-page';
+
+type CreativeView = 'hub' | 'gerar-textos' | 'encurtador' | 'elevenlabs';
 
 interface CreativeFormData {
   postUrl: string;
@@ -40,6 +47,7 @@ export default function CreativePage() {
     model: '',
   });
 
+  const [activeView, setActiveView] = useState<CreativeView>('hub');
   const [isPlaying, setIsPlaying] = useState(false);
 
   // Voice options with realistic names
@@ -118,6 +126,42 @@ export default function CreativePage() {
         toast.info(`Ação "${action}" executada`);
     }
   };
+
+  if (activeView === 'gerar-textos') {
+    return (
+      <div className="space-y-6 fade-in">
+        <Button variant="ghost" size="sm" onClick={() => setActiveView('hub')}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Voltar
+        </Button>
+        <GenerateTextPage />
+      </div>
+    );
+  }
+
+  if (activeView === 'encurtador') {
+    return (
+      <div className="space-y-6 fade-in">
+        <Button variant="ghost" size="sm" onClick={() => setActiveView('hub')}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Voltar
+        </Button>
+        <EncurtadorPage />
+      </div>
+    );
+  }
+
+  if (activeView === 'elevenlabs') {
+    return (
+      <div className="space-y-6 fade-in">
+        <Button variant="ghost" size="sm" onClick={() => setActiveView('hub')}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Voltar
+        </Button>
+        <ElevenlabsPage />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 fade-in">
@@ -296,10 +340,10 @@ export default function CreativePage() {
 
           {/* Action Buttons */}
           <div className="pt-6 border-t">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {/* Gerar Textos */}
               <Button
-                onClick={() => handleAction('gerar-textos')}
+                onClick={() => setActiveView('gerar-textos')}
                 className="h-16 bg-green-600 hover:bg-green-700 text-white flex flex-col items-center justify-center space-y-1 transition-all duration-200 hover:scale-105"
               >
                 <FileText className="w-6 h-6" />
@@ -332,6 +376,24 @@ export default function CreativePage() {
                 <Target className="w-6 h-6" />
                 <span className="text-sm font-medium">Criar Campanha</span>
               </Button>
+
+              {/* Encurtador */}
+              <Button
+                onClick={() => setActiveView('encurtador')}
+                className="h-16 bg-orange-600 hover:bg-orange-700 text-white flex flex-col items-center justify-center space-y-1 transition-all duration-200 hover:scale-105"
+              >
+                <Link className="w-6 h-6" />
+                <span className="text-sm font-medium">Encurtador</span>
+              </Button>
+
+              {/* Elevenlabs */}
+              <Button
+                onClick={() => setActiveView('elevenlabs')}
+                className="h-16 bg-indigo-600 hover:bg-indigo-700 text-white flex flex-col items-center justify-center space-y-1 transition-all duration-200 hover:scale-105"
+              >
+                <Mic className="w-6 h-6" />
+                <span className="text-sm font-medium">Elevenlabs</span>
+              </Button>
             </div>
           </div>
 
@@ -341,7 +403,7 @@ export default function CreativePage() {
               <Palette className="w-4 h-4" />
               <span>Como funciona</span>
             </h4>
-            <div className="grid gap-3 md:grid-cols-2 text-sm text-muted-foreground">
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 text-sm text-muted-foreground">
               <div>
                 <strong className="text-green-600">Gerar Textos:</strong>{' '}
                 Analisa o conteúdo do post e gera textos criativos para anúncios
@@ -358,64 +420,20 @@ export default function CreativePage() {
                 <strong className="text-blue-700">Criar Campanha:</strong>{' '}
                 Configura uma campanha completa com todos os elementos
               </div>
+              <div>
+                <strong className="text-orange-600">Encurtador:</strong>{' '}
+                Encurte URLs longas e acompanhe estatísticas de cliques
+              </div>
+              <div>
+                <strong className="text-indigo-600">Elevenlabs:</strong>{' '}
+                Geração de voz com IA e tradução automática para múltiplos
+                idiomas
+              </div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Additional Features */}
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center space-x-2">
-              <FileText className="w-5 h-5 text-green-600" />
-              <span>Textos Gerados</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
-              Visualize e edite os textos gerados pela IA para suas campanhas.
-            </p>
-            <Button variant="outline" className="w-full">
-              Ver Histórico
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center space-x-2">
-              <Wand2 className="w-5 h-5 text-yellow-600" />
-              <span>Criativos</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
-              Acesse sua biblioteca de criativos e designs gerados.
-            </p>
-            <Button variant="outline" className="w-full">
-              Ver Biblioteca
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center space-x-2">
-              <Video className="w-5 h-5 text-purple-600" />
-              <span>Vídeos</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
-              Gerencie seus vídeos criados e em processamento.
-            </p>
-            <Button variant="outline" className="w-full">
-              Ver Vídeos
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }

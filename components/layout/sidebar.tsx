@@ -28,9 +28,6 @@ import {
   Ticket,
   Wrench,
   Palette,
-  Link,
-  Mic,
-  Monitor,
   DollarSign,
   PieChart,
   TrendingUp,
@@ -38,7 +35,6 @@ import {
   FolderOpen,
   Puzzle,
   Globe,
-  FileText,
 } from 'lucide-react';
 import { DashboardPage } from './dashboard-layout';
 import { useEffect, useState } from 'react';
@@ -123,15 +119,6 @@ export default function Sidebar({
       icon: Wrench,
       children: [
         { id: 'tools_creative', label: 'Creative', icon: Palette, order: 1 },
-        {
-          id: 'tools_creative_generate_text',
-          label: 'Gerar Textos',
-          icon: FileText,
-          order: 2,
-        },
-        { id: 'tools_shorter', label: 'Encurtador', icon: Link, order: 3 },
-        { id: 'tools_elevenlabs', label: 'Elevenlabs', icon: Mic, order: 4 },
-        { id: 'tools_monitor', label: 'Monitor', icon: Monitor, order: 5 },
       ],
     },
     {
