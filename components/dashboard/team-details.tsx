@@ -173,19 +173,22 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
 
   const mapApiTeamToTeamData = useCallback((apiTeam: TeamResponse) => {
     const manager = apiTeam.manager ?? ({} as TeamResponse['manager']);
+    const managerInfo = manager?.infoUsers?.[0];
     const tags = apiTeam.tags ?? [];
     const department = tags[0] ?? '';
     const members = (apiTeam.members ?? []).map((m) => {
       const tooltip = m.tooltip ?? {};
+      const memberInfo = m.infoUsers?.[0];
       return {
         id: String(m.id),
-        name: String(tooltip.name ?? m.name ?? ''),
+        name: String(tooltip.name ?? memberInfo?.fullName ?? m.name ?? ''),
+        avatar: m.profilePhoto ?? memberInfo?.profilePhoto ?? '',
         role: formatRole(
           tooltip.role ??
             (typeof m.profile === 'object' ? m.profile?.name : m.profile),
         ),
         email: String(m.email ?? ''),
-        phone: String(m.phone ?? ''),
+        phone: String(m.phone ?? memberInfo?.whatsappNumber ?? ''),
         status: 'offline' as const,
         joinDate: '',
         performance: 0,
@@ -198,12 +201,12 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
         id: String(
           manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? '',
         ),
-        name: String(manager?.fullName ?? manager?.name ?? ''),
-        position: formatRole(manager?.role),
+        name: String(manager?.fullName ?? managerInfo?.fullName ?? manager?.name ?? ''),
+        position: formatRole(manager?.role ?? manager?.profile?.name),
         email: String(manager?.email ?? ''),
-        phone: String(manager?.phone ?? ''),
+        phone: String(manager?.phone ?? managerInfo?.whatsappNumber ?? ''),
         location: String(manager?.address ?? ''),
-        avatar: manager?.profilePhoto ?? '',
+        avatar: manager?.profilePhoto ?? managerInfo?.profilePhoto ?? '',
       },
       department,
       tags,
@@ -476,8 +479,12 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
   }
 
   const getInitials = (name: string) => {
+    if (!name?.trim()) return '??';
     return name
+      .trim()
       .split(' ')
+      .filter((n) => n.length > 0)
+      .slice(0, 2)
       .map((n) => n[0])
       .join('')
       .toUpperCase();
@@ -632,9 +639,8 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
           </Button>
           <div className="flex items-center space-x-4">
             <Avatar className="h-16 w-16 ring-4 ring-primary/20">
-              <AvatarImage src={team.manager.avatar} alt={team.manager.name} />
               <AvatarFallback className="bg-primary text-primary-foreground text-xl font-bold">
-                {getInitials(team.manager.name)}
+                {getInitials(team.name)}
               </AvatarFallback>
             </Avatar>
             <div>

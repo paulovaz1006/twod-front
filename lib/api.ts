@@ -169,6 +169,14 @@ export interface TeamResponse {
     role?: string;
     profilePhoto?: string;
     profile?: { name?: string };
+    infoUsers?: Array<{
+      fullName?: string;
+      profilePhoto?: string;
+      whatsappNumber?: string;
+      address?: string;
+      city?: string;
+      state?: string;
+    }>;
   };
   members?: Array<{
     id: number;
@@ -179,6 +187,11 @@ export interface TeamResponse {
     phone?: string;
     profile?: { name?: string };
     tooltip?: { name?: string; role?: string };
+    infoUsers?: Array<{
+      fullName?: string;
+      profilePhoto?: string;
+      whatsappNumber?: string;
+    }>;
   }>;
   sites?: Array<{
     id: number;
