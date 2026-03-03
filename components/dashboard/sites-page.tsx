@@ -10,6 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
+import { Calendar } from '@/components/ui/calendar';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -59,10 +65,14 @@ import {
   Eye,
   EyeOff,
   LogIn,
+  Calendar as CalendarIcon,
 } from 'lucide-react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/user-permissions';
-import { formatCurrency, formatPercentage } from '@/lib/utils';
+import { cn, formatCurrency, formatPercentage } from '@/lib/utils';
+import { DateRange } from 'react-day-picker';
 
 interface Site {
   id: string;
@@ -106,6 +116,14 @@ interface SiteFormState {
   translation: string;
   language: string;
   cover_photo: string;
+}
+
+interface DashboardTableRow {
+  domain: string;
+  revenue: number;
+  investment: number;
+  profit: number;
+  roi: number;
 }
 
 const emptyForm: SiteFormState = {
@@ -238,6 +256,36 @@ function mapApiSiteToSite(apiSite: SiteResponse, users: ApiUser[]): Site {
 
 let sitesFetchPromise: Promise<{ sites: Site[]; users: ApiUser[] }> | null = null;
 
+function getDefaultDateRange(): DateRange {
+  const now = new Date();
+  return {
+    from: new Date(now.getFullYear(), now.getMonth(), 1),
+    to: now,
+  };
+}
+
+function mergeSitesWithMetrics(sites: Site[], tableData: DashboardTableRow[]): Site[] {
+  const metricsMap = new Map<string, DashboardTableRow>();
+  for (const row of tableData) {
+    if (row.domain) {
+      metricsMap.set(row.domain.toLowerCase(), row);
+    }
+  }
+  return sites.map((site) => {
+    const metrics = metricsMap.get(site.domain.toLowerCase());
+    if (metrics) {
+      return {
+        ...site,
+        revenue: Number(metrics.revenue) || 0,
+        investment: Number(metrics.investment) || 0,
+        profit: Number(metrics.profit) || 0,
+        roi: Number(metrics.roi) || 0,
+      };
+    }
+    return { ...site, revenue: 0, investment: 0, profit: 0, roi: 0 };
+  });
+}
+
 export default function SitesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
@@ -245,6 +293,7 @@ export default function SitesPage() {
   const [filteredSites, setFilteredSites] = useState<Site[]>([]);
   const [hideValues, setHideValues] = useState(false);
   const [users, setUsers] = useState<ApiUser[]>([]);
+  const [dateRange, setDateRange] = useState<DateRange>(getDefaultDateRange);
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -253,11 +302,13 @@ export default function SitesPage() {
   const [form, setForm] = useState<SiteFormState>(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (range?: DateRange) => {
+    const effectiveRange = range ?? dateRange;
     try {
-      const [sitesData, usersResponse] = await Promise.all([
+      const [sitesData, usersResponse, tableData] = await Promise.all([
         apiService.getSites(),
         apiService.getUserList(),
+        apiService.getDashboardTable(effectiveRange),
       ]);
 
       const userList = Array.isArray(usersResponse)
@@ -272,10 +323,13 @@ export default function SitesPage() {
       }));
 
       const mapped = sitesData.map((s) => mapApiSiteToSite(s, mappedUsers));
-      setSites(mapped);
-      setFilteredSites(mapped);
+      const dashboardRows = Array.isArray(tableData) ? tableData : [];
+      const mergedSites = mergeSitesWithMetrics(mapped, dashboardRows);
+
+      setSites(mergedSites);
+      setFilteredSites(mergedSites);
       setUsers(mappedUsers);
-      return { sites: mapped, users: mappedUsers };
+      return { sites: mergedSites, users: mappedUsers };
     } catch (error) {
       console.error('Erro ao carregar sites:', error);
       toast.error('Falha ao carregar sites', {
@@ -283,7 +337,7 @@ export default function SitesPage() {
       });
       return { sites: [], users: [] };
     }
-  }, []);
+  }, [dateRange]);
 
   useEffect(() => {
     const cleanup = () => {
@@ -318,6 +372,28 @@ export default function SitesPage() {
     );
     setFilteredSites(filtered);
   }, [sites, searchTerm]);
+
+  const loadMetrics = useCallback(async (range: DateRange) => {
+    if (!range?.from || !range?.to) return;
+    try {
+      const tableData = await apiService.getDashboardTable(range);
+      const dashboardRows = Array.isArray(tableData) ? tableData : [];
+      setSites((prev) => {
+        const merged = mergeSitesWithMetrics(prev, dashboardRows);
+        return merged;
+      });
+    } catch (error) {
+      console.error('Erro ao carregar métricas:', error);
+    }
+  }, []);
+
+  const handleDateRangeChange = (range: DateRange | undefined) => {
+    const newRange = range || { from: undefined, to: undefined };
+    setDateRange(newRange);
+    if (newRange.from && newRange.to) {
+      loadMetrics(newRange);
+    }
+  };
 
   const handleRefresh = () => {
     sitesFetchPromise = null;
@@ -629,6 +705,46 @@ export default function SitesPage() {
         </div>
       </div>
 
+      {/* Date Range Picker */}
+      <div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                'w-[260px] justify-start text-left font-normal',
+                !dateRange?.from && 'text-muted-foreground',
+              )}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {dateRange?.from ? (
+                dateRange.to ? (
+                  <>
+                    {format(dateRange.from, 'dd/MM/yyyy', { locale: ptBR })} -{' '}
+                    {format(dateRange.to, 'dd/MM/yyyy', { locale: ptBR })}
+                  </>
+                ) : (
+                  format(dateRange.from, 'dd/MM/yyyy', { locale: ptBR })
+                )
+              ) : (
+                'Selecionar período'
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              initialFocus
+              mode="range"
+              defaultMonth={dateRange?.from}
+              selected={dateRange}
+              onSelect={handleDateRangeChange}
+              numberOfMonths={2}
+              locale={ptBR}
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
+
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -794,14 +910,6 @@ export default function SitesPage() {
                     value={hideValues ? 0 : site.roi > 200 ? 100 : site.roi / 2}
                     className="h-2"
                   />
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">
-                    Regra de preço
-                  </span>
-                  <Badge variant="outline">
-                    {getPricingRuleLabel(site.pricingRule)}
-                  </Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">
