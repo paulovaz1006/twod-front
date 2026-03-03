@@ -81,7 +81,6 @@ export default function DashboardOverview() {
       (acc, row) => {
         acc.revenue += row.revenue || 0;
         acc.investment += row.investment || 0;
-        acc.profit += row.profit || 0;
         acc.impressions += row.impressions || 0;
         acc.cpc += row.cpc || 0;
         acc.ctr += row.ctr || 0;
@@ -103,9 +102,27 @@ export default function DashboardOverview() {
     const avgCpc = count > 0 ? total.cpc / count : 0;
     const avgCtr = count > 0 ? total.ctr / count : 0;
     const avgEcpm = count > 0 ? total.ecpm / count : 0;
-    // ROI padrão: (receita total - investimento total) / investimento total * 100
-    let roi = total.investment > 0 ? ((total.revenue - total.investment) / total.investment) * 100 : 0;
-    roi = roi * 0.9;
+  // 🔹 10% Active View
+const activeValue = total.revenue * 0.1;
+
+// 🔹 Receita após Active
+const revenueAfterActive = total.revenue - activeValue;
+
+// 🔹 Caso exista lucro do gestor vindo da API
+const totalManagerProfit = tableRows.reduce(
+  (acc, row: any) => acc + (row.managerProfit || 0),
+  0
+);
+
+// 🔹 Lucro final correto
+total.profit =
+  revenueAfterActive - total.investment - totalManagerProfit;
+
+// 🔹 ROI correto baseado no lucro final
+let roi =
+  total.investment > 0
+    ? (total.profit / total.investment) * 100
+    : 0;
     // Monta os cards com os nomes, títulos e formatos esperados por MetricsCards
     const cards = [
       {

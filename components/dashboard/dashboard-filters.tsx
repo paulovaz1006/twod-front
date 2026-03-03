@@ -34,7 +34,7 @@ export default function DashboardFilters({
 }: DashboardFiltersProps) {
   const today = new Date();
   const [dateRange, setDateRange] = useState<DateRange>(() => ({
-    from: subDays(new Date(), 7),
+    from: new Date(),
     to: new Date(),
   }));
   const [channel, setChannel] = useState<string>(propsChannel);
