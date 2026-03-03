@@ -137,6 +137,8 @@ export default function TicketsPage() {
     title: '',
     description: '',
   });
+  const [selectedTicket, setSelectedTicket] = useState<TicketData | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   const mapTypeIdToType = (typeId: number): TicketData['type'] => {
     console.log(typeId)
@@ -312,6 +314,11 @@ export default function TicketsPage() {
       description: ticket.description,
     });
     setIsEditOpen(true);
+  };
+
+  const handleOpenDetails = (ticket: TicketData) => {
+    setSelectedTicket(ticket);
+    setIsDetailsOpen(true);
   };
 
   const handleUpdateTicket = async () => {
@@ -705,7 +712,11 @@ export default function TicketsPage() {
               </TableHeader>
               <TableBody>
                 {currentData.map((ticket) => (
-                  <TableRow key={ticket.id}>
+                  <TableRow 
+                    key={ticket.id}
+                    className="cursor-pointer hover:bg-muted/50"
+                    onClick={() => handleOpenDetails(ticket)}
+                  >
                     <TableCell className="font-medium">
                       {new Date(ticket.date).toLocaleDateString('pt-BR')}
                     </TableCell>
@@ -749,7 +760,7 @@ export default function TicketsPage() {
                         {getStatusLabel(ticket.status)}
                       </Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm">
@@ -813,6 +824,95 @@ export default function TicketsPage() {
           {renderPagination()}
         </CardContent>
       </Card>
+
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{selectedTicket?.title || "Detalhes do Ticket"}</DialogTitle>
+          </DialogHeader>
+          {selectedTicket && (
+            <div className="space-y-6">
+              {/* Data e Status */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-muted-foreground">
+                    Data de Criação
+                  </Label>
+                  <p className="text-sm font-medium">
+                    {new Date(selectedTicket.date).toLocaleDateString('pt-BR', {
+                      weekday: 'long',
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                </div>
+              </div>
+               <div className="grid grid-cols-2 gap-4">
+              
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-muted-foreground">
+                    Status
+                  </Label>
+                  <Badge className={getStatusColor(selectedTicket.status)}>
+                    {getStatusLabel(selectedTicket.status)}
+                  </Badge>
+                </div>
+              </div>
+
+              {/* Tipo e Reportado por */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-muted-foreground">
+                    Tipo
+                  </Label>
+                  <Badge className={getTypeColor(selectedTicket.type)}>
+                    <div className="flex items-center space-x-1">
+                      {getTypeIcon(selectedTicket.type)}
+                      <span>{getTypeLabel(selectedTicket.type)}</span>
+                    </div>
+                  </Badge>
+                </div>
+              </div>
+               <div className="grid grid-cols-2 gap-4">
+            
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-muted-foreground">
+                    Reportado por
+                  </Label>
+                  <div className="flex items-center space-x-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage
+                        src={selectedTicket.reportedBy.avatar}
+                        alt={selectedTicket.reportedBy.name}
+                      />
+                      <AvatarFallback className="text-xs">
+                        {getInitials(selectedTicket.reportedBy.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm font-medium">
+                      {selectedTicket.reportedBy.name}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              {/* Descrição */}
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold text-muted-foreground">
+                  Descrição
+                </Label>
+                <div className="bg-muted/50 rounded-lg p-4">
+                  <p className="text-sm whitespace-pre-wrap">
+                    {selectedTicket.description}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent>
