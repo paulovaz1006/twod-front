@@ -1169,12 +1169,14 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     </Button>
                   </div>
 
-                  <div className="text-xs text-muted-foreground">
-                    Prazo:{' '}
-                    {format(new Date(project.deadline), 'dd/MM/yyyy', {
-                      locale: ptBR,
-                    })}
-                  </div>
+                  {project.deadline && (
+                    <div className="text-xs text-muted-foreground">
+                      Prazo:{' '}
+                      {format(new Date(project.deadline), 'dd/MM/yyyy', {
+                        locale: ptBR,
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -1263,14 +1265,16 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     {formatPercentage(selectedProject.roi)}
                   </p>
                 </div>
-                <div className="p-4 bg-muted/30 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Prazo</p>
-                  <p className="text-lg font-bold">
-                    {format(new Date(selectedProject.deadline), 'dd/MM/yyyy', {
-                      locale: ptBR,
-                    })}
-                  </p>
-                </div>
+                {selectedProject.deadline && (
+                  <div className="p-4 bg-muted/30 rounded-lg">
+                    <p className="text-sm text-muted-foreground">Prazo</p>
+                    <p className="text-lg font-bold">
+                      {format(new Date(selectedProject.deadline), 'dd/MM/yyyy', {
+                        locale: ptBR,
+                      })}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Project Daily Data Table */}
