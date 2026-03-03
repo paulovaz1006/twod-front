@@ -13,131 +13,90 @@ import {
   ArrowLeft,
   Mic,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import GenerateTextPage from './generate-text-page';
 import EncurtadorPage from './encurtador-page';
 import ElevenlabsPage from './elevenlabs-page';
+import GerarCriativoPage from './gerar-criativo-page';
+import CriarVideoPage from './criar-video-page';
+import CriarCampanhaPage from './criar-campanha-page';
 
-type CreativeView = 'hub' | 'gerar-textos' | 'encurtador' | 'elevenlabs';
+type CreativeView =
+  | 'hub'
+  | 'gerar-textos'
+  | 'gerar-criativo'
+  | 'criar-video'
+  | 'criar-campanha'
+  | 'encurtador'
+  | 'elevenlabs';
 
 const tools = [
   {
     id: 'gerar-textos' as const,
     label: 'Gerar Textos',
-    description: 'Gere textos criativos para anúncios a partir do conteúdo de posts',
+    description:
+      'Gere textos criativos para anúncios a partir do conteúdo de posts',
     icon: FileText,
-    color: 'bg-green-600 hover:bg-green-700',
     iconBg: 'bg-green-100 text-green-600',
-    navigates: true,
   },
   {
     id: 'gerar-criativo' as const,
     label: 'Gerar Criativo',
     description: 'Crie elementos visuais e designs baseados no conteúdo',
     icon: Wand2,
-    color: 'bg-yellow-600 hover:bg-yellow-700',
     iconBg: 'bg-yellow-100 text-yellow-600',
-    navigates: false,
   },
   {
     id: 'criar-video' as const,
     label: 'Criar Vídeo',
     description: 'Produza vídeos promocionais usando IA e vozes selecionadas',
     icon: Video,
-    color: 'bg-purple-600 hover:bg-purple-700',
     iconBg: 'bg-purple-100 text-purple-600',
-    navigates: false,
   },
   {
     id: 'criar-campanha' as const,
     label: 'Criar Campanha',
     description: 'Configure uma campanha completa com todos os elementos',
     icon: Target,
-    color: 'bg-blue-700 hover:bg-blue-800',
     iconBg: 'bg-blue-100 text-blue-700',
-    navigates: false,
   },
   {
     id: 'encurtador' as const,
     label: 'Encurtador',
     description: 'Encurte URLs longas e acompanhe estatísticas de cliques',
     icon: Link,
-    color: 'bg-orange-600 hover:bg-orange-700',
     iconBg: 'bg-orange-100 text-orange-600',
-    navigates: true,
   },
   {
     id: 'elevenlabs' as const,
     label: 'Elevenlabs',
-    description: 'Geração de voz com IA e tradução automática para múltiplos idiomas',
+    description:
+      'Geração de voz com IA e tradução automática para múltiplos idiomas',
     icon: Mic,
-    color: 'bg-indigo-600 hover:bg-indigo-700',
     iconBg: 'bg-indigo-100 text-indigo-600',
-    navigates: true,
   },
 ];
+
+const viewComponents: Record<Exclude<CreativeView, 'hub'>, React.ComponentType> = {
+  'gerar-textos': GenerateTextPage,
+  'gerar-criativo': GerarCriativoPage,
+  'criar-video': CriarVideoPage,
+  'criar-campanha': CriarCampanhaPage,
+  encurtador: EncurtadorPage,
+  elevenlabs: ElevenlabsPage,
+};
 
 export default function CreativePage() {
   const [activeView, setActiveView] = useState<CreativeView>('hub');
 
-  const handleToolClick = (toolId: string) => {
-    const navigableViews: CreativeView[] = ['gerar-textos', 'encurtador', 'elevenlabs'];
-    if (navigableViews.includes(toolId as CreativeView)) {
-      setActiveView(toolId as CreativeView);
-      return;
-    }
-
-    switch (toolId) {
-      case 'gerar-criativo':
-        toast.success('Gerando criativo...', {
-          description: 'Criando elementos visuais baseados no conteúdo',
-        });
-        break;
-      case 'criar-video':
-        toast.success('Criando vídeo...', {
-          description: 'Processando conteúdo para criação de vídeo',
-        });
-        break;
-      case 'criar-campanha':
-        toast.success('Criando campanha...', {
-          description: 'Configurando nova campanha com base no conteúdo',
-        });
-        break;
-    }
-  };
-
-  if (activeView === 'gerar-textos') {
+  if (activeView !== 'hub') {
+    const ViewComponent = viewComponents[activeView];
     return (
       <div className="space-y-6 fade-in">
         <Button variant="ghost" size="sm" onClick={() => setActiveView('hub')}>
           <ArrowLeft className="w-4 h-4 mr-2" />
           Voltar
         </Button>
-        <GenerateTextPage />
-      </div>
-    );
-  }
-
-  if (activeView === 'encurtador') {
-    return (
-      <div className="space-y-6 fade-in">
-        <Button variant="ghost" size="sm" onClick={() => setActiveView('hub')}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Voltar
-        </Button>
-        <EncurtadorPage />
-      </div>
-    );
-  }
-
-  if (activeView === 'elevenlabs') {
-    return (
-      <div className="space-y-6 fade-in">
-        <Button variant="ghost" size="sm" onClick={() => setActiveView('hub')}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Voltar
-        </Button>
-        <ElevenlabsPage />
+        <ViewComponent />
       </div>
     );
   }
@@ -161,7 +120,7 @@ export default function CreativePage() {
           <Card
             key={tool.id}
             className="group cursor-pointer transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
-            onClick={() => handleToolClick(tool.id)}
+            onClick={() => setActiveView(tool.id)}
           >
             <CardContent className="p-6">
               <div className="flex items-start gap-4">
