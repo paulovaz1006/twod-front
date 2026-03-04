@@ -131,7 +131,7 @@ export function getPercentageColor(percentage: number | string): string {
   
   // Aplicar os intervalos conforme a tabela de percentuais
   if (numValue < 0.99) {
-    return 'text-red-900'; // Vermelho escuro (Burgundy) para < 0.99%
+    return 'text-red-600'; // Vermelho para < 0.99%
   } else if (numValue >= 0.99 && numValue < 25) {
     return 'text-yellow-500'; // Amarelo para 0.99% a 24.99%
   } else if (numValue >= 25 && numValue < 50) {

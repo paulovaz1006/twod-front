@@ -9,7 +9,7 @@ const config: Config = {
     './lib/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   safelist: [
-    'text-red-900',
+    'text-red-600',
     'text-yellow-500',
     'text-amber-900',
     'text-orange-500',

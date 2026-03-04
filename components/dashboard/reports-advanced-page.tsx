@@ -21,6 +21,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import {
   Select,
@@ -116,6 +117,25 @@ import {
 } from '@/lib/utils';
 import { DateRange } from 'react-day-picker';
 
+const COLUMN_DEFS = [
+  { key: 'id',               label: 'PostID' },
+  { key: 'url',              label: 'URL Meta/Facebook' },
+  { key: 'default_url',      label: 'URL do Post' },
+  { key: 'segment',          label: 'Nicho' },
+  { key: 'countriesTotals',  label: 'Países' },
+  { key: 'totalRevenue',     label: 'Receita' },
+  { key: 'totalInvestment',  label: 'Investimento' },
+  { key: 'cpc',              label: 'CPC' },
+  { key: 'ctr',              label: 'CTR' },
+  { key: 'ecpm',             label: 'eCPM' },
+  { key: 'impressions',      label: 'Impressões' },
+  { key: 'activeViewValue',  label: 'Valor da ActiveView' },
+  { key: 'profit',           label: 'Lucro' },
+  { key: 'roi',              label: 'ROI' },
+] as const;
+
+type ColumnKey = (typeof COLUMN_DEFS)[number]['key'];
+
 interface CountryData {
   revenue: number;
   investment: number;
@@ -209,7 +229,7 @@ export default function ReportsAdvancedPage() {
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [sortColumn, setSortColumn] = useState<
-    keyof ReportData | 'activeViewValue'
+    keyof ReportData | 'activeViewValue' | 'countriesTotals'
   >('id');
   const [hideZeros, setHideZeros] = useState(false);
   const [selectedRow, setSelectedRow] = useState<ReportData | null>(null);
@@ -229,6 +249,26 @@ export default function ReportsAdvancedPage() {
   const [editingCountryId, setEditingCountryId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
+
+  const [visibleColumns, setVisibleColumns] = useState<Set<ColumnKey>>(
+    new Set(COLUMN_DEFS.map((c) => c.key)),
+  );
+  const [showColumnSelector, setShowColumnSelector] = useState(false);
+
+  const toggleColumn = (key: ColumnKey) => {
+    setVisibleColumns((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        if (next.size === 1) return prev; // keep at least one
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
+
+  const col = visibleColumns;
 
   const createRange = (days: number) => {
     const today = new Date();
@@ -700,6 +740,8 @@ export default function ReportsAdvancedPage() {
         profit: 0,
         roi: 0,
         activeViewValue: 0,
+        totalRevenue: 0,
+        totalInvestment: 0,
       };
     }
 
@@ -711,6 +753,8 @@ export default function ReportsAdvancedPage() {
       profit: 0,
       roi: 0,
       activeViewValue: 0,
+      totalRevenue: 0,
+      totalInvestment: 0,
     };
 
     for (let country of countries) {
@@ -719,7 +763,8 @@ export default function ReportsAdvancedPage() {
       totalInfosCountries.ecpm += Number(country.ecpm) || 0;
       totalInfosCountries.impressions += Number(country.impressions) || 0;
       totalInfosCountries.profit += Number(country.profit) || 0;
-      totalInfosCountries.roi += Number(country.roi) || 0;
+      totalInfosCountries.totalRevenue += Number(country.revenue) || 0;
+      totalInfosCountries.totalInvestment += Number(country.investment) || 0;
       totalInfosCountries.activeViewValue += toNumber(country.activeViewValue);
     }
 
@@ -727,6 +772,13 @@ export default function ReportsAdvancedPage() {
       totalInfosCountries.cpc = totalInfosCountries.cpc / countries.length;
       totalInfosCountries.ctr = totalInfosCountries.ctr / countries.length;
       totalInfosCountries.ecpm = totalInfosCountries.ecpm / countries.length;
+    }
+
+    // Calcular ROI corretamente: (receita total - investimento total) / investimento total * 100
+    if (totalInfosCountries.totalInvestment > 0) {
+      totalInfosCountries.roi = ((totalInfosCountries.totalRevenue - totalInfosCountries.totalInvestment) / totalInfosCountries.totalInvestment) * 100;
+    } else {
+      totalInfosCountries.roi = 0;
     }
 
     return totalInfosCountries;
@@ -749,23 +801,23 @@ export default function ReportsAdvancedPage() {
       aValue = calcActiveViewA;
       bValue = calcActiveViewB;
     } else if (sortColumn === 'profit') {
-      // Use aggregated profit from countries
-      const sumTotalA = calcInfoCountriesTotal(a.countries);
-      const sumTotalB = calcInfoCountriesTotal(b.countries);
-      aValue = sumTotalA.profit;
-      bValue = sumTotalB.profit;
+      aValue = Number(a.profit) || 0;
+      bValue = Number(b.profit) || 0;
     } else if (sortColumn === 'roi') {
-      // Use aggregated roi from countries
-      const sumTotalA = calcInfoCountriesTotal(a.countries);
-      const sumTotalB = calcInfoCountriesTotal(b.countries);
-      aValue = sumTotalA.roi;
-      bValue = sumTotalB.roi;
+      aValue = Number(a.roi) || 0;
+      bValue = Number(b.roi) || 0;
     } else if (sortColumn === 'impressions') {
-      // Use aggregated impressions from countries
-      const sumTotalA = calcInfoCountriesTotal(a.countries);
-      const sumTotalB = calcInfoCountriesTotal(b.countries);
-      aValue = sumTotalA.impressions;
-      bValue = sumTotalB.impressions;
+      aValue = Number(a.impressions) || 0;
+      bValue = Number(b.impressions) || 0;
+    } else if (sortColumn === 'cpc') {
+      aValue = Number(a.cpc) || 0;
+      bValue = Number(b.cpc) || 0;
+    } else if (sortColumn === 'ctr') {
+      aValue = Number(a.ctr) || 0;
+      bValue = Number(b.ctr) || 0;
+    } else if (sortColumn === 'ecpm') {
+      aValue = Number(a.ecpm) || 0;
+      bValue = Number(b.ecpm) || 0;
     } else {
       aValue = a[sortColumn as keyof ReportData];
       bValue = b[sortColumn as keyof ReportData];
@@ -1168,16 +1220,16 @@ export default function ReportsAdvancedPage() {
     }));
   };
 
-  const handleSort = (column: keyof ReportData | 'activeViewValue') => {
+  const handleSort = (column: keyof ReportData | 'activeViewValue' | 'countriesTotals') => {
     if (sortColumn === column) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
     } else {
-      setSortColumn(column as keyof ReportData | 'activeViewValue');
+      setSortColumn(column as keyof ReportData | 'activeViewValue' | 'countriesTotals');
       setSortOrder('desc');
     }
   };
 
-  const getSortIcon = (column: keyof ReportData | 'activeViewValue') => {
+  const getSortIcon = (column: keyof ReportData | 'activeViewValue' | 'countriesTotals') => {
     if (sortColumn === column) {
       return sortOrder === 'asc' ? (
         <ChevronUp className="w-3 h-3" />
@@ -1766,6 +1818,58 @@ export default function ReportsAdvancedPage() {
         </Card>
       </fieldset>
 
+      {/* Column Selector */}
+      <Card className="w-full overflow-hidden">
+        <CardHeader
+          className="cursor-pointer select-none flex flex-row items-center justify-between py-3 px-6"
+          onClick={() => setShowColumnSelector((v) => !v)}
+        >
+          <CardTitle className="text-sm font-medium">Colunas visíveis</CardTitle>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>{col.size} de {COLUMN_DEFS.length} selecionadas</span>
+            {showColumnSelector ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
+          </div>
+        </CardHeader>
+        {showColumnSelector && (
+          <CardContent className="px-6 pb-4">
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              {COLUMN_DEFS.map((colDef) => (
+                <label
+                  key={colDef.key}
+                  className="flex items-center gap-2 cursor-pointer text-sm select-none"
+                >
+                  <Checkbox
+                    checked={col.has(colDef.key)}
+                    onCheckedChange={() => toggleColumn(colDef.key)}
+                  />
+                  {colDef.label}
+                </label>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setVisibleColumns(new Set(COLUMN_DEFS.map((c) => c.key)))}
+              >
+                Mostrar todas
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setVisibleColumns(new Set(['id'] as ColumnKey[]))}
+              >
+                Ocultar todas
+              </Button>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
       {/* Reports Table */}
       <Card className="w-full overflow-hidden">
         <CardHeader>
@@ -1795,132 +1899,76 @@ export default function ReportsAdvancedPage() {
                 <Table className="w-full">
                   <TableHeader>
                     <TableRow>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('id')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>PostID</span>
-                          {getSortIcon('id')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50 min-w-[200px] max-w-[200px] w-[200px]"
-                        onClick={() => handleSort('url')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>URL Meta/Facebook</span>
-                          {getSortIcon('url')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50 min-w-[200px] max-w-[200px] w-[200px]"
-                        onClick={() => handleSort('default_url')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>URL do Post</span>
-                          {getSortIcon('default_url')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50 max-w-[150px]"
-                        onClick={() => handleSort('segment')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Nicho</span>
-                          {getSortIcon('segment')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('countries')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Paises</span>
-                          {getSortIcon('countries')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('totalRevenue')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Receita</span>
-                          {getSortIcon('totalRevenue')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('totalInvestment')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Investimento</span>
-                          {getSortIcon('totalInvestment')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('cpc')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>CPC</span>
-                          {getSortIcon('cpc')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('ctr')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>CTR</span>
-                          {getSortIcon('ctr')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('ecpm')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>eCPM</span>
-                          {getSortIcon('ecpm')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('impressions')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Impressões</span>
-                          {getSortIcon('impressions')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('activeViewValue')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Valor da ActiveView</span>
-                          {getSortIcon('activeViewValue')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('profit')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>Lucro</span>
-                          {getSortIcon('profit')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleSort('roi')}
-                      >
-                        <div className="flex items-center space-x-1">
-                          <span>ROI</span>
-                          {getSortIcon('roi')}
-                        </div>
-                      </TableHead>
+                      {col.has('id') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('id')}>
+                          <div className="flex items-center space-x-1"><span>PostID</span>{getSortIcon('id')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('url') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50 min-w-[200px] max-w-[200px] w-[200px]" onClick={() => handleSort('url')}>
+                          <div className="flex items-center space-x-1"><span>URL Meta/Facebook</span>{getSortIcon('url')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('default_url') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50 min-w-[200px] max-w-[200px] w-[200px]" onClick={() => handleSort('default_url')}>
+                          <div className="flex items-center space-x-1"><span>URL do Post</span>{getSortIcon('default_url')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('segment') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50 max-w-[150px]" onClick={() => handleSort('segment')}>
+                          <div className="flex items-center space-x-1"><span>Nicho</span>{getSortIcon('segment')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('countriesTotals') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('countriesTotals')}>
+                          <div className="flex items-center space-x-1"><span>Países</span>{getSortIcon('countriesTotals')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('totalRevenue') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('totalRevenue')}>
+                          <div className="flex items-center space-x-1"><span>Receita</span>{getSortIcon('totalRevenue')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('totalInvestment') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('totalInvestment')}>
+                          <div className="flex items-center space-x-1"><span>Investimento</span>{getSortIcon('totalInvestment')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('cpc') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('cpc')}>
+                          <div className="flex items-center space-x-1"><span>CPC</span>{getSortIcon('cpc')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('ctr') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('ctr')}>
+                          <div className="flex items-center space-x-1"><span>CTR</span>{getSortIcon('ctr')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('ecpm') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('ecpm')}>
+                          <div className="flex items-center space-x-1"><span>eCPM</span>{getSortIcon('ecpm')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('impressions') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('impressions')}>
+                          <div className="flex items-center space-x-1"><span>Impressões</span>{getSortIcon('impressions')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('activeViewValue') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('activeViewValue')}>
+                          <div className="flex items-center space-x-1"><span>Valor da ActiveView</span>{getSortIcon('activeViewValue')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('profit') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('profit')}>
+                          <div className="flex items-center space-x-1"><span>Lucro</span>{getSortIcon('profit')}</div>
+                        </TableHead>
+                      )}
+                      {col.has('roi') && (
+                        <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('roi')}>
+                          <div className="flex items-center space-x-1"><span>ROI</span>{getSortIcon('roi')}</div>
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1941,124 +1989,91 @@ export default function ReportsAdvancedPage() {
                             )}
                             onClick={() => handleMainRowClick(Number(row.id))}
                           >
-                            <TableCell className="font-medium flex items-center gap-2 min-w-0">
-                              {Number(expandedMainRowId) === Number(row.id) ? (
-                                <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                              ) : (
-                                <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                              )}
-                              <span className="truncate">{row.id}</span>
-                            </TableCell>
-                            <TableCell className="font-medium min-w-[200px] max-w-[200px] w-[200px]">
-                              <div className="flex items-center gap-2">
-                                {isFacebookUrl(row.url) && row.url && (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      window.open(row.url, '_blank');
-                                    }}
-                                    className="flex-shrink-0 hover:opacity-80 transition-opacity"
-                                    aria-label="Abrir URL do Facebook"
-                                  >
-                                    <Facebook className="h-4 w-4 text-blue-600" />
-                                  </button>
-                                )}
-                                {row.url ? (
-                                  <a
-                                    href={row.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="truncate text-blue-600 hover:underline"
-                                    title={row.url}
-                                  >
-                                    {row.url}
-                                  </a>
-                                ) : (
-                                  <span className="text-muted-foreground">
-                                    -
-                                  </span>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell className="font-medium min-w-[200px] max-w-[200px] w-[200px]">
-                              <div className="flex items-center gap-2">
-                                {row.default_url &&
-                                row.default_url !== 'Falha ao gerar URL' ? (
-                                  <>
-                                    <Globe className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                                    <a
-                                      href={row.default_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="truncate text-blue-600 hover:underline"
-                                      title={row.default_url}
-                                    >
-                                      {row.default_url}
-                                    </a>
-                                  </>
-                                ) : row.default_url === 'Falha ao gerar URL' ? (
-                                  <>
-                                    <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
-                                    <span className="text-red-600">
-                                      Falha ao gerar URL
-                                    </span>
-                                  </>
-                                ) : (
-                                  <span className="text-muted-foreground">
-                                    -
-                                  </span>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell className="font-medium max-w-[150px] min-w-0">
-                              <span
-                                className="block truncate"
-                                title={row.segment}
-                              >
-                                {row.segment}
-                              </span>
-                            </TableCell>
-                            <TableCell className="font-mono text-sm font-medium">
-                              <div className="flex items-center gap-2">
-                                <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                                {row.countriesTotals}
-                              </div>
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(
-                                row.totalRevenue || 0,
-                              )}`}
-                            >
-                              {formatCurrency(row.totalRevenue || 0)}
-                            </TableCell>
-                            <TableCell
-                              className={`${getValueColor(row.totalInvestment)}`}
-                            >
-                              {formatCurrency(row.totalInvestment)}
-                            </TableCell>
-                            <TableCell>{formatCurrency(row.cpc)}</TableCell>
-                            <TableCell>{formatPercentage(row.ctr)}</TableCell>
-                            <TableCell>{formatCurrency(row.ecpm)}</TableCell>
-                            <TableCell>{row.impressions}</TableCell>
-                            <TableCell>
-                              {formatCurrency(row.activeViewValue)}
-                            </TableCell>
-                            <TableCell>
-                              <span className={getProfitColor(row.profit)}>
-                                {formatCurrency(row.profit)}
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <span className={getPercentageColor(row.roi)}>
-                                {Number(row.roi.toFixed(2))}%
-                              </span>
-                            </TableCell>
+                            {col.has('id') && (
+                              <TableCell className="font-medium">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {Number(expandedMainRowId) === Number(row.id) ? (
+                                    <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                                  ) : (
+                                    <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                                  )}
+                                  <span className="truncate">{row.id}</span>
+                                </div>
+                              </TableCell>
+                            )}
+                            {col.has('url') && (
+                              <TableCell className="font-medium min-w-[200px] max-w-[200px] w-[200px]">
+                                <div className="flex items-center gap-2">
+                                  {isFacebookUrl(row.url) && row.url && (
+                                    <button onClick={(e) => { e.stopPropagation(); window.open(row.url, '_blank'); }} className="flex-shrink-0 hover:opacity-80 transition-opacity" aria-label="Abrir URL do Facebook">
+                                      <Facebook className="h-4 w-4 text-blue-600" />
+                                    </button>
+                                  )}
+                                  {row.url ? (
+                                    <a href={row.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="truncate text-blue-600 hover:underline" title={row.url}>{row.url}</a>
+                                  ) : (
+                                    <span className="text-muted-foreground">-</span>
+                                  )}
+                                </div>
+                              </TableCell>
+                            )}
+                            {col.has('default_url') && (
+                              <TableCell className="font-medium min-w-[200px] max-w-[200px] w-[200px]">
+                                <div className="flex items-center gap-2">
+                                  {row.default_url && row.default_url !== 'Falha ao gerar URL' ? (
+                                    <><Globe className="h-4 w-4 text-blue-600 flex-shrink-0" /><a href={row.default_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="truncate text-blue-600 hover:underline" title={row.default_url}>{row.default_url}</a></>
+                                  ) : row.default_url === 'Falha ao gerar URL' ? (
+                                    <><AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" /><span className="text-red-600">Falha ao gerar URL</span></>
+                                  ) : (
+                                    <span className="text-muted-foreground">-</span>
+                                  )}
+                                </div>
+                              </TableCell>
+                            )}
+                            {col.has('segment') && (
+                              <TableCell className="font-medium max-w-[150px] min-w-0">
+                                <span className="block truncate" title={row.segment}>{row.segment}</span>
+                              </TableCell>
+                            )}
+                            {col.has('countriesTotals') && (
+                              <TableCell className="font-mono text-sm font-medium">
+                                <div className="flex items-center gap-2">
+                                  <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                  {row.countriesTotals}
+                                </div>
+                              </TableCell>
+                            )}
+                            {col.has('totalRevenue') && (
+                              <TableCell className={getValueColor(row.totalRevenue || 0)}>
+                                {formatCurrency(row.totalRevenue || 0)}
+                              </TableCell>
+                            )}
+                            {col.has('totalInvestment') && (
+                              <TableCell className={getValueColor(row.totalInvestment)}>
+                                {formatCurrency(row.totalInvestment)}
+                              </TableCell>
+                            )}
+                            {col.has('cpc') && <TableCell>{formatCurrency(row.cpc)}</TableCell>}
+                            {col.has('ctr') && <TableCell>{formatPercentage(row.ctr)}</TableCell>}
+                            {col.has('ecpm') && <TableCell>{formatCurrency(row.ecpm)}</TableCell>}
+                            {col.has('impressions') && <TableCell>{formatNumber(row.impressions)}</TableCell>}
+                            {col.has('activeViewValue') && (
+                              <TableCell>{formatCurrency(row.activeViewValue)}</TableCell>
+                            )}
+                            {col.has('profit') && (
+                              <TableCell>
+                                <span className={getProfitColor(row.profit)}>{formatCurrency(row.profit)}</span>
+                              </TableCell>
+                            )}
+                            {col.has('roi') && (
+                              <TableCell>
+                                <span className={getPercentageColor(row.roi)}>{Number(row.roi.toFixed(2))}%</span>
+                              </TableCell>
+                            )}
                           </TableRow>
                           {Number(expandedMainRowId) === Number(row.id) && (
                             <TableRow>
-                              <TableCell colSpan={15} className="p-0">
+                              <TableCell colSpan={col.size} className="p-0">
                                 <div className="border-t bg-muted/20 p-4 w-full overflow-hidden">
                                   <div className="mt-2 w-full overflow-hidden">
                                     <Table className="w-full">
