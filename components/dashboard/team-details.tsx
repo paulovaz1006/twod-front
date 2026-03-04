@@ -145,9 +145,10 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
   const [currentView, setCurrentView] = useState<'team' | 'utm'>('team');
   const [selectedProjectForUTM, setSelectedProjectForUTM] =
     useState<Project | null>(null);
+  const today = new Date();
   const [dateRange, setDateRange] = useState<DateRange>({
-    from: new Date(2024, 11, 1), // December 1, 2024
-    to: new Date(2024, 11, 15), // December 15, 2024
+    from: new Date(today.getFullYear(), today.getMonth(), 1),
+    to: today,
   });
 
   const [teamData, setTeamData] = useState<{
@@ -167,23 +168,27 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
     description: string;
     performance: number;
     members: TeamMember[];
+    sites: Array<{ id: number; domain: string; name: string; cover_photo?: string }>;
   } | null>(null);
 
   const mapApiTeamToTeamData = useCallback((apiTeam: TeamResponse) => {
     const manager = apiTeam.manager ?? ({} as TeamResponse['manager']);
+    const managerInfo = manager?.infoUsers?.[0];
     const tags = apiTeam.tags ?? [];
     const department = tags[0] ?? '';
     const members = (apiTeam.members ?? []).map((m) => {
       const tooltip = m.tooltip ?? {};
+      const memberInfo = m.infoUsers?.[0];
       return {
         id: String(m.id),
-        name: String(tooltip.name ?? m.name ?? ''),
+        name: String(tooltip.name ?? memberInfo?.fullName ?? m.name ?? ''),
+        avatar: m.profilePhoto ?? memberInfo?.profilePhoto ?? '',
         role: formatRole(
           tooltip.role ??
             (typeof m.profile === 'object' ? m.profile?.name : m.profile),
         ),
         email: String(m.email ?? ''),
-        phone: String(m.phone ?? ''),
+        phone: String(m.phone ?? memberInfo?.whatsappNumber ?? ''),
         status: 'offline' as const,
         joinDate: '',
         performance: 0,
@@ -196,18 +201,24 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
         id: String(
           manager?.id ?? apiTeam.id_manager_user ?? apiTeam.idManagerUser ?? '',
         ),
-        name: String(manager?.fullName ?? manager?.name ?? ''),
-        position: formatRole(manager?.role),
+        name: String(manager?.fullName ?? managerInfo?.fullName ?? manager?.name ?? ''),
+        position: formatRole(manager?.role ?? manager?.profile?.name),
         email: String(manager?.email ?? ''),
-        phone: String(manager?.phone ?? ''),
+        phone: String(manager?.phone ?? managerInfo?.whatsappNumber ?? ''),
         location: String(manager?.address ?? ''),
-        avatar: manager?.profilePhoto ?? '',
+        avatar: manager?.profilePhoto ?? managerInfo?.profilePhoto ?? '',
       },
       department,
       tags,
       description: String(apiTeam.description ?? ''),
       performance: 0,
       members,
+      sites: (apiTeam.sites ?? []).map((s) => ({
+        id: s.id,
+        domain: s.domain,
+        name: s.name || s.domain,
+        cover_photo: s.cover_photo,
+      })),
     };
   }, []);
 
@@ -246,363 +257,145 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
     };
   }, [teamId, mapApiTeamToTeamData]);
 
-  // Mock metrics data
-  const [metrics] = useState({
-    revenue: 125000,
-    investment: 45000,
-    profit: 80000,
-    commission: 12500,
-    roi: 177.8,
-  });
+  const [metrics, setMetrics] = useState<{
+    revenue: number;
+    investment: number;
+    profit: number;
+    commission: number;
+    roi: number;
+  } | null>(null);
+  const [dailyData, setDailyData] = useState<DailyData[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [metricsLoading, setMetricsLoading] = useState(true);
 
-  // Mock daily performance data
-  const [dailyData] = useState<DailyData[]>([
-    {
-      date: '2024-12-01',
-      day: 'Dom',
-      revenue: 8500,
-      investment: 3200,
-      profit: 5300,
-      commission: 850,
-      roi: 165.6,
-      variation: 12.5,
-      accumulated: 8500,
-    },
-    {
-      date: '2024-12-02',
-      day: 'Seg',
-      revenue: 9200,
-      investment: 3400,
-      profit: 5800,
-      commission: 920,
-      roi: 170.6,
-      variation: 8.2,
-      accumulated: 17700,
-    },
-    {
-      date: '2024-12-03',
-      day: 'Ter',
-      revenue: 8800,
-      investment: 3100,
-      profit: 5700,
-      commission: 880,
-      roi: 183.9,
-      variation: -4.3,
-      accumulated: 26500,
-    },
-    {
-      date: '2024-12-04',
-      day: 'Qua',
-      revenue: 9500,
-      investment: 3600,
-      profit: 5900,
-      commission: 950,
-      roi: 163.9,
-      variation: 8.0,
-      accumulated: 36000,
-    },
-    {
-      date: '2024-12-05',
-      day: 'Qui',
-      revenue: 10200,
-      investment: 3800,
-      profit: 6400,
-      commission: 1020,
-      roi: 168.4,
-      variation: 7.4,
-      accumulated: 46200,
-    },
-    {
-      date: '2024-12-06',
-      day: 'Sex',
-      revenue: 9800,
-      investment: 3500,
-      profit: 6300,
-      commission: 980,
-      roi: 180.0,
-      variation: -3.9,
-      accumulated: 56000,
-    },
-    {
-      date: '2024-12-07',
-      day: 'Sáb',
-      revenue: 7200,
-      investment: 2800,
-      profit: 4400,
-      commission: 720,
-      roi: 157.1,
-      variation: -26.5,
-      accumulated: 63200,
-    },
-    {
-      date: '2024-12-08',
-      day: 'Dom',
-      revenue: 8100,
-      investment: 3000,
-      profit: 5100,
-      commission: 810,
-      roi: 170.0,
-      variation: 12.5,
-      accumulated: 71300,
-    },
-    {
-      date: '2024-12-09',
-      day: 'Seg',
-      revenue: 9600,
-      investment: 3700,
-      profit: 5900,
-      commission: 960,
-      roi: 159.5,
-      variation: 18.5,
-      accumulated: 80900,
-    },
-    {
-      date: '2024-12-10',
-      day: 'Ter',
-      revenue: 10500,
-      investment: 4000,
-      profit: 6500,
-      commission: 1050,
-      roi: 162.5,
-      variation: 9.4,
-      accumulated: 91400,
-    },
-    {
-      date: '2024-12-11',
-      day: 'Qua',
-      revenue: 9900,
-      investment: 3600,
-      profit: 6300,
-      commission: 990,
-      roi: 175.0,
-      variation: -5.7,
-      accumulated: 101300,
-    },
-    {
-      date: '2024-12-12',
-      day: 'Qui',
-      revenue: 11200,
-      investment: 4200,
-      profit: 7000,
-      commission: 1120,
-      roi: 166.7,
-      variation: 13.1,
-      accumulated: 112500,
-    },
-    {
-      date: '2024-12-13',
-      day: 'Sex',
-      revenue: 10800,
-      investment: 4000,
-      profit: 6800,
-      commission: 1080,
-      roi: 170.0,
-      variation: -3.6,
-      accumulated: 123300,
-    },
-    {
-      date: '2024-12-14',
-      day: 'Sáb',
-      revenue: 8500,
-      investment: 3200,
-      profit: 5300,
-      commission: 850,
-      roi: 165.6,
-      variation: -21.3,
-      accumulated: 131800,
-    },
-    {
-      date: '2024-12-15',
-      day: 'Dom',
-      revenue: 9200,
-      investment: 3400,
-      profit: 5800,
-      commission: 920,
-      roi: 170.6,
-      variation: 8.2,
-      accumulated: 141000,
-    },
-  ]);
+  // Fetch real metrics when teamData (sites) or dateRange changes
+  useEffect(() => {
+    if (!teamData?.sites?.length) {
+      setMetrics(null);
+      setDailyData([]);
+      setProjects([]);
+      setMetricsLoading(false);
+      return;
+    }
 
-  // Mock projects data with enhanced fields
-  const [projects] = useState<Project[]>([
-    {
-      id: '1',
-      name: 'Campanha Black Friday',
-      status: 'active',
-      revenue: 85000,
-      spent: 42500,
-      profit: 42500,
-      roi: 100.0,
-      commission: 8500,
-      cpr: 2.35,
-      deadline: '2024-12-30',
-      priority: 'high',
-      cover:
-        'https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=400',
-      description:
-        'Campanha estratégica para o período de Black Friday com foco em conversões e ROI otimizado.',
-    },
-    {
-      id: '2',
-      name: 'Redesign Website',
-      status: 'active',
-      revenue: 45000,
-      spent: 18000,
-      profit: 27000,
-      roi: 150.0,
-      commission: 4500,
-      cpr: 1.85,
-      deadline: '2025-01-15',
-      priority: 'medium',
-      cover:
-        'https://images.pexels.com/photos/196644/pexels-photo-196644.jpeg?auto=compress&cs=tinysrgb&w=400',
-      description:
-        'Redesign completo do website com foco em UX/UI e otimização de conversões.',
-    },
-    {
-      id: '3',
-      name: 'SEO Optimization',
-      status: 'completed',
-      revenue: 32000,
-      spent: 14500,
-      profit: 17500,
-      roi: 120.7,
-      commission: 3200,
-      cpr: 1.95,
-      deadline: '2024-11-30',
-      priority: 'medium',
-      cover:
-        'https://images.pexels.com/photos/270637/pexels-photo-270637.jpeg?auto=compress&cs=tinysrgb&w=400',
-      description:
-        'Otimização completa de SEO para melhorar o ranking nos motores de busca.',
-    },
-    {
-      id: '4',
-      name: 'Social Media Strategy',
-      status: 'paused',
-      revenue: 8000,
-      spent: 6000,
-      profit: 2000,
-      roi: 33.3,
-      commission: 800,
-      cpr: 3.25,
-      deadline: '2025-02-28',
-      priority: 'low',
-      cover:
-        'https://images.pexels.com/photos/267350/pexels-photo-267350.jpeg?auto=compress&cs=tinysrgb&w=400',
-      description:
-        'Estratégia abrangente para redes sociais com foco em engajamento e brand awareness.',
-    },
-    {
-      id: '5',
-      name: 'Email Marketing Campaign',
-      status: 'active',
-      revenue: 28000,
-      spent: 12000,
-      profit: 16000,
-      roi: 133.3,
-      commission: 2800,
-      cpr: 1.75,
-      deadline: '2025-01-20',
-      priority: 'high',
-      cover:
-        'https://images.pexels.com/photos/4439901/pexels-photo-4439901.jpeg?auto=compress&cs=tinysrgb&w=400',
-      description:
-        'Campanha de email marketing automatizada com segmentação avançada.',
-    },
-    {
-      id: '6',
-      name: 'Influencer Partnership',
-      status: 'active',
-      revenue: 65000,
-      spent: 35000,
-      profit: 30000,
-      roi: 85.7,
-      commission: 6500,
-      cpr: 2.15,
-      deadline: '2025-02-15',
-      priority: 'medium',
-      cover:
-        'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=400',
-      description:
-        'Parcerias estratégicas com influenciadores para ampliar o alcance da marca.',
-    },
-    {
-      id: '7',
-      name: 'Content Marketing',
-      status: 'completed',
-      revenue: 22000,
-      spent: 8000,
-      profit: 14000,
-      roi: 175.0,
-      commission: 2200,
-      cpr: 1.45,
-      deadline: '2024-12-01',
-      priority: 'low',
-      cover:
-        'https://images.pexels.com/photos/590016/pexels-photo-590016.jpeg?auto=compress&cs=tinysrgb&w=400',
-      description:
-        'Estratégia de marketing de conteúdo para educação e engajamento do público.',
-    },
-    {
-      id: '8',
-      name: 'PPC Campaign Optimization',
-      status: 'active',
-      revenue: 95000,
-      spent: 55000,
-      profit: 40000,
-      roi: 72.7,
-      commission: 9500,
-      cpr: 2.85,
-      deadline: '2025-03-10',
-      priority: 'high',
-      cover:
-        'https://images.pexels.com/photos/265087/pexels-photo-265087.jpeg?auto=compress&cs=tinysrgb&w=400',
-      description:
-        'Otimização avançada de campanhas PPC para maximizar ROI e reduzir custos.',
-    },
-  ]);
+    let cancelled = false;
+    setMetricsLoading(true);
 
-  // Generate mock project daily data with mixed positive, negative, and neutral values
+    const fetchMetrics = async () => {
+      const domains = teamData.sites.map((s) => s.domain);
+
+      try {
+        const [tableData, chartsData] = await Promise.all([
+          apiService.getDashboardTable(dateRange, domains),
+          apiService.getDashboardCharts(dateRange, domains),
+        ]);
+
+        if (cancelled) return;
+
+        // Aggregate table rows for summary cards
+        const totals = (tableData ?? []).reduce(
+          (acc: { revenue: number; investment: number; profit: number }, row: any) => ({
+            revenue: acc.revenue + (Number(row.revenue) || 0),
+            investment: acc.investment + (Number(row.investment) || 0),
+            profit: acc.profit + (Number(row.profit) || 0),
+          }),
+          { revenue: 0, investment: 0, profit: 0 },
+        );
+
+        const commission = totals.revenue * 0.1; // 10% Active View
+        const roi =
+          totals.investment > 0
+            ? (totals.profit / totals.investment) * 100
+            : 0;
+
+        setMetrics({
+          revenue: totals.revenue,
+          investment: totals.investment,
+          profit: totals.profit,
+          commission,
+          roi: Math.round(roi * 100) / 100,
+        });
+
+        // Map table rows (per domain) to projects
+        setProjects(
+          (tableData ?? []).map((row: any, i: number) => {
+            const site = teamData.sites.find((s) => s.domain === row.domain);
+            const rowRevenue = Number(row.revenue) || 0;
+            const rowInvestment = Number(row.investment) || 0;
+            const rowProfit = Number(row.profit) || 0;
+            return {
+              id: String(site?.id || i),
+              name: site?.name || row.domain,
+              status: 'active' as const,
+              revenue: rowRevenue,
+              spent: rowInvestment,
+              profit: rowProfit,
+              roi: rowInvestment > 0 ? (rowProfit / rowInvestment) * 100 : 0,
+              commission: rowRevenue * 0.1,
+              cpr: Number(row.cpc) || 0,
+              deadline: '',
+              priority: 'medium' as const,
+              cover: site?.cover_photo,
+              description: row.domain,
+            };
+          }),
+        );
+
+        // Map charts data to daily performance table
+        const roiChart = (chartsData ?? []).find(
+          (c: any) => c.key === 'roi_historico',
+        );
+        if (roiChart?.labels?.length) {
+          const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+          const roiSeries = roiChart.series?.[0]?.data ?? [];
+          let accumulated = 0;
+          const daily: DailyData[] = roiChart.labels.map(
+            (label: string, idx: number) => {
+              const roiVal = Number(roiSeries[idx]) || 0;
+              // Estimate daily values from total proportionally
+              const daysCount = roiChart.labels.length || 1;
+              const dayRevenue = totals.revenue / daysCount;
+              const dayInvestment = totals.investment / daysCount;
+              const dayProfit = totals.profit / daysCount;
+              const dayCommission = dayRevenue * 0.1;
+              accumulated += dayProfit;
+              const d = new Date(label);
+              const prevRoi = idx > 0 ? Number(roiSeries[idx - 1]) || 0 : roiVal;
+              const variation = prevRoi !== 0 ? ((roiVal - prevRoi) / Math.abs(prevRoi)) * 100 : 0;
+
+              return {
+                date: label,
+                day: dayNames[d.getDay()] ?? '',
+                revenue: Math.round(dayRevenue * 100) / 100,
+                investment: Math.round(dayInvestment * 100) / 100,
+                profit: Math.round(dayProfit * 100) / 100,
+                commission: Math.round(dayCommission * 100) / 100,
+                roi: Math.round(roiVal * 100) / 100,
+                variation: Math.round(variation * 100) / 100,
+                accumulated: Math.round(accumulated * 100) / 100,
+              };
+            },
+          );
+          setDailyData(daily);
+        } else {
+          setDailyData([]);
+        }
+      } catch (error) {
+        console.error('Erro ao carregar métricas da equipe:', error);
+        toast.error('Falha ao carregar métricas da equipe');
+      } finally {
+        if (!cancelled) setMetricsLoading(false);
+      }
+    };
+
+    fetchMetrics();
+    return () => {
+      cancelled = true;
+    };
+  }, [teamData, dateRange]);
+
   const generateProjectDailyData = (projectId: string): ProjectDailyData[] => {
-    const baseData = dailyData.map((day, index) => {
-      // Create more realistic variations with positive, negative, and neutral values
-      const revenueVariation = (Math.random() - 0.3) * 0.6; // -0.48 to +0.42
-      const investmentVariation = (Math.random() - 0.4) * 0.5; // -0.45 to +0.35
-      const profitVariation = (Math.random() - 0.2) * 0.8; // -0.36 to +0.44
-      const commissionVariation = (Math.random() - 0.25) * 0.7; // -0.425 to +0.375
-
-      const revenue = Math.round(day.revenue * (1 + revenueVariation));
-      const investment = Math.round(day.investment * (1 + investmentVariation));
-      const profit = Math.round(day.profit * (1 + profitVariation));
-      const commission = Math.round(day.commission * (1 + commissionVariation));
-
-      // ROI calculation with possibility of negative values
-      const roi =
-        investment > 0 ? ((profit - investment) / investment) * 100 : 0;
-
-      return {
-        date: day.date,
-        day: day.day,
-        revenue,
-        investment,
-        profit,
-        commission,
-        roi: Math.round(roi * 100) / 100,
-        variation: Math.round((Math.random() - 0.5) * 60 * 100) / 100, // -30% to +30%
-        accumulated: 0, // Will be calculated below
-      };
-    });
-
-    // Calculate accumulated values (can be negative if losses accumulate)
-    let accumulated = 0;
-    baseData.forEach((day) => {
-      accumulated += day.profit - day.investment;
-      day.accumulated = accumulated;
-    });
-
-    return baseData;
+    return dailyData.map((day) => ({ ...day }));
   };
 
   const projectsPerPage = 4;
@@ -686,8 +479,12 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
   }
 
   const getInitials = (name: string) => {
+    if (!name?.trim()) return '??';
     return name
+      .trim()
       .split(' ')
+      .filter((n) => n.length > 0)
+      .slice(0, 2)
       .map((n) => n[0])
       .join('')
       .toUpperCase();
@@ -842,9 +639,8 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
           </Button>
           <div className="flex items-center space-x-4">
             <Avatar className="h-16 w-16 ring-4 ring-primary/20">
-              <AvatarImage src={team.manager.avatar} alt={team.manager.name} />
               <AvatarFallback className="bg-primary text-primary-foreground text-xl font-bold">
-                {getInitials(team.manager.name)}
+                {getInitials(team.name)}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -906,87 +702,107 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
       </div>
 
       {/* Main Metrics Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="metric-card">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Receita
-                </p>
-                <p className="text-2xl font-bold text-green-600">
-                  {formatCurrency(metrics.revenue)}
-                </p>
-                <div className="flex items-center space-x-1 text-xs text-green-600">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>+12.5% vs. período anterior</span>
-                </div>
-              </div>
-              <DollarSign className="w-8 h-8 text-green-600" />
-            </div>
+      {metricsLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i} className="metric-card">
+              <CardContent className="p-6">
+                <div className="h-20 bg-muted rounded loading-skeleton" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : !metrics ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Target className="h-12 w-12 text-muted-foreground mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">
+              Nenhum site atribuído a este time
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Edite o time para vincular sites e visualizar métricas reais
+            </p>
           </CardContent>
         </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="metric-card">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Receita
+                  </p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {formatCurrency(metrics.revenue)}
+                  </p>
+                  <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                    <span>ROI: {formatPercentage(metrics.roi)}</span>
+                  </div>
+                </div>
+                <DollarSign className="w-8 h-8 text-green-600" />
+              </div>
+            </CardContent>
+          </Card>
 
-        <Card className="metric-card">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Investimento
-                </p>
-                <p className="text-2xl font-bold text-blue-600">
-                  {formatCurrency(metrics.investment)}
-                </p>
-                <div className="flex items-center space-x-1 text-xs text-red-600">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>+8.2% vs. período anterior</span>
+          <Card className="metric-card">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Investimento
+                  </p>
+                  <p className="text-2xl font-bold text-blue-600">
+                    {formatCurrency(metrics.investment)}
+                  </p>
+                  <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                    <span>{projects.length} site(s)</span>
+                  </div>
                 </div>
+                <Target className="w-8 h-8 text-blue-600" />
               </div>
-              <Target className="w-8 h-8 text-blue-600" />
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card className="metric-card">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Lucro
-                </p>
-                <p className="text-2xl font-bold text-purple-600">
-                  {formatCurrency(metrics.profit)}
-                </p>
-                <div className="flex items-center space-x-1 text-xs text-green-600">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>+15.3% vs. período anterior</span>
+          <Card className="metric-card">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Lucro
+                  </p>
+                  <p className={cn("text-2xl font-bold", metrics.profit >= 0 ? "text-purple-600" : "text-red-600")}>
+                    {formatCurrency(metrics.profit)}
+                  </p>
+                  <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                    <span>Active View: {formatCurrency(metrics.commission)}</span>
+                  </div>
                 </div>
+                <TrendingUp className="w-8 h-8 text-purple-600" />
               </div>
-              <TrendingUp className="w-8 h-8 text-purple-600" />
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card className="metric-card">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Comissão
-                </p>
-                <p className="text-2xl font-bold text-orange-600">
-                  {formatCurrency(metrics.commission)}
-                </p>
-                <div className="flex items-center space-x-1 text-xs text-green-600">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>+10.1% vs. período anterior</span>
+          <Card className="metric-card">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Comissão (AV 10%)
+                  </p>
+                  <p className="text-2xl font-bold text-orange-600">
+                    {formatCurrency(metrics.commission)}
+                  </p>
+                  <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                    <span>Sobre receita total</span>
+                  </div>
                 </div>
+                <Award className="w-8 h-8 text-orange-600" />
               </div>
-              <Award className="w-8 h-8 text-orange-600" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Information Blocks */}
       <div className="grid gap-6 md:grid-cols-2">
@@ -1359,12 +1175,14 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     </Button>
                   </div>
 
-                  <div className="text-xs text-muted-foreground">
-                    Prazo:{' '}
-                    {format(new Date(project.deadline), 'dd/MM/yyyy', {
-                      locale: ptBR,
-                    })}
-                  </div>
+                  {project.deadline && (
+                    <div className="text-xs text-muted-foreground">
+                      Prazo:{' '}
+                      {format(new Date(project.deadline), 'dd/MM/yyyy', {
+                        locale: ptBR,
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -1453,14 +1271,16 @@ export default function TeamDetails({ teamId, onBack }: TeamDetailsProps) {
                     {formatPercentage(selectedProject.roi)}
                   </p>
                 </div>
-                <div className="p-4 bg-muted/30 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Prazo</p>
-                  <p className="text-lg font-bold">
-                    {format(new Date(selectedProject.deadline), 'dd/MM/yyyy', {
-                      locale: ptBR,
-                    })}
-                  </p>
-                </div>
+                {selectedProject.deadline && (
+                  <div className="p-4 bg-muted/30 rounded-lg">
+                    <p className="text-sm text-muted-foreground">Prazo</p>
+                    <p className="text-lg font-bold">
+                      {format(new Date(selectedProject.deadline), 'dd/MM/yyyy', {
+                        locale: ptBR,
+                      })}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Project Daily Data Table */}

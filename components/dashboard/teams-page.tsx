@@ -54,19 +54,17 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Search,
   Users,
   Crown,
   Mail,
-  Phone,
-  MapPin,
   Plus,
   MoreHorizontal,
   Edit,
   Trash,
   RefreshCw,
+  Globe,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import TeamDetails from './team-details';
@@ -148,8 +146,8 @@ function mapApiTeamToTeam(apiTeam: TeamResponse): Team {
       avatar: manager?.profilePhoto,
       position: formatRole(managerRole),
       email: String(manager?.email ?? ''),
-      phone: String(manager?.phone ?? ''),
-      location: String(manager?.address ?? ''),
+      phone: String(manager?.phone ?? '').trim() || '',
+      location: String(manager?.address ?? '').trim() || '',
     },
     members: members.map((m) => {
       const tooltip = m.tooltip ?? {};
@@ -182,6 +180,7 @@ const emptyForm: TeamCreatePayload & { tagsInput: string } = {
   tags: [],
   idManagerUser: 0,
   memberIds: [],
+  siteIds: [],
   tagsInput: '',
 };
 
@@ -205,11 +204,17 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
     emptyForm,
   );
   const [saving, setSaving] = useState(false);
+  const [availableSites, setAvailableSites] = useState<
+    Array<{ id: number; domain: string; name?: string }>
+  >([]);
 
   const loadTeams = useCallback(async (): Promise<Team[]> => {
     try {
       const list = await apiService.getTeams();
-      return list.map(mapApiTeamToTeam);
+      const mapped = list.map(mapApiTeamToTeam);
+      setTeams(mapped);
+      setFilteredTeams(mapped);
+      return mapped;
     } catch (error) {
       console.error('Erro ao carregar equipes:', error);
       toast.error('Falha ao carregar equipes', {
@@ -307,6 +312,22 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
     setSelectedTeamId(null);
   };
 
+  const loadSites = async () => {
+    try {
+      const sites = await apiService.getListSitesActiveView();
+      const list = Array.isArray(sites) ? sites : (sites as any)?.data ?? [];
+      setAvailableSites(
+        list.map((s: any) => ({
+          id: Number(s.id),
+          domain: String(s.domain ?? ''),
+          name: s.name || s.domain,
+        })),
+      );
+    } catch {
+      setAvailableSites([]);
+    }
+  };
+
   const openCreateDialog = async () => {
     setForm(emptyForm);
     setCreateDialogOpen(true);
@@ -319,16 +340,19 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
     } finally {
       usersFetchPromise = null;
     }
+    loadSites();
   };
 
   const openEditDialog = async (team: Team) => {
     setTeamToEdit(team);
+    const apiTeam = await apiService.getTeamById(team.id);
     setForm({
       name: team.name,
       description: team.description || '',
       tags: team.tags?.length ? team.tags : team.department ? [team.department] : [],
       idManagerUser: Number(team.manager.id) || 0,
       memberIds: team.members.map((m) => Number(m.id)).filter(Boolean),
+      siteIds: (apiTeam.sites ?? []).map((s) => s.id),
       tagsInput: (team.tags?.length ? team.tags : team.department ? [team.department] : []).join(', '),
     });
     setEditDialogOpen(true);
@@ -341,6 +365,7 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
     } finally {
       usersFetchPromise = null;
     }
+    loadSites();
   };
 
   const handleTagsInputChange = (value: string) => {
@@ -371,9 +396,11 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
         tags: form.tags?.length ? form.tags : undefined,
         idManagerUser: form.idManagerUser,
         memberIds: form.memberIds?.length ? form.memberIds : undefined,
+        siteIds: form.siteIds?.length ? form.siteIds : undefined,
       });
       toast.success('Equipe criada com sucesso');
       setCreateDialogOpen(false);
+      teamsFetchPromise = null;
       loadTeams();
     } catch (error) {
       console.error('Erro ao criar equipe:', error);
@@ -403,10 +430,12 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
         tags: form.tags?.length ? form.tags : undefined,
         idManagerUser: form.idManagerUser,
         memberIds: form.memberIds ?? [],
+        siteIds: form.siteIds ?? [],
       });
       toast.success('Equipe atualizada com sucesso');
       setEditDialogOpen(false);
       setTeamToEdit(null);
+      teamsFetchPromise = null;
       loadTeams();
     } catch (error) {
       console.error('Erro ao atualizar equipe:', error);
@@ -440,6 +469,17 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
       return {
         ...p,
         memberIds: has ? ids.filter((id) => id !== userId) : [...ids, userId],
+      };
+    });
+  };
+
+  const toggleSite = (siteId: number) => {
+    setForm((p) => {
+      const ids = p.siteIds ?? [];
+      const has = ids.includes(siteId);
+      return {
+        ...p,
+        siteIds: has ? ids.filter((id) => id !== siteId) : [...ids, siteId],
       };
     });
   };
@@ -686,22 +726,6 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                 </div>
               </div>
 
-              {(team.manager.location || team.manager.phone) && (
-                <div className="flex items-center justify-between pt-2 border-t border-muted/50">
-                  {team.manager.location && (
-                    <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-                      <MapPin className="h-3 w-3" />
-                      <span>{team.manager.location}</span>
-                    </div>
-                  )}
-                  {team.manager.phone && (
-                    <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-                      <Phone className="h-3 w-3" />
-                      <span>{team.manager.phone}</span>
-                    </div>
-                  )}
-                </div>
-              )}
             </CardContent>
           </Card>
         ))}
@@ -724,10 +748,7 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
 
       {/* Create Dialog */}
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent
-          className="max-w-md"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Nova Equipe</DialogTitle>
           </DialogHeader>
@@ -798,30 +819,68 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                   className="w-[var(--radix-popover-trigger-width)] p-0"
                   align="start"
                 >
-                  <ScrollArea className="h-48">
-                    <div className="p-2 space-y-2">
-                      {users
-                        .filter((u) => u.id !== form.idManagerUser)
-                        .map((u) => (
-                          <div
-                            key={u.id}
-                            className="flex items-center space-x-2 p-2 rounded hover:bg-muted"
+                  <div className="max-h-48 overflow-y-auto p-2 space-y-2">
+                    {users
+                      .filter((u) => u.id !== form.idManagerUser)
+                      .map((u) => (
+                        <div
+                          key={u.id}
+                          className="flex items-center space-x-2 p-2 rounded hover:bg-muted"
+                        >
+                          <Checkbox
+                            id={`member-${u.id}`}
+                            checked={form.memberIds?.includes(u.id) ?? false}
+                            onCheckedChange={() => toggleMember(u.id)}
+                          />
+                          <label
+                            htmlFor={`member-${u.id}`}
+                            className="text-sm cursor-pointer flex-1"
                           >
-                            <Checkbox
-                              id={`member-${u.id}`}
-                              checked={form.memberIds?.includes(u.id) ?? false}
-                              onCheckedChange={() => toggleMember(u.id)}
-                            />
-                            <label
-                              htmlFor={`member-${u.id}`}
-                              className="text-sm cursor-pointer flex-1"
-                            >
-                              {u.name || u.nome || `Usuário ${u.id}`}
-                            </label>
-                          </div>
-                        ))}
-                    </div>
-                  </ScrollArea>
+                            {u.name || u.nome || `Usuário ${u.id}`}
+                          </label>
+                        </div>
+                      ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="space-y-2">
+              <Label>
+                <Globe className="inline h-4 w-4 mr-1" />
+                Sites / Projetos
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-between">
+                    {form.siteIds?.length
+                      ? `${form.siteIds.length} site(s) selecionado(s)`
+                      : 'Selecionar sites'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-[var(--radix-popover-trigger-width)] p-0"
+                  align="start"
+                >
+                  <div className="max-h-48 overflow-y-auto p-2 space-y-2">
+                    {availableSites.map((site) => (
+                      <div
+                        key={site.id}
+                        className="flex items-center space-x-2 p-2 rounded hover:bg-muted"
+                      >
+                        <Checkbox
+                          id={`site-${site.id}`}
+                          checked={form.siteIds?.includes(site.id) ?? false}
+                          onCheckedChange={() => toggleSite(site.id)}
+                        />
+                        <label
+                          htmlFor={`site-${site.id}`}
+                          className="text-sm cursor-pointer flex-1"
+                        >
+                          {site.name || site.domain}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
                 </PopoverContent>
               </Popover>
             </div>
@@ -843,12 +902,14 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
       {/* Edit Dialog */}
       <Dialog
         open={editDialogOpen}
-        onOpenChange={(open) => !open && setTeamToEdit(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditDialogOpen(false);
+            setTeamToEdit(null);
+          }
+        }}
       >
-        <DialogContent
-          className="max-w-md"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Editar Equipe</DialogTitle>
           </DialogHeader>
@@ -919,30 +980,68 @@ export default function TeamsPage({ initialSelectedTeamId }: TeamsPageProps) {
                   className="w-[var(--radix-popover-trigger-width)] p-0"
                   align="start"
                 >
-                  <ScrollArea className="h-48">
-                    <div className="p-2 space-y-2">
-                      {users
-                        .filter((u) => u.id !== form.idManagerUser)
-                        .map((u) => (
-                          <div
-                            key={u.id}
-                            className="flex items-center space-x-2 p-2 rounded hover:bg-muted"
+                  <div className="max-h-48 overflow-y-auto p-2 space-y-2">
+                    {users
+                      .filter((u) => u.id !== form.idManagerUser)
+                      .map((u) => (
+                        <div
+                          key={u.id}
+                          className="flex items-center space-x-2 p-2 rounded hover:bg-muted"
+                        >
+                          <Checkbox
+                            id={`edit-member-${u.id}`}
+                            checked={form.memberIds?.includes(u.id) ?? false}
+                            onCheckedChange={() => toggleMember(u.id)}
+                          />
+                          <label
+                            htmlFor={`edit-member-${u.id}`}
+                            className="text-sm cursor-pointer flex-1"
                           >
-                            <Checkbox
-                              id={`edit-member-${u.id}`}
-                              checked={form.memberIds?.includes(u.id) ?? false}
-                              onCheckedChange={() => toggleMember(u.id)}
-                            />
-                            <label
-                              htmlFor={`edit-member-${u.id}`}
-                              className="text-sm cursor-pointer flex-1"
-                            >
-                              {u.name || u.nome || `Usuário ${u.id}`}
-                            </label>
-                          </div>
-                        ))}
-                    </div>
-                  </ScrollArea>
+                            {u.name || u.nome || `Usuário ${u.id}`}
+                          </label>
+                        </div>
+                      ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="space-y-2">
+              <Label>
+                <Globe className="inline h-4 w-4 mr-1" />
+                Sites / Projetos
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-between">
+                    {form.siteIds?.length
+                      ? `${form.siteIds.length} site(s) selecionado(s)`
+                      : 'Selecionar sites'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-[var(--radix-popover-trigger-width)] p-0"
+                  align="start"
+                >
+                  <div className="max-h-48 overflow-y-auto p-2 space-y-2">
+                    {availableSites.map((site) => (
+                      <div
+                        key={site.id}
+                        className="flex items-center space-x-2 p-2 rounded hover:bg-muted"
+                      >
+                        <Checkbox
+                          id={`edit-site-${site.id}`}
+                          checked={form.siteIds?.includes(site.id) ?? false}
+                          onCheckedChange={() => toggleSite(site.id)}
+                        />
+                        <label
+                          htmlFor={`edit-site-${site.id}`}
+                          className="text-sm cursor-pointer flex-1"
+                        >
+                          {site.name || site.domain}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
                 </PopoverContent>
               </Popover>
             </div>

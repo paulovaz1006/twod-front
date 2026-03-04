@@ -149,6 +149,7 @@ export interface TeamCreatePayload {
   tags?: string[];
   idManagerUser: number;
   memberIds?: number[];
+  siteIds?: number[];
 }
 
 export interface TeamResponse {
@@ -168,6 +169,14 @@ export interface TeamResponse {
     role?: string;
     profilePhoto?: string;
     profile?: { name?: string };
+    infoUsers?: Array<{
+      fullName?: string;
+      profilePhoto?: string;
+      whatsappNumber?: string;
+      address?: string;
+      city?: string;
+      state?: string;
+    }>;
   };
   members?: Array<{
     id: number;
@@ -178,6 +187,17 @@ export interface TeamResponse {
     phone?: string;
     profile?: { name?: string };
     tooltip?: { name?: string; role?: string };
+    infoUsers?: Array<{
+      fullName?: string;
+      profilePhoto?: string;
+      whatsappNumber?: string;
+    }>;
+  }>;
+  sites?: Array<{
+    id: number;
+    domain: string;
+    name?: string;
+    cover_photo?: string;
   }>;
   is_active?: boolean;
   isActive?: boolean;
@@ -185,6 +205,35 @@ export interface TeamResponse {
   createdAt?: string;
   updated_at?: string;
   updatedAt?: string;
+}
+
+export interface SiteResponse {
+  id: number;
+  domain: string;
+  name?: string;
+  cover_photo?: string;
+  status: string;
+  manager?: { id: number; email?: string };
+  revenue?: number;
+  investment?: number;
+  profit?: number;
+  commission?: number;
+  roi?: number;
+  price_rule?: string;
+  translation?: string;
+  language?: string;
+  one_press_login_url?: string;
+}
+
+export interface SiteCreatePayload {
+  domain: string;
+  name?: string;
+  cover_photo?: string;
+  status?: string;
+  idManagerUser?: number;
+  price_rule?: string;
+  translation?: string;
+  language?: string;
 }
 
 export interface PluginAuditItem {
@@ -1291,6 +1340,54 @@ class ApiService {
     });
 
     return this.handleResponse(response);
+  }
+
+  async getSites(): Promise<SiteResponse[]> {
+    const url = `${this.baseURL}/sites?includeTranslation=true`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+    const data: any = await this.handleResponse(response);
+    return Array.isArray(data) ? data : (data?.data ?? data?.sites ?? []);
+  }
+
+  async getSiteById(id: string | number): Promise<SiteResponse> {
+    const url = `${this.baseURL}/sites/${id}`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse(response);
+  }
+
+  async createSite(payload: SiteCreatePayload): Promise<SiteResponse> {
+    const url = `${this.baseURL}/sites`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse(response);
+  }
+
+  async updateSite(id: string | number, payload: Partial<SiteCreatePayload>): Promise<SiteResponse> {
+    const url = `${this.baseURL}/sites/${id}`;
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return this.handleResponse(response);
+  }
+
+  async deleteSite(id: string | number): Promise<void> {
+    const url = `${this.baseURL}/sites/${id}`;
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(true),
+    });
+    await this.handleResponse(response);
   }
 
   async getPluginsAudit(): Promise<PluginsAuditResponse> {

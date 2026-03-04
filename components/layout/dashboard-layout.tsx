@@ -13,9 +13,6 @@ import TeamsPage from '@/components/dashboard/teams-page';
 import UsersPage from '@/components/dashboard/users-page';
 import TicketsPage from '@/components/dashboard/tickets-page';
 import CreativePage from '@/components/dashboard/creative-page';
-import GenerateTextPage from '@/components/dashboard/generate-text-page';
-import EncurtadorPage from '@/components/dashboard/encurtador-page';
-import ElevenlabsPage from '@/components/dashboard/elevenlabs-page';
 import FinanceiroPage from '@/components/dashboard/financeiro-page';
 import ResumoOperacaoPage from '@/components/dashboard/resumo-operacao-page';
 import ResumoInvestimentosPage from '@/components/dashboard/resumo-investimentos-page';
@@ -40,9 +37,6 @@ export type DashboardPage =
   | 'reports'
   | 'tickets'
   | 'creative'
-  | 'encurtador'
-  | 'elevenlabs'
-  | 'monitor'
   | 'financeiro'
   | 'resumo-operacao'
   | 'resumo-investimentos'
@@ -59,10 +53,6 @@ export type DashboardPage =
   | 'network_users'
   | 'network_register_user'
   | 'tools_creative'
-  | 'tools_creative_generate_text'
-  | 'tools_shorter'
-  | 'tools_elevenlabs'
-  | 'tools_monitor'
   | 'finances_finance'
   | 'finances_operation_resume'
   | 'finances_investment_resume'
@@ -84,9 +74,6 @@ const VALID_PAGES: DashboardPage[] = [
   'reports',
   'tickets',
   'creative',
-  'encurtador',
-  'elevenlabs',
-  'monitor',
   'financeiro',
   'resumo-operacao',
   'resumo-investimentos',
@@ -103,10 +90,6 @@ const VALID_PAGES: DashboardPage[] = [
   'network_users',
   'network_register_user',
   'tools_creative',
-  'tools_creative_generate_text',
-  'tools_shorter',
-  'tools_elevenlabs',
-  'tools_monitor',
   'finances_finance',
   'finances_operation_resume',
   'finances_investment_resume',
@@ -169,19 +152,6 @@ export default function DashboardLayout() {
         return <TicketsPage />;
       case 'tools_creative':
         return <CreativePage />;
-      case 'tools_creative_generate_text':
-        return <GenerateTextPage />;
-      case 'tools_shorter':
-        return <EncurtadorPage />;
-      case 'tools_elevenlabs':
-        return <ElevenlabsPage />;
-      case 'tools_monitor':
-        return (
-          <PlaceholderPage
-            title="Monitor"
-            description="Monitoramento de sistemas"
-          />
-        );
       case 'finances_finance':
         return <FinanceiroPage />;
       case 'finances_operation_resume':
