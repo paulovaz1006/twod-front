@@ -723,7 +723,7 @@ class ApiService {
       query.set('month', month.toString());
     }
 
-    const url = `${this.baseURL}/finance/expenses?${query.toString()}`;
+    const url = `${this.baseURL}/finance/expenses-month?${query.toString()}`;
 
     try {
       const response = await fetch(url, {

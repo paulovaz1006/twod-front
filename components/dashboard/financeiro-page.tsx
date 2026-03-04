@@ -435,17 +435,26 @@ export default function FinanceiroPage() {
     }
   };
 
-  const handleExpenseAction = (action: string, expenseId: string) => {
+  const handleExpenseAction = async (action: string, expenseId: string) => {
     switch (action) {
       case 'remove':
-        fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/finance/expenses/${expenseId}`, {
-          method: 'DELETE',
-          headers: {
-            'authorization': `Bearer ${localStorage.getItem('access_token')}`,
-          },
-        }).then(() => {
+        try {
+          await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/finance/expenses/${expenseId}`, {
+            method: 'DELETE',
+            headers: {
+              'authorization': `Bearer ${localStorage.getItem('access_token')}`,
+            },
+          });
+          
+          // Recarregar gastos após remoção
+          const [year, month] = selectedMonth.split('-').map(Number);
+          const updatedExpenses = await apiService.getFinanceExpenses(month);
+          setExpensesData(updatedExpenses || {});
+          
           toast.success('Gasto removido com sucesso');
-        }).catch(() => toast.error('Erro ao remover gasto'));
+        } catch (error) {
+          toast.error('Erro ao remover gasto');
+        }
         break;
       case 'edit':
         // Implementar edição (PUT)
@@ -521,19 +530,20 @@ export default function FinanceiroPage() {
     return [];
   };
 
-  const getTotalExpensesByType = (type: FinanceExpense['type']) => {
+  const getTotalExpensesByType = (type: string) => {
     return getExpensesByType(type)
-      .filter((g) => g.status === 'active')
-      .reduce((total, g) => total + g.amount, 0);
+      .reduce((total, g) => total + (g.amount || 0), 0);
   };
 
   // Usar valores do endpoint getFinanceDashboardValues
   const totalRevenueFromManagers = dashboardValues?.total_revenue ?? 0;
   const totalInvestmentFromManagers = dashboardValues?.total_investment ?? 0;
   const totalComissionsFromManagers = dashboardValues?.total_commission ?? 0;
-  const totalFixedExpenses = dashboardValues?.fixed_expenses ?? 0;
-  const totalPayrollExpenses = dashboardValues?.employee_expenses ?? 0;
-  const totalExtraExpenses = dashboardValues?.extra_expenses ?? 0;
+  
+  // Calcular totais de gastos a partir dos dados dos gastos agrupados
+  const totalFixedExpenses = getTotalExpensesByType('Fixed Expenses');
+  const totalPayrollExpenses = getTotalExpensesByType('Employee Expenses');
+  const totalExtraExpenses = getTotalExpensesByType('Extra Expenses');
   const netProfit = dashboardValues?.net_profit ?? 0;
   const roiEmpresa = dashboardValues?.roi_percentage ?? 0;
 
@@ -1104,20 +1114,6 @@ export default function FinanceiroPage() {
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-medium text-sm">{expense.title}</h4>
                     <div className="flex items-center space-x-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          handleExpenseAction('toggle-status', expense.id)
-                        }
-                        className="h-6 w-6 p-0"
-                      >
-                        {expense.status === 'active' ? (
-                          <EyeOff className="w-3 h-3" />
-                        ) : (
-                          <Eye className="w-3 h-3" />
-                        )}
-                      </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
@@ -1151,14 +1147,14 @@ export default function FinanceiroPage() {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground mb-2">
-                    {expense.note}
+                    {expense.note || `Referência: ${new Date(expense.reference_month).toLocaleDateString('pt-BR', { year: 'numeric', month: 'long' })}`}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-green-600">
                       {formatCurrency(expense.amount)}
                     </span>
-                    <Badge className={getStatusColor(expense.status)}>
-                      {getStatusLabel(expense.status)}
+                    <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                      Ativo
                     </Badge>
                   </div>
                 </div>
@@ -1187,20 +1183,6 @@ export default function FinanceiroPage() {
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-medium text-sm">{expense.title}</h4>
                     <div className="flex items-center space-x-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          handleExpenseAction('toggle-status', expense.id)
-                        }
-                        className="h-6 w-6 p-0"
-                      >
-                        {expense.status === 'active' ? (
-                          <EyeOff className="w-3 h-3" />
-                        ) : (
-                          <Eye className="w-3 h-3" />
-                        )}
-                      </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
@@ -1234,14 +1216,14 @@ export default function FinanceiroPage() {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground mb-2">
-                    {expense.note}
+                    {expense.note || `Referência: ${new Date(expense.reference_month).toLocaleDateString('pt-BR', { year: 'numeric', month: 'long' })}`}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-blue-600">
                       {formatCurrency(expense.amount)}
                     </span>
-                    <Badge className={getStatusColor(expense.status)}>
-                      {getStatusLabel(expense.status)}
+                    <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                      Ativo
                     </Badge>
                   </div>
                 </div>
@@ -1270,20 +1252,6 @@ export default function FinanceiroPage() {
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-medium text-sm">{expense.title}</h4>
                     <div className="flex items-center space-x-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          handleExpenseAction('toggle-status', expense.id)
-                        }
-                        className="h-6 w-6 p-0"
-                      >
-                        {expense.status === 'active' ? (
-                          <EyeOff className="w-3 h-3" />
-                        ) : (
-                          <Eye className="w-3 h-3" />
-                        )}
-                      </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
@@ -1317,14 +1285,14 @@ export default function FinanceiroPage() {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground mb-2">
-                    {expense.note}
+                    {expense.note || `Referência: ${new Date(expense.reference_month).toLocaleDateString('pt-BR', { year: 'numeric', month: 'long' })}`}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-purple-600">
                       {formatCurrency(expense.amount)}
                     </span>
-                    <Badge className={getStatusColor(expense.status)}>
-                      {getStatusLabel(expense.status)}
+                    <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                      Ativo
                     </Badge>
                   </div>
                 </div>
