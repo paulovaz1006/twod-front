@@ -73,9 +73,13 @@ export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
   const compareChart = charts.find(
     (chart) => chart.key === 'comparativo_sites_faturamento'
   );
+  const lucroChart = charts.find(
+    (chart) => chart.key === 'comparativo_sites_lucro'
+  );
 
   const roiData = buildChartData(roiChart);
   const compareData = buildChartData(compareChart);
+  const lucroData = buildChartData(lucroChart);
 
   const colors = ['#3b82f6', '#06b6d4', '#8b5cf6', '#f59e0b', '#ef4444'];
 
@@ -98,87 +102,124 @@ export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
 
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="daily" className="space-y-4">
+      <Tabs defaultValue="roi" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="daily">Performance das campanhas</TabsTrigger>
-          {/* <TabsTrigger value="channel">Por Canal</TabsTrigger> */}
-          {/* <TabsTrigger value="client">Por Cliente</TabsTrigger> */}
+          <TabsTrigger value="roi">Histórico de ROI</TabsTrigger>
+          <TabsTrigger value="receita">Receita e Investimento</TabsTrigger>
+          <TabsTrigger value="lucro">Lucro</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="daily" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Histórico de ROI</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={roiData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 12 }}
-                      interval={0}
-                      angle={-90}
-                      textAnchor="end"
-                      height={80}
-                      tickFormatter={formatLabelDate}
+        <TabsContent value="roi" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Histórico de ROI</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={350}>
+                <AreaChart data={roiData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 12 }}
+                    interval={0}
+                    angle={-90}
+                    textAnchor="end"
+                    height={80}
+                    tickFormatter={formatLabelDate}
+                  />
+                  <YAxis tick={{ fontSize: 12 }} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend />
+                  {(roiChart?.series ?? []).map((serie, index) => (
+                    <Area
+                      key={serie.name}
+                      type="monotone"
+                      dataKey={serie.name}
+                      stackId="1"
+                      stroke={colors[index % colors.length]}
+                      fill={colors[index % colors.length]}
+                      fillOpacity={0.6}
+                      name={serie.name}
                     />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend />
-                    {(roiChart?.series ?? []).map((serie, index) => (
-                      <Area
-                        key={serie.name}
-                        type="monotone"
-                        dataKey={serie.name}
-                        stackId="1"
-                        stroke={colors[index % colors.length]}
-                        fill={colors[index % colors.length]}
-                        fillOpacity={0.6}
-                        name={serie.name}
-                      />
-                    ))}
-                  </AreaChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
+                  ))}
+                </AreaChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Comparativos dos sites em receita dolar</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={compareData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 12 }}
-                      interval={0}
-                      angle={-90}
-                      textAnchor="end"
-                      height={80}
-                      tickFormatter={formatLabelDate}
+        <TabsContent value="receita" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Comparativos dos sites em receita e investimento</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={350}>
+                <LineChart data={compareData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 12 }}
+                    interval={0}
+                    angle={-90}
+                    textAnchor="end"
+                    height={80}
+                    tickFormatter={formatLabelDate}
+                  />
+                  <YAxis tick={{ fontSize: 12 }} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend />
+                  {(compareChart?.series ?? []).map((serie, index) => (
+                    <Line
+                      key={serie.name}
+                      type="monotone"
+                      dataKey={serie.name}
+                      stroke={colors[index % colors.length]}
+                      strokeWidth={2}
+                      name={serie.name}
                     />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend />
-                    {(compareChart?.series ?? []).map((serie, index) => (
-                      <Line
-                        key={serie.name}
-                        type="monotone"
-                        dataKey={serie.name}
-                        stroke={colors[index % colors.length]}
-                        strokeWidth={2}
-                        name={serie.name}
-                      />
-                    ))}
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="lucro" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Comparativo dos sites em lucro</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={350}>
+                <LineChart data={lucroData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 12 }}
+                    interval={0}
+                    angle={-90}
+                    textAnchor="end"
+                    height={80}
+                    tickFormatter={formatLabelDate}
+                  />
+                  <YAxis tick={{ fontSize: 12 }} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend />
+                  {(lucroChart?.series ?? []).map((serie, index) => (
+                    <Line
+                      key={serie.name}
+                      type="monotone"
+                      dataKey={serie.name}
+                      stroke={colors[index % colors.length]}
+                      strokeWidth={2}
+                      name={serie.name}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* <TabsContent value="channel" className="space-y-4">

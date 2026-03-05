@@ -268,6 +268,7 @@ let roi =
     setActiveDateRange(nextDateRange);
     const nextFilters = { ...filters, dateRange: nextDateRange };
 
+    setLoading(true);
     try {
       const [cards, charts, table] = await Promise.all([
         fetchCardsData(nextFilters),
@@ -283,12 +284,30 @@ let roi =
       setFilteredTableData(applyTableFilters(table, nextFilters));
     } catch (error) {
       console.error('Erro ao aplicar filtros do dashboard:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
   if (loading) {
     return (
       <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+            <p className="text-muted-foreground">
+              Visão geral das suas campanhas de marketing digital
+            </p>
+          </div>
+        </div>
+
+        <DashboardFilters
+          data={cardsData}
+          sites={allSites}
+          onFilterChange={handleFilterChange}
+          propsChannel={selectedChannel}
+        />
+
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Card key={i}>
@@ -321,6 +340,14 @@ let roi =
             </CardContent>
           </Card>
         </div>
+        <Card>
+          <CardHeader>
+            <div className="h-6 bg-muted rounded loading-skeleton w-40" />
+          </CardHeader>
+          <CardContent>
+            <div className="h-64 bg-muted rounded loading-skeleton" />
+          </CardContent>
+        </Card>
       </div>
     );
   }

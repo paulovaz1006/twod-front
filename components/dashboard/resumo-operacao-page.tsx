@@ -169,6 +169,7 @@ export default function ResumoOperacaoPage() {
 
         const dailyMap = dailyClosing.reduce((acc: any, item: any) => {
           const key = item.date_reference;
+
           if (!acc[key]) {
             acc[key] = {
               date: key,
@@ -186,18 +187,32 @@ export default function ResumoOperacaoPage() {
           }
 
           acc[key].receita += Number(item.total_revenue || 0);
-          acc[key].activeView += Number(item.total_active_view || 0);
           acc[key].investimento += Number(item.total_investment || 0);
           acc[key].comissoes += Number(item.total_commission || 0);
-          acc[key].lucroLiquido += Number(item.total_profit || 0);
+          // acc[key].andhy += Number(item.total_andhy || 0);
 
           return acc;
         }, {});
 
+        // calcular activeView e lucro depois
+        Object.values(dailyMap).forEach((row: any) => {
+          row.activeView = row.receita * 0.1;
+
+          row.lucroLiquido =
+            row.receita -
+            row.investimento -
+            row.activeView;
+
+          row.roi =
+            row.investimento > 0
+              ? (row.lucroLiquido / row.investimento) * 100
+              : 0;
+        });
+
         const consolidatedDailyData = Object.values(dailyMap).map((row: any) => ({
           ...row,
           roi: row.investimento > 0 ? (row.lucroLiquido / row.investimento) * 100 : 0,
-          acumulado: row.lucroLiquido,
+          // acumulado: row.lucroLiquido,
         })) as DailyData[];
 
         const userMap = dailyClosing.reduce((acc: any, item: any) => {
@@ -630,7 +645,7 @@ export default function ResumoOperacaoPage() {
                       {getSortIcon('comissoes' as keyof DailyData)}
                     </div>
                   </TableHead>
-                  <TableHead
+                  {/* <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('andhy')}
                   >
@@ -638,7 +653,7 @@ export default function ResumoOperacaoPage() {
                       <span>Andhy</span>
                       {getSortIcon('andhy' as keyof DailyData)}
                     </div>
-                  </TableHead>
+                  </TableHead> */}
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('lucroLiquido')}
@@ -657,7 +672,7 @@ export default function ResumoOperacaoPage() {
                       {getSortIcon('roi' as keyof DailyData)}
                     </div>
                   </TableHead>
-                  <TableHead
+                  {/* <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('variacao')}
                   >
@@ -665,8 +680,8 @@ export default function ResumoOperacaoPage() {
                       <span>Variação</span>
                       {getSortIcon('variacao' as keyof DailyData)}
                     </div>
-                  </TableHead>
-                  <TableHead
+                  </TableHead> */}
+                  {/* <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('acumulado')}
                   >
@@ -674,7 +689,7 @@ export default function ResumoOperacaoPage() {
                       <span>Acumulado</span>
                       {getSortIcon('acumulado' as keyof DailyData)}
                     </div>
-                  </TableHead>
+                  </TableHead> */}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -696,16 +711,16 @@ export default function ResumoOperacaoPage() {
                     <TableCell className="text-orange-600 font-medium">
                       {formatCurrency(row.comissoes)}
                     </TableCell>
-                    <TableCell className="text-teal-600 font-medium">
+                    {/* <TableCell className="text-teal-600 font-medium">
                       {formatCurrency(row.andhy)}
-                    </TableCell>
+                    </TableCell> */}
                     <TableCell className="text-purple-600 font-medium">
                       {formatCurrency(row.lucroLiquido)}
                     </TableCell>
                     <TableCell className="font-medium">
                       {formatPercentage(row.roi)}
                     </TableCell>
-                    <TableCell
+                    {/* <TableCell
                       className={`font-medium ${getVariationColor(
                         row.variacao
                       )}`}
@@ -717,10 +732,10 @@ export default function ResumoOperacaoPage() {
                           {row.variacao.toFixed(1)}%
                         </span>
                       </div>
-                    </TableCell>
-                    <TableCell className="text-indigo-600 font-medium">
+                    </TableCell> */}
+                    {/* <TableCell className="text-indigo-600 font-medium">
                       {formatCurrency(row.acumulado)}
-                    </TableCell>
+                    </TableCell> */}
                   </TableRow>
                 ))}
               </TableBody>
