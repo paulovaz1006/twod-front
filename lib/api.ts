@@ -566,7 +566,7 @@ class ApiService {
     return this.handleResponse<any[]>(response);
   }
 
-  async getDashboardCharts(dateRange?: any, sites?: string[]): Promise<any[]> {
+  async getDashboardCharts(dateRange?: any, sites?: string[]): Promise<any> {
     const from = dateRange?.from
       ? format(dateRange.from, 'yyyy-MM-dd')
       : undefined;
@@ -585,7 +585,8 @@ class ApiService {
       headers: this.getHeaders(),
     });
 
-    return this.handleResponse<any[]>(response);
+    // O retorno agora é um objeto, não array
+    return this.handleResponse<any>(response);
   }
 
   async getDashboardTable(dateRange?: any, sites?: string[]): Promise<any[]> {

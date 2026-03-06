@@ -27,7 +27,7 @@ interface PerformanceChartsProps {
 
 interface DashboardChartSeries {
   name: string;
-  data: number[];
+  data: any;
 }
 
 interface DashboardChart {
@@ -39,29 +39,75 @@ interface DashboardChart {
 }
 
 const buildChartData = (chart?: DashboardChart) => {
-  if (!chart) {
-    return [] as Array<Record<string, number | string>>;
+  if (!chart) return [];
+
+  if (Array.isArray(chart.series) && chart.series.length > 0 && chart.series[0].date) {
+    const sites = Array.from(new Set(chart.series.map(s => s.name)));
+
+    return chart.labels.map(label => {
+      const row: Record<string, number | string> = { label };
+
+      sites.forEach(site => {
+        const serie = chart.series.find(s => s.name === site && s.date === label);
+        row[site] = serie ? serie.data : 0;
+      });
+
+      return row;
+    });
   }
 
   return chart.labels.map((label, index) => {
     const row: Record<string, number | string> = { label };
+
     chart.series.forEach((serie) => {
-      row[serie.name] = serie.data[index] ?? 0;
+      row[serie.name] = Array.isArray(serie.data)
+        ? serie.data[index] ?? 0
+        : serie.data ?? 0;
     });
+
     return row;
   });
 };
 
+
+
+// 🆕 NOVA FUNÇÃO PARA O GRAFICO DE RECEITA/INVESTIMENTO
+const buildCompareChartData = (chart?: DashboardChart) => {
+  if (!chart) return [];
+
+  const data: Record<string, any> = {};
+
+  chart.series.forEach((serie: any) => {
+    const label = serie.date;
+
+    if (!data[label]) {
+      data[label] = {
+        label,
+        revenue: 0,
+        investment: 0,
+      };
+    }
+
+    data[label].revenue += serie.data?.revenue ?? 0;
+    data[label].investment += serie.data?.investment ?? 0;
+  });
+
+  return Object.values(data);
+};
+
+
+
+
+
 const formatLabelDate = (value: string) => {
-  if (!value) {
-    return '';
-  }
+  if (!value) return '';
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return value;
   }
 
   const date = new Date(`${value}T12:00:00`);
+
   return date.toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -69,17 +115,25 @@ const formatLabelDate = (value: string) => {
 };
 
 export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
+
   const roiChart = charts.find((chart) => chart.key === 'roi_historico');
+
   const compareChart = charts.find(
-    (chart) => chart.key === 'comparativo_sites_faturamento'
+    (chart) => chart.key === 'comparativo_sites_investimento_x_receita'
   );
+
   const lucroChart = charts.find(
     (chart) => chart.key === 'comparativo_sites_lucro'
   );
 
+
   const roiData = buildChartData(roiChart);
-  const compareData = buildChartData(compareChart);
+
+  // 🆕 usando função nova
+  const compareData = buildCompareChartData(compareChart);
+
   const lucroData = buildChartData(lucroChart);
+
 
   const colors = ['#3b82f6', '#06b6d4', '#8b5cf6', '#f59e0b', '#ef4444'];
 
@@ -90,19 +144,20 @@ export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
           <p className="font-medium">{label}</p>
           {payload.map((entry: any, index: number) => (
             <p key={index} style={{ color: entry.color }}>
-              {entry.name}:{' '}
-              {formatNumber(entry.value)}
+              {entry.name}: {formatNumber(entry.value)}
             </p>
           ))}
         </div>
       );
     }
+
     return null;
   };
 
   return (
     <div className="space-y-6">
       <Tabs defaultValue="roi" className="space-y-4">
+
         <TabsList>
           <TabsTrigger value="roi">Histórico de ROI</TabsTrigger>
           <TabsTrigger value="receita">Receita e Investimento</TabsTrigger>
@@ -114,10 +169,13 @@ export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
             <CardHeader>
               <CardTitle>Histórico de ROI</CardTitle>
             </CardHeader>
+
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
                 <AreaChart data={roiData}>
+
                   <CartesianGrid strokeDasharray="3 3" />
+
                   <XAxis
                     dataKey="label"
                     tick={{ fontSize: 12 }}
@@ -127,36 +185,49 @@ export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
                     height={80}
                     tickFormatter={formatLabelDate}
                   />
+
                   <YAxis tick={{ fontSize: 12 }} />
+
                   <Tooltip content={<CustomTooltip />} />
+
                   <Legend />
-                  {(roiChart?.series ?? []).map((serie, index) => (
-                    <Area
-                      key={serie.name}
-                      type="monotone"
-                      dataKey={serie.name}
-                      stackId="1"
-                      stroke={colors[index % colors.length]}
-                      fill={colors[index % colors.length]}
-                      fillOpacity={0.6}
-                      name={serie.name}
-                    />
-                  ))}
+
+                  {roiChart &&
+                    Array.from(new Set(roiChart.series.map(s => s.name))).map((site, index) => (
+                      <Area
+                        key={site}
+                        type="monotone"
+                        dataKey={site}
+                        stackId="1"
+                        stroke={colors[index % colors.length]}
+                        fill={colors[index % colors.length]}
+                        fillOpacity={0.6}
+                        name={site}
+                      />
+                    ))}
+
                 </AreaChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
         </TabsContent>
 
+
+
         <TabsContent value="receita" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Comparativos dos sites em receita e investimento</CardTitle>
+              <CardTitle>
+                Comparativos dos sites em receita e investimento
+              </CardTitle>
             </CardHeader>
+
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
-                <LineChart data={compareData}>
+                <BarChart data={compareData}>
+
                   <CartesianGrid strokeDasharray="3 3" />
+
                   <XAxis
                     dataKey="label"
                     tick={{ fontSize: 12 }}
@@ -166,34 +237,37 @@ export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
                     height={80}
                     tickFormatter={formatLabelDate}
                   />
+
                   <YAxis tick={{ fontSize: 12 }} />
+
                   <Tooltip content={<CustomTooltip />} />
+
                   <Legend />
-                  {(compareChart?.series ?? []).map((serie, index) => (
-                    <Line
-                      key={serie.name}
-                      type="monotone"
-                      dataKey={serie.name}
-                      stroke={colors[index % colors.length]}
-                      strokeWidth={2}
-                      name={serie.name}
-                    />
-                  ))}
-                </LineChart>
+
+                  <Bar dataKey="revenue" name="Receita" fill="#22c55e" />
+
+                  <Bar dataKey="investment" name="Investimento" fill="#ef4444" />
+
+                </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
         </TabsContent>
+
+
 
         <TabsContent value="lucro" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>Comparativo dos sites em lucro</CardTitle>
             </CardHeader>
+
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
                 <LineChart data={lucroData}>
+
                   <CartesianGrid strokeDasharray="3 3" />
+
                   <XAxis
                     dataKey="label"
                     tick={{ fontSize: 12 }}
@@ -203,117 +277,31 @@ export default function PerformanceCharts({ charts }: PerformanceChartsProps) {
                     height={80}
                     tickFormatter={formatLabelDate}
                   />
+
                   <YAxis tick={{ fontSize: 12 }} />
+
                   <Tooltip content={<CustomTooltip />} />
+
                   <Legend />
-                  {(lucroChart?.series ?? []).map((serie, index) => (
-                    <Line
-                      key={serie.name}
-                      type="monotone"
-                      dataKey={serie.name}
-                      stroke={colors[index % colors.length]}
-                      strokeWidth={2}
-                      name={serie.name}
-                    />
-                  ))}
+
+                  {lucroChart &&
+                    Array.from(new Set(lucroChart.series.map(s => s.name))).map((site, index) => (
+                      <Line
+                        key={site}
+                        type="monotone"
+                        dataKey={site}
+                        stroke={colors[index % colors.length]}
+                        strokeWidth={2}
+                        name={site}
+                      />
+                    ))}
+
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* <TabsContent value="channel" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Performance por Canal</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={channelData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend />
-                    <Bar
-                      dataKey="impressions"
-                      fill="#3b82f6"
-                      name="Impressões"
-                    />
-                    <Bar dataKey="clicks" fill="#06b6d4" name="Cliques" />
-                    <Bar
-                      dataKey="conversions"
-                      fill="#8b5cf6"
-                      name="Conversões"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Distribuição de Custo por Canal</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={channelData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) =>
-                        `${name} ${(percent * 100).toFixed(0)}%`
-                      }
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="cost"
-                    >
-                      {channelData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={colors[index % colors.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) => formatCurrency(Number(value))}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="client" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Performance por Cliente</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={400}>
-                <BarChart data={clientData} layout="horizontal">
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" tick={{ fontSize: 12 }} />
-                  <YAxis
-                    dataKey="name"
-                    type="category"
-                    width={100}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend />
-                  <Bar dataKey="impressions" fill="#3b82f6" name="Impressões" />
-                  <Bar dataKey="clicks" fill="#06b6d4" name="Cliques" />
-                  <Bar dataKey="conversions" fill="#8b5cf6" name="Conversões" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </TabsContent> */}
       </Tabs>
     </div>
   );

@@ -180,10 +180,15 @@ let roi =
   const fetchChartsData = async (filters?: any): Promise<DashboardChart[]> => {
     const sitesToUse =
       filters?.sites && filters.sites.length > 0 ? filters.sites : allSites;
-    return (await apiService.getDashboardCharts(
+    const chartsRaw = await apiService.getDashboardCharts(
       filters?.dateRange,
       sitesToUse
-    )) as DashboardChart[];
+    );
+    // Novo formato: objeto com chaves para cada gráfico
+    if (chartsRaw && typeof chartsRaw === 'object' && !Array.isArray(chartsRaw)) {
+      return Object.values(chartsRaw) as DashboardChart[];
+    }
+    return chartsRaw as DashboardChart[];
   };
 
   const fetchTableData = async (filters?: any): Promise<DashboardTableRow[]> => {
