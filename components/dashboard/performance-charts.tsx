@@ -27,6 +27,7 @@ interface PerformanceChartsProps {
 
 interface DashboardChartSeries {
   name: string;
+  date?: string;
   data: any;
 }
 
