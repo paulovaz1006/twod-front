@@ -443,7 +443,6 @@ let roi =
           </div>
         </CardContent>
       </Card>
-      
     </div>
   );
 }
