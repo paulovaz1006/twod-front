@@ -22,7 +22,8 @@ export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const { login, isLoading } = useAuth();
+  const { login, isLoading, loginGoogle } = useAuth();
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,6 +41,25 @@ export default function LoginForm() {
         description: 'Verifique suas credenciais e tente novamente',
       });
     } else {
+      toast.success('Login realizado com sucesso!', {
+        description: 'Bem-vindo ao dashboard',
+      });
+    }
+  };
+
+  const loginWithGoogle = async () => {
+    setError('');
+
+    const success = await loginGoogle();
+
+    if (!apiBaseUrl) {
+      toast.error('Configuração inválida', {
+        description: 'NEXT_PUBLIC_API_BASE_URL não está definida.',
+      });
+      return;
+    }
+
+    if (success) {
       toast.success('Login realizado com sucesso!', {
         description: 'Bem-vindo ao dashboard',
       });
@@ -105,18 +125,56 @@ export default function LoginForm() {
             </div>
           </CardContent>
 
-          <CardFooter>
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Entrando...
-                </>
-              ) : (
-                'Entrar'
-              )}
-            </Button>
-          </CardFooter>
+       <CardFooter className="flex flex-col gap-3">
+        <Button type="submit" className="w-full" disabled={isLoading}>
+          {isLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Entrando...
+            </>
+          ) : (
+            'Entrar'
+          )}
+        </Button>
+
+        <div className="flex items-center w-full">
+          <div className="flex-1 h-px bg-border"></div>
+          <span className="px-3 text-xs text-muted-foreground">ou</span>
+          <div className="flex-1 h-px bg-border"></div>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full mt-3 flex items-center gap-2"
+          onClick={loginWithGoogle}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 48 48"
+            className="w-5 h-5"
+          >
+            <path
+              fill="#FFC107"
+              d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C34.1 6.5 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"
+            />
+            <path
+              fill="#FF3D00"
+              d="M6.3 14.7l6.6 4.8C14.7 16 19 12 24 12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C34.1 6.5 29.3 4 24 4c-7.7 0-14.3 4.3-17.7 10.7z"
+            />
+            <path
+              fill="#4CAF50"
+              d="M24 44c5.2 0 10-2 13.6-5.3l-6.3-5.2C29.2 35.3 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.6 5.1C9.6 39.5 16.3 44 24 44z"
+            />
+            <path
+              fill="#1976D2"
+              d="M43.6 20.5H42V20H24v8h11.3c-1.1 3-3.3 5.4-6 6.9l6.3 5.2C39.9 36.5 44 30.7 44 24c0-1.3-.1-2.3-.4-3.5z"
+            />
+          </svg>
+
+          Continuar com Google
+        </Button>
+      </CardFooter>
         </form>
       </Card>
     </div>

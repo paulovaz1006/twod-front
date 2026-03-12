@@ -73,7 +73,7 @@ export default function Sidebar({
   mobileMenuOpen,
   onMobileMenuClose,
 }: SidebarProps) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const [menuPanel, setMenuPanel] = useState<MenuItem[]>([]);
   const [featureFlags, setFeatureFlags] = useState({});
@@ -188,12 +188,52 @@ export default function Sidebar({
     return featureFlags[id as keyof typeof featureFlags] ?? false;
   };
 
+  const ensureProfileForMenu = async () => {
+    const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+    const userId = Number(storedUser?.id || user?.id);
+    if (!Number.isFinite(userId)) {
+      return;
+    }
+
+    const profileName =
+      storedUser?.profile?.profile?.name ||
+      storedUser?.role ||
+      user?.profile?.profile ||
+      user?.role;
+    
+    const profileResponse =
+      profileName === 'investor'
+        ? await apiService.getProfileInvestor()
+        : await apiService.getUserProfile(userId);
+
+    const userProfile = Array.isArray(profileResponse)
+      ? profileResponse[0]
+      : profileResponse;
+
+    if (!userProfile) {
+      return;
+    }
+
+    const nextPermissions = userProfile?.permissions || {};
+    const nextUser = {
+      ...storedUser,
+      id: String(userId),
+      name: storedUser?.name || userProfile?.name || '',
+      email: storedUser?.email || userProfile?.email || '',
+      profile: userProfile,
+    };
+
+    localStorage.setItem('user', JSON.stringify(nextUser));
+    localStorage.setItem('permissions', JSON.stringify(nextPermissions));
+  };
+
   const createMenu = () => {
     let mainMenu = new Set<MenuItem>();
     const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
     const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
-    const profileName = userInfo['profile']['profile']['name'] || null;
-    const existModules = permissions?.modules || permissions?.permissions.modules;
+    const profileName = userInfo?.profile?.profile?.name ?? null;
+    const existModules =
+      permissions?.modules || permissions?.permissions?.modules;
     if (existModules) {
       for (const [key] of Object.entries(existModules)) {
         for (let i = 0; i < mainMenuItems.length; i++) {
@@ -202,6 +242,10 @@ export default function Sidebar({
           const existPermission = splitCurrId[0] === key;
 
           if (existPermission) {
+            if (profileName === 'manager' && curr.id === 'finances') {
+              continue;
+            }
+
             if (curr.children?.length) {
               if (profileName !== 'admin' && curr.id === 'investor') {
                 continue;
@@ -237,7 +281,15 @@ export default function Sidebar({
         }
       }
     }
-    if (userInfo.profile.profile.name === 'investor') {
+
+    if (!mainMenu.size) {
+      const dashboardItem = mainMenuItems.find((item) => item.id === 'dashboard');
+      if (dashboardItem) {
+        mainMenu.add(dashboardItem);
+      }
+    }
+
+    if (profileName === 'investor') {
       mainMenu = new Set(
         [...mainMenu].filter(
           (item) =>
@@ -252,19 +304,17 @@ export default function Sidebar({
       );
     }
 
-    if (userInfo['profile']['profile']['name']) {
-    }
     const mainMenuSort = [...mainMenu].sort((a, b) => a.order - b.order);
     setMenuPanel(mainMenuSort);
   };
 
   const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
-  const profileName = userInfo['profile']['profile']['name'] || null;
+  const profileName = userInfo?.profile?.profile?.name ?? null;
 
   const { hasPermission } = usePermissions();
   const isAdmin = hasPermission('network_users', 'create', 'admin');
   const legacyMenuItems: MenuItem[] =
-    userInfo.profile.profile.name != 'investor'
+    userInfo?.profile?.profile?.name !== 'investor'
       ? [
           {
             id: 'reports',
@@ -417,8 +467,63 @@ export default function Sidebar({
   }, []);
 
   useEffect(() => {
-    createMenu();
-  }, [featureFlags]);
+    let isMounted = true;
+
+    const buildMenu = async () => {
+      try {
+        await ensureProfileForMenu();
+      } catch (error) {
+        console.error('Erro ao buscar profile para montar menu:', error);
+      } finally {
+        if (isMounted) {
+          createMenu();
+        }
+      }
+    };
+
+    buildMenu();
+
+    return () => {
+      isMounted = false;
+    };
+    // `createMenu` and `ensureProfileForMenu` depend on localStorage and auth state.
+    // Rebuild menu when flags load or current user changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [featureFlags, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      return;
+    }
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const validateToken = async () => {
+      try {
+        await apiService.checkToken();
+      } catch {
+        if (isMounted) {
+          logout();
+        }
+      }
+    };
+
+    void validateToken();
+
+    const intervalId = window.setInterval(() => {
+      void validateToken();
+    }, 30000);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+    };
+  }, [user?.id, logout]);
 
   return (
     <TooltipProvider>

@@ -851,16 +851,51 @@ export default function SitesPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => openEditDialog(site)}>
+                        {/* <DropdownMenuItem onClick={() => openEditDialog(site)}>
                           <Edit className="mr-2 h-4 w-4" />
                           Editar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
+                        </DropdownMenuItem> */}
+                        {/* <DropdownMenuItem
                           onClick={() => setSiteToDelete(site)}
                           className="text-red-600"
                         >
                           <Trash className="mr-2 h-4 w-4" />
                           Excluir
+                        </DropdownMenuItem>
+                      </DropdownMenuContent> */}
+                       <DropdownMenuItem
+                          onClick={async () => {
+                            try {
+                              await fetch('http://localhost:8080/sites/active', {
+                                method: 'PATCH',
+                                headers: {
+                                  'Authorization': `Bearer ${apiService.getToken()}`,
+                                  'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                  siteId: site.id,
+                                  active: site.status === 'inactive',
+                                }),
+                              });
+                              toast.success(`Site ${site.status === 'inactive' ? 'ativado' : 'inativado'} com sucesso!`);
+                              handleRefresh();
+                            } catch (error) {
+                              toast.error('Erro ao atualizar status do site');
+                            }
+                          }}
+                          className={site.status === 'active' ? 'text-red-600' : 'text-green-600'}
+                        >
+                          {site.status === 'active' ? (
+                            <>
+                              <Trash className="mr-2 h-4 w-4" />
+                              Inativar
+                            </>
+                          ) : (
+                            <>
+                              <Edit className="mr-2 h-4 w-4" />
+                              Ativar
+                            </>
+                          )}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

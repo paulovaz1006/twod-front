@@ -404,6 +404,8 @@ export interface FinanceManagerDailyClosingItem {
 }
 
 class ApiService {
+  private unauthorizedHandler: (() => void) | null = null;
+
     // Valores absolutos lançados no fechamento
     async getFinanceDashboardValues(month?: number): Promise<any> {
       const query = new URLSearchParams();
@@ -461,6 +463,10 @@ class ApiService {
 
 
   private async handleResponse<T>(response: Response): Promise<T> {
+    if (response.status === 401) {
+      this.unauthorizedHandler?.();
+    }
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(
@@ -503,6 +509,17 @@ class ApiService {
     const result = await this.handleResponse<any[]>(response);
 
     return result;
+  }
+
+  async checkToken(): Promise<void> {
+    const url = `${this.baseURL}/check-token`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.getHeaders(true),
+    });
+
+    await this.handleResponse(response);
   }
 
   async getUserBankData(): Promise<{}> {
@@ -1284,6 +1301,10 @@ class ApiService {
     }
   }
 
+  setUnauthorizedHandler(handler: (() => void) | null) {
+    this.unauthorizedHandler = handler;
+  }
+
   clearToken() {
     this.token = null;
     if (typeof window !== 'undefined') {
@@ -1321,13 +1342,44 @@ class ApiService {
     return this.handleResponse(response);
   }
 
-  async getListSitesActiveView(): Promise<any[]> {
+  async getListSitesActiveView(idGestor?: number): Promise<any[]> {
     let url = `${this.baseURL}/sites/active-view`;
+
+    if (idGestor && Number.isFinite(idGestor)) {
+      const query = new URLSearchParams();
+      query.set('idGestor', String(idGestor));
+      url = `${url}?${query.toString()}`;
+    }
 
     const response = await fetch(url, {
       method: 'GET',
       headers: this.getHeaders(true),
     });
+
+    return this.handleResponse(response);
+  }
+
+  async updateManagerSitesSetting(payload: {
+    idSite: number;
+    idGestor: number;
+    isActive: boolean;
+  }): Promise<any> {
+    const url = `${this.baseURL}/setting-sites`;
+    const body = JSON.stringify(payload);
+
+    let response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body,
+    });
+
+    if (response.status === 404 || response.status === 405) {
+      response = await fetch(url, {
+        method: 'PATCH',
+        headers: this.getHeaders(true),
+        body,
+      });
+    }
 
     return this.handleResponse(response);
   }

@@ -24,29 +24,35 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import {
   Search,
-  Filter,
   MoreHorizontal,
   UserPlus,
   Mail,
   Phone,
   MapPin,
   Calendar,
-  Shield,
-  Eye,
-  Edit,
-  Trash,
+  Globe,
   UserCheck,
   UserX,
   Download,
   RefreshCw,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import TeamDetails from './team-details';
@@ -67,6 +73,13 @@ interface User {
   lastLogin: string;
   projects: number;
   performance: number;
+}
+
+interface ManagerSite {
+  id: number;
+  name: string;
+  domain: string;
+  isActive: boolean;
 }
 
 function mapApiUserToUser(apiUser: Record<string, unknown>): User {
@@ -124,6 +137,11 @@ export default function UsersPage() {
     'list',
   );
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [sitesModalOpen, setSitesModalOpen] = useState(false);
+  const [selectedManager, setSelectedManager] = useState<User | null>(null);
+  const [managerSites, setManagerSites] = useState<ManagerSite[]>([]);
+  const [loadingManagerSites, setLoadingManagerSites] = useState(false);
+  const [savingSiteIds, setSavingSiteIds] = useState<number[]>([]);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -217,6 +235,152 @@ export default function UsersPage() {
     };
     const normalized = role?.toLowerCase?.()?.trim?.() || '';
     return roleMap[normalized] ?? role;
+  };
+
+  const isManagerRole = (role: string) => {
+    const normalized = role?.toLowerCase?.()?.trim?.() || '';
+    return (
+      normalized === 'manager' ||
+      normalized === 'gerente' ||
+      normalized === 'gestor'
+    );
+  };
+
+  const isAdminRole = (role: string) => {
+    const normalized = role?.toLowerCase?.()?.trim?.() || '';
+    return normalized === 'admin' || normalized === 'administrador';
+  };
+
+  const toNumber = (value: unknown): number | null => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+
+  const extractSiteId = (item: Record<string, unknown>): number | null => {
+    return (
+      toNumber(item.id) ??
+      toNumber(item.idSite) ??
+      toNumber(item.siteId) ??
+      toNumber(item.site_id)
+    );
+  };
+
+  const extractSiteName = (item: Record<string, unknown>) => {
+    return String(item.name ?? item.siteName ?? item.title ?? item.domain ?? '');
+  };
+
+  const extractSiteDomain = (item: Record<string, unknown>) => {
+    return String(item.domain ?? item.url ?? item.siteDomain ?? item.name ?? '');
+  };
+
+  const matchesManager = (
+    item: Record<string, unknown>,
+    managerId: number,
+  ) => {
+    const managerKeys = [
+      item.idGestor,
+      item.managerId,
+      item.idManagerUser,
+      item.userId,
+      item.idUser,
+    ];
+
+    const existingManagerId = managerKeys
+      .map((curr) => toNumber(curr))
+      .find((curr) => curr !== null);
+
+    return existingManagerId !== null && existingManagerId === managerId;
+  };
+
+  const hasManagerInUserIds = (
+    item: Record<string, unknown>,
+    managerId: number,
+  ) => {
+    const raw = item.user_id ?? item.userId ?? item.users;
+
+    if (Array.isArray(raw)) {
+      return raw.some((entry) => toNumber(entry) === managerId);
+    }
+
+    return toNumber(raw) === managerId;
+  };
+
+  const isSiteActive = (item: Record<string, unknown>) => {
+    if (typeof item.isActive === 'boolean') return item.isActive;
+    if (typeof item.active === 'boolean') return item.active;
+    if (typeof item.enabled === 'boolean') return item.enabled;
+    if (typeof item.is_active === 'boolean') return item.is_active;
+    if (typeof item.in_active_view === 'boolean') return item.in_active_view;
+    if (typeof item.status === 'string') {
+      const normalized = item.status.toLowerCase();
+      return normalized === 'active' || normalized === 'ativo';
+    }
+    return false;
+  };
+
+  const normalizeSitesList = (payload: unknown): ManagerSite[] => {
+    const candidateList = Array.isArray(payload)
+      ? payload
+      : Array.isArray((payload as any)?.data)
+        ? (payload as any).data
+        : Array.isArray((payload as any)?.sites)
+          ? (payload as any).sites
+          : [];
+
+    return candidateList
+      .map((item: Record<string, unknown>) => {
+        const id = extractSiteId(item);
+        if (id === null) return null;
+
+        return {
+          id,
+          name: extractSiteName(item) || `Site ${id}`,
+          domain: extractSiteDomain(item),
+          isActive: false,
+        };
+      })
+      .filter((item: ManagerSite | null): item is ManagerSite => item !== null);
+  };
+
+  const collectActiveSiteIds = (
+    payload: unknown,
+    managerId: number,
+    activeIds: Set<number>,
+  ) => {
+    if (Array.isArray(payload)) {
+      payload.forEach((item) => collectActiveSiteIds(item, managerId, activeIds));
+      return;
+    }
+
+    if (!payload || typeof payload !== 'object') {
+      return;
+    }
+
+    const obj = payload as Record<string, unknown>;
+
+    const siteId = extractSiteId(obj);
+    const isExplicitAssignment = hasManagerInUserIds(obj, managerId);
+    const isManagerScopedActive = matchesManager(obj, managerId) && isSiteActive(obj);
+
+    if (siteId !== null && (isExplicitAssignment || isManagerScopedActive)) {
+      activeIds.add(siteId);
+    }
+
+    if (Array.isArray(obj.sites)) {
+      obj.sites.forEach((site) => collectActiveSiteIds(site, managerId, activeIds));
+    }
+    if (Array.isArray(obj.data)) {
+      obj.data.forEach((site) => collectActiveSiteIds(site, managerId, activeIds));
+    }
+    if (Array.isArray(obj.items)) {
+      obj.items.forEach((site) => collectActiveSiteIds(site, managerId, activeIds));
+    }
+  };
+
+  const getActiveSiteIdsForManager = (payload: unknown, managerId: number) => {
+    const activeIds = new Set<number>();
+    collectActiveSiteIds(payload, managerId, activeIds);
+    return activeIds;
   };
 
   const PROFILE_OPTIONS = [
@@ -349,6 +513,90 @@ export default function UsersPage() {
     loadUsers().then(() => {
       toast.success('Lista de usuários atualizada!');
     });
+  };
+
+  const openManagerSitesModal = async (manager: User) => {
+    const managerId = Number(manager.id);
+    if (!Number.isFinite(managerId)) {
+      toast.error('Gestor inválido para edição de sites');
+      return;
+    }
+
+    setSelectedManager(manager);
+    setSitesModalOpen(true);
+    setLoadingManagerSites(true);
+
+    try {
+      const [allSitesPayload, managerSitesPayload] = await Promise.all([
+        apiService.getListSitesActiveView(managerId),
+        apiService.getListSitesForUser(),
+      ]);
+
+      const allSites = normalizeSitesList(allSitesPayload);
+      const selectedIsAdmin = isAdminRole(manager.role);
+      const activeSiteIds = getActiveSiteIdsForManager(
+        managerSitesPayload,
+        managerId,
+      );
+
+      const mergedSites = allSites.map((site) => ({
+        ...site,
+        isActive: selectedIsAdmin ? true : activeSiteIds.has(site.id),
+      }));
+
+      setManagerSites(mergedSites);
+    } catch (error) {
+      console.error('Erro ao carregar sites do gestor:', error);
+      toast.error('Falha ao carregar sites do gestor', {
+        description: 'Tente novamente em instantes',
+      });
+      setManagerSites([]);
+    } finally {
+      setLoadingManagerSites(false);
+    }
+  };
+
+  const handleToggleManagerSite = async (siteId: number, checked: boolean) => {
+    if (!selectedManager) {
+      return;
+    }
+
+    if (isAdminRole(selectedManager.role)) {
+      toast.info('Perfil admin possui todos os sites ativos');
+      return;
+    }
+
+    const managerId = Number(selectedManager.id);
+    if (!Number.isFinite(managerId)) {
+      toast.error('Gestor inválido para atualização de site');
+      return;
+    }
+
+    const previous = managerSites;
+    setSavingSiteIds((prev) => [...prev, siteId]);
+    setManagerSites((prev) =>
+      prev.map((site) => (site.id === siteId ? { ...site, isActive: checked } : site)),
+    );
+
+    try {
+      await apiService.updateManagerSitesSetting({
+        idSite: siteId,
+        idGestor: managerId,
+        isActive: checked,
+      });
+
+      toast.success(
+        checked ? 'Site ativado para o gestor' : 'Site desativado para o gestor',
+      );
+    } catch (error) {
+      console.error('Erro ao atualizar site do gestor:', error);
+      setManagerSites(previous);
+      toast.error('Falha ao atualizar site do gestor', {
+        description: 'Tente novamente em instantes',
+      });
+    } finally {
+      setSavingSiteIds((prev) => prev.filter((id) => id !== siteId));
+    }
   };
 
   // If team details view is selected, show team details
@@ -541,13 +789,24 @@ export default function UsersPage() {
                           Ativar
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem
+                      {isAdmin && (isManagerRole(user.role) || isAdminRole(user.role)) && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openManagerSitesModal(user);
+                          }}
+                        >
+                          <Globe className="mr-2 h-4 w-4" />
+                          Editar sites do gestor
+                        </DropdownMenuItem>
+                      )}
+                      {/* <DropdownMenuItem
                         onClick={(e) => handleUserAction('excluir', user, e)}
                         className="text-red-600"
                       >
                         <Trash className="mr-2 h-4 w-4" />
                         Excluir
-                      </DropdownMenuItem>
+                      </DropdownMenuItem> */}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
@@ -657,6 +916,83 @@ export default function UsersPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog
+        open={sitesModalOpen}
+        onOpenChange={(open) => {
+          setSitesModalOpen(open);
+          if (!open) {
+            setSelectedManager(null);
+            setManagerSites([]);
+            setSavingSiteIds([]);
+          }
+        }}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Editar sites do gestor</DialogTitle>
+            <DialogDescription>
+              {selectedManager
+                ? `Ative ou desative sites para ${selectedManager.name}.`
+                : 'Selecione os sites disponíveis para o gestor.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="max-h-[420px] overflow-auto border rounded-md p-3 space-y-3">
+            {loadingManagerSites && (
+              <div className="flex items-center justify-center py-10 text-muted-foreground">
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Carregando sites...
+              </div>
+            )}
+
+            {!loadingManagerSites && managerSites.length === 0 && (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                Nenhum site disponível para este gestor.
+              </div>
+            )}
+
+            {!loadingManagerSites &&
+              managerSites.map((site) => {
+                const isSaving = savingSiteIds.includes(site.id);
+                return (
+                  <div
+                    key={site.id}
+                    className="flex items-center justify-between rounded-md border p-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm truncate">{site.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {site.domain || '-'}
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      <span className="text-xs text-muted-foreground min-w-[48px] text-right">
+                        {site.isActive ? 'Ativo' : 'Inativo'}
+                      </span>
+                      <Switch
+                        checked={site.isActive}
+                        disabled={isSaving || (selectedManager ? isAdminRole(selectedManager.role) : false)}
+                        onCheckedChange={(checked) => {
+                          if (checked !== site.isActive) {
+                            void handleToggleManagerSite(site.id, checked);
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSitesModalOpen(false)}>
+              Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

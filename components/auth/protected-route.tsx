@@ -5,17 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
-interface User {
-  permissions: string[]; // 👈 garante que user.permissions é um array de strings
-  [key: string]: any; // opcional: permite outras propriedades no user
-}
-
-interface AuthContextType {
-  user: User | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-}
-
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredPermissions?: string[];
@@ -25,8 +14,37 @@ export default function ProtectedRoute({
   children,
   requiredPermissions = [],
 }: ProtectedRouteProps) {
-  const { user, isLoading, isAuthenticated } = useAuth() as AuthContextType;
+  const { user, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
+
+  const hasRequiredPermission = (permission: string) => {
+    const permissions = user?.permissions as unknown;
+
+    if (!permissions) {
+      return false;
+    }
+
+    if (Array.isArray(permissions)) {
+      return permissions.includes(permission);
+    }
+
+    if (typeof permissions !== 'object') {
+      return false;
+    }
+
+    const permissionsObject = permissions as Record<string, unknown>;
+    const modules =
+      (permissionsObject.modules as Record<string, unknown> | undefined) ||
+      (permissionsObject.permissions as Record<string, unknown> | undefined)
+        ?.modules ||
+      permissionsObject;
+
+    if (typeof modules[permission] === 'boolean') {
+      return modules[permission] as boolean;
+    }
+
+    return Object.prototype.hasOwnProperty.call(modules, permission);
+  };
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -49,7 +67,7 @@ export default function ProtectedRoute({
   // ✅ Verificação de permissão com tipagem segura
   if (requiredPermissions.length > 0) {
     const hasPermission = requiredPermissions.some((permission) =>
-      user.permissions?.includes(permission)
+      hasRequiredPermission(permission)
     );
 
     if (!hasPermission) {
