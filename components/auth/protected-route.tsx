@@ -33,11 +33,26 @@ export default function ProtectedRoute({
     }
 
     const permissionsObject = permissions as Record<string, unknown>;
-    const modules =
-      (permissionsObject.modules as Record<string, unknown> | undefined) ||
-      (permissionsObject.permissions as Record<string, unknown> | undefined)
-        ?.modules ||
-      permissionsObject;
+    let modules: Record<string, boolean | unknown> = {};
+    if (
+      typeof permissionsObject === 'object' &&
+      permissionsObject !== null &&
+      'modules' in permissionsObject &&
+      typeof (permissionsObject as any).modules === 'object'
+    ) {
+      modules = (permissionsObject as any).modules as Record<string, boolean | unknown>;
+    } else if (
+      typeof permissionsObject === 'object' &&
+      permissionsObject !== null &&
+      'permissions' in permissionsObject &&
+      typeof (permissionsObject as any).permissions === 'object' &&
+      'modules' in (permissionsObject as any).permissions &&
+      typeof (permissionsObject as any).permissions.modules === 'object'
+    ) {
+      modules = (permissionsObject as any).permissions.modules as Record<string, boolean | unknown>;
+    } else if (typeof permissionsObject === 'object') {
+      modules = permissionsObject as Record<string, boolean | unknown>;
+    }
 
     if (typeof modules[permission] === 'boolean') {
       return modules[permission] as boolean;
